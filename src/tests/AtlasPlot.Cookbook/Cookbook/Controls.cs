@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AtlasPlot.Animations;
 using AtlasPlot.Automation;
@@ -270,6 +271,46 @@ namespace AtlasPlot.Cookbook.Pages
             ContextMenu popup = figure.Elements.OfType<ContextMenu>().First();
             Simulate.Move(input, Center(popup.ItemRect("Line color")));   // opens the submenu
             Simulate.Move(input, Center(popup.ItemRect("Red")));
+        }
+
+        [Recipe("A menu of a control", "ContextMenu on any control (or panel, or axes) opens on a right click, with the menu key, or with Shift+F10 beside the control that has the keyboard. Its items read the DataContext of the control that opened it: here one menu is given to three buttons, each with a series as its data, and its items bind their Header and Command to it (Bind). A control with no menu passes the click to the panel around it that has one; an axes with a ContextMenu shows it instead of its own. The second button was right clicked.", Page = "menus")]
+        public static void ControlMenu(Figure figure)
+        {
+            var axes = figure.AddAxes2D();
+            var signals = new List<ScottPlot.Plottables.Signal>();
+            var menu = new ContextMenu();
+            var hide = new MenuItem();
+            hide.Bind("Header", new Binding("Name") { StringFormat = "Hide {0}" });
+            hide.Bind("Command", new Binding("Hide"));
+            var only = new MenuItem();
+            only.Bind("Header", new Binding("Name") { StringFormat = "Show only {0}" });
+            only.Bind("Command", new Binding("ShowOnly"));
+            menu.Items.Add(hide);
+            menu.Items.Add(only);
+
+            var side = new StackPanel { Spacing = 6, Margin = new Thickness(8), Width = 150 };
+            string[] names = { "Pressure", "Temperature", "Flow" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                ScottPlot.Plottables.Signal signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: i + 1, phase: i));
+                signals.Add(signal);
+                var data = new
+                {
+                    Name = names[i],
+                    Hide = new FigureCommand(null, () => signal.IsVisible = false),
+                    ShowOnly = new FigureCommand(null, () => signals.ForEach(s => s.IsVisible = s == signal)),
+                };
+                var button = new Button(names[i]) { DataContext = data, ContextMenu = menu };
+                button.Click += (sender, e) => signals.ForEach(s => s.LineWidth = s == signal ? 3 : 1);   // a click marks its series
+                side.Children.Add(button);
+            }
+            var root = new DockPanel();
+            root.Children.Add(side);
+            root.Children.Add(axes);
+            figure.Content = root;
+
+            figure.Layout(640, 480);
+            Simulate.RightClick(figure.Input, Center(side.Children[1].LastRect));
         }
 
         [Recipe("A toolbar for any window", "A StackPanel lays out a combo box, a date picker, a color picker and a button in a row, each as large as it wants. Here it is docked at the top of a figure; in a Windows Forms window, form.Controls.Add(new ControlHost(toolbar)) puts the same panel among the other controls of a form, where the lists, the calendar and the colors open past its edges.", Page = "menus")]

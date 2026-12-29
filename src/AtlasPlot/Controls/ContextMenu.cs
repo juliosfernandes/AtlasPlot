@@ -175,6 +175,8 @@ namespace AtlasPlot.Controls
         {
             if (figure == null) throw new ArgumentNullException(nameof(figure));
             foreach (ContextMenu other in figure.Elements.OfType<ContextMenu>().ToArray()) other.Close();
+            openings++;
+            foreach (MenuItem item in Items) item.Attach(this);   // the items' bindings: their texts before the panel is measured
             levels.Clear();
             pressedItem = null;
             arrangedFor = default(PixelRect);
@@ -183,12 +185,47 @@ namespace AtlasPlot.Controls
             figure.InvalidateFrame();   // opened from code, it asks for the frame that shows it
         }
 
+        /// <summary>
+        /// Opens it for <paramref name="owner"/> (the element whose <see cref="FigureElement.ContextMenu"/> it is): at
+        /// <paramref name="at"/>, or below the element when it was opened from the keyboard. Its items take the owner's
+        /// data context; its look is the figure's context menus' unless set.
+        /// </summary>
+        internal void Open(FigureElement owner, Pixel at, bool fromKeyboard, PixelRect? near = null)
+        {
+            Figure figure = owner.Figure;
+            if (figure == null) return;
+            Close();   // open already: once more, for this owner
+            if (!IsSetByHand("Style") && figure.Input != null) styleValue = figure.Input.ContextMenuStyle;
+            Opener = owner;
+            if (fromKeyboard)
+            {
+                PixelRect r = near ?? owner.LastRect;
+                Anchor = new Pixel(r.Left, r.Bottom);
+                OpenedFrom = r;
+                OpensToward = Dock.Bottom;
+            }
+            else
+            {
+                Anchor = at;
+                OpenedFrom = null;
+            }
+            Show(figure);
+        }
+
+        /// <summary>
+        /// The element it was opened for, as Avalonia's PlacementTarget: the control whose <see cref="FigureElement.ContextMenu"/>
+        /// it is (one menu may serve several), or the control that opened it otherwise; kept while a chosen item runs, null
+        /// once the menu is done with.
+        /// </summary>
+        public FigureElement PlacementTarget { get { return Opener; } }
+
         /// <summary>Closes the menu.</summary>
         public void Close()
         {
             Figure figure = Figure;
             if (figure == null) return;
             figure.Remove(this);
+            if (!choosing) Release();   // nor the control, nor its data, kept by a menu that stays
             levels.Clear();
             figure.InvalidateFrame();
             RaiseChanged(Closed);
@@ -493,9 +530,29 @@ namespace AtlasPlot.Controls
         private void Choose(UserInputProcessor input, MenuItem item)
         {
             if (!CanUse(item)) return;
-            Close();
+            // closed, but its items keep their bindings, data context and control until the action ends (later, when the
+            // control defers it): only then is all that let go
+            choosing = true;
+            try { Close(); }
+            finally { choosing = false; }
             if (item.IsChecked.HasValue) item.IsChecked = !item.IsChecked.Value;
-            input.RunMenuAction(item.Action);
+            Action run = item.Action;
+            int opened = openings;
+            input.RunMenuAction(() =>
+            {
+                try { if (run != null) run(); }
+                finally { if (opened == openings && Figure == null) Release(); }
+            });
+        }
+
+        private bool choosing;   // closing to run an item: what the items read is kept until it ran
+        private int openings;    // counts the openings: an action of an earlier one does not let go of a newer one
+
+        // the menu closed and done with: the items' bindings and the control that opened it let go
+        private void Release()
+        {
+            foreach (MenuItem item in Items) item.Detach();
+            Opener = null;
         }
 
         /// <summary>Highlights the checked item, or the first one that can be chosen.</summary>
@@ -530,6 +587,32 @@ namespace AtlasPlot.Controls
                         return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
                     }
             return default(PixelRect);
+        }
+
+        /// <summary>The rectangle of <paramref name="item"/> in the open panels (empty when not shown): for the designer.</summary>
+        internal PixelRect ItemRect(MenuItem item)
+        {
+            Arrange();
+            foreach (Level l in levels)
+                for (int i = 0; i < l.Items.Count; i++)
+                    if (l.Items[i] == item)
+                    {
+                        SKRect r = ItemRect(l, i);
+                        return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
+                    }
+            return default(PixelRect);
+        }
+
+        /// <summary>The rectangle of its first panel (empty when closed): for the designer.</summary>
+        internal PixelRect PanelRect
+        {
+            get
+            {
+                Arrange();
+                if (levels.Count == 0) return default(PixelRect);
+                SKRect r = levels[0].Rect;
+                return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
+            }
         }
 
         #endregion

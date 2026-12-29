@@ -125,6 +125,7 @@ namespace AtlasPlot.Designer.Code
                 foreach (DesignNode n in doc.Nodes) SampleData(n.Live, n.Field);
                 foreach (string shown in request.ShownTabs ?? new string[0]) ShowTabOf(shown);
                 ShowTabOf(request.Selected);
+                OpenMenuOf(request.Selected, figure, request);
                 Draw(figure, request, result);
                 result.Nodes = new[] { doc.View }.Concat(doc.Nodes).Select(n => Info(n, figure)).ToArray();
                 Describe(request.Selected, request.DesignerPath, result);
@@ -327,6 +328,19 @@ namespace AtlasPlot.Designer.Code
                     sampled.Add(live);
                     return;
                 }
+                // a polar axes holds its polar axis only: a rose, at a radius of 1
+                var polar = live as AxesPolar;
+                if (polar != null && polar.Plot.GetPlottables().All(p => p == polar.PolarAxis))
+                {
+                    double[] degrees = Enumerable.Range(0, 361).Select(i => (double)i).ToArray();
+                    double[] radii = degrees.Select(d => 0.5 + 0.5 * Math.Cos(3 * d * Math.PI / 180)).ToArray();
+                    // as large as its circles (a radius the file set is kept)
+                    double outer = polar.PolarAxis.Circles.Count > 0 ? polar.PolarAxis.Circles.Max(c => c.Radius) : 1;
+                    if (!(outer > 0)) outer = 1;
+                    polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii.Select(r => r * outer).ToArray(), degrees)).LegendText = "sample: rose";
+                    polar.AutoScale();
+                    return;
+                }
                 var axes2 = live as Axes2D;
                 if (axes2 != null && !axes2.Plot.GetPlottables().Any())
                 {
@@ -376,6 +390,26 @@ namespace AtlasPlot.Designer.Code
             }
         }
 
+        // a context menu selected, or one of its items: shown open below the control it belongs to, to see and edit its items
+        // (on the page only)
+        private void OpenMenuOf(string selected, Figure figure, PreviewRequest request)
+        {
+            DesignNode n = selected != null && selected != "this" ? doc.Find(selected) : null;
+            while (n != null && n.Parent != null) n = n.Parent;
+            var menu = n != null && doc.Components.Contains(n) ? n.Live as ContextMenu : null;
+            if (menu == null) return;
+            string code = "this." + n.Field;
+            DesignNode owner = new[] { doc.View }.Concat(doc.Nodes).FirstOrDefault(o => o != n && o.Get("ContextMenu") == code);
+            var element = owner != null ? owner.Live as FigureElement : null;
+            if (element == null || element.Figure != figure) return;
+            int w = Math.Max(1, request.Width), h = Math.Max(1, request.Height);
+            figure.Input.SetSize(w, h);
+            figure.Layout(w, h);
+            // the view's own menu: at its top left, as a right click there (below the whole view it would not be seen)
+            if (owner == doc.View) menu.Open(element, new ScottPlot.Pixel(element.LastRect.Left + 16, element.LastRect.Top + 16), false);
+            else menu.Open(element, default(ScottPlot.Pixel), true);
+        }
+
         // the ribbon or the menu bar a part is drawn by, from the nodes above it
         private static FigureElement OwnerOfPart(DesignNode n)
         {
@@ -410,6 +444,7 @@ namespace AtlasPlot.Designer.Code
                 ScottPlot.PixelRect pr = default(ScottPlot.PixelRect);
                 if (owner is Ribbon) pr = ((Ribbon)owner).PartRect(n.Live);
                 else if (owner is Menu && n.Live is MenuItem) pr = ((Menu)owner).ItemRect((MenuItem)n.Live);
+                else if (owner is ContextMenu && n.Live is MenuItem) pr = ((ContextMenu)owner).ItemRect((MenuItem)n.Live);
                 info.Shown = owner != null && owner.Figure == figure && pr.Width > 0;
                 info.Left = pr.Left; info.Top = pr.Top; info.Right = pr.Right; info.Bottom = pr.Bottom;
                 if (n.Live is RibbonTab || n.Live is RibbonGroup) info.StackOrientation = 1;   // their parts go left to right
@@ -424,7 +459,7 @@ namespace AtlasPlot.Designer.Code
                 if (up is TabControl && below is TabItem && below != e && ((TabControl)up).SelectedItem != below) shown = false;
             if (shown)
             {
-                ScottPlot.PixelRect r = e.LastRect;
+                ScottPlot.PixelRect r = e is ContextMenu ? ((ContextMenu)e).PanelRect : e.LastRect;   // an open menu: its panel
                 info.Shown = r.Width > 0 || r.Height > 0;
                 info.Left = r.Left;
                 info.Top = r.Top;

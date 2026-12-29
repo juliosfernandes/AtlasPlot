@@ -97,7 +97,11 @@ export function initText(element, input, view) {
     // a password is never copied or cut, even shown (a password input already refuses)
     // nor dragged out of it (shown, it is an input of text)
     for (const type of ['copy', 'cut', 'dragstart']) input.addEventListener(type, e => { if (input._password) e.preventDefault(); });
-    input.addEventListener('contextmenu', e => { if (input._password) e.preventDefault(); });
+    input.addEventListener('contextmenu', e => {
+        // the field's own menu (a right click, the menu key, Shift+F10), and never the browser's on a password
+        if (input._menu) { e.preventDefault(); view.invokeMethodAsync('OnNativeContextMenu'); }
+        else if (input._password) e.preventDefault();
+    });
     input.addEventListener('input', () => { if (editing) view.invokeMethodAsync('OnNativeText', input.value); });
     input.addEventListener('blur', () => { if (editing) view.invokeMethodAsync('OnNativeEnd'); });
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mouseup', 'mousemove', 'touchstart', 'touchmove', 'wheel'])
@@ -138,8 +142,9 @@ function place(input, x, y, w, h) {
 
 export function setTextRects(element, rects) { element._textRects = rects; }
 
-export function beginEdit(input, x, y, w, h, text, font, size, bold, color, background, start, length, password, hidden) {
+export function beginEdit(input, x, y, w, h, text, font, size, bold, color, background, start, length, password, hidden, menu) {
     if (!input) return;
+    input._menu = !!menu;
     // a password: the browser's password input (hidden, or shown for an eye button), never copied or cut
     input._password = !!password;
     input.type = password && hidden ? 'password' : 'text';

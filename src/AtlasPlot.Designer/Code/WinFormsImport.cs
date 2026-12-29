@@ -136,9 +136,10 @@ namespace AtlasPlot.Designer.Code
             int[] size = Pair(form.Props.ContainsKey("ClientSize") ? form.Props["ClientSize"] : null);
             if (size != null) { doc.DesignWidth = size[0]; doc.DesignHeight = size[1]; }
             if (form.Props.ContainsKey("Text")) result.Title = CSharpText.Unquote(form.Props["Text"]);
-            var context = new Context { Doc = doc, Result = result };
+            var context = new Context { Doc = doc, Result = result, Nodes = nodes };
             doc.Root = context.Container(form, "root", doc.DesignWidth, doc.DesignHeight, form.Children);
             doc.Root.Parent = null;
+            context.MenuOf(form, doc.View);   // the form's own context menu: the view's
             foreach (string[] e in form.Events) result.Report.Add("The form's " + e[0] + " → " + e[1] + ": a view has no such event (the window that shows it does): copy what " + e[1] + " does by hand");
             foreach (string s in unknownStatements.Take(20)) result.Report.Add("Not understood, left out: " + Shorten(s));
             if (unknownStatements.Count > 20) result.Report.Add("... and " + (unknownStatements.Count - 20) + " more statements left out");
@@ -158,6 +159,26 @@ namespace AtlasPlot.Designer.Code
         {
             public DesignDocument Doc;
             public WinFormsImportResult Result;
+            public Dictionary<string, W> Nodes;
+            private readonly Dictionary<string, DesignNode> menus = new Dictionary<string, DesignNode>(StringComparer.Ordinal);
+
+            // a ContextMenuStrip of a control: a ContextMenu of the view (a component, made once however many share it)
+            public void MenuOf(W c, DesignNode n)
+            {
+                string code = Prop(c, "ContextMenuStrip");
+                W strip;
+                if (code == null || !code.StartsWith("this.", StringComparison.Ordinal) || !Nodes.TryGetValue(code.Substring(5), out strip) || strip.Type != "ContextMenuStrip") return;
+                DesignNode menu;
+                if (!menus.TryGetValue(strip.Field, out menu))
+                {
+                    menu = Make(Name(strip.Field), "ContextMenu");
+                    MenuItems(menu, strip.Children);
+                    Doc.Components.Add(menu);
+                    menus[strip.Field] = menu;
+                    foreach (string e in strip.Events.Select(x => x[0]).Distinct()) Result.Report.Add(strip.Field + "." + e + ": the events of the menu itself are left out (those of its items are kept)");
+                }
+                n.Set("ContextMenu", "this." + menu.Field);
+            }
             private readonly HashSet<string> names = new HashSet<string>(StringComparer.Ordinal);
 
             private string Name(string wanted)
@@ -181,7 +202,7 @@ namespace AtlasPlot.Designer.Code
                     case "Grid": case "StackPanel": case "DockPanel": case "Canvas": return "Children";
                     case "Border": return "Child";
                     case "GroupBox": case "ScrollViewer": case "Expander": return "Stack";
-                    case "Menu": case "MenuItem": return "Items";
+                    case "Menu": case "MenuItem": case "ContextMenu": return "Items";
                     default: return null;
                 }
             }
@@ -345,6 +366,7 @@ namespace AtlasPlot.Designer.Code
                     n.Set("Width", size[0].ToString(inv) + "f");
                     n.Set("Height", size[1].ToString(inv) + "f");
                 }
+                MenuOf(c, n);
                 if (Prop(c, "Enabled") == "false") n.Set("IsEnabled", "false");
                 if (Prop(c, "Visible") == "false") n.Set("IsVisible", "false");
                 string tab = Prop(c, "TabIndex");
@@ -360,7 +382,7 @@ namespace AtlasPlot.Designer.Code
             private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
             {
                 "Location", "Size", "Name", "Text", "Dock", "Anchor", "TabIndex", "TabStop", "Enabled", "Visible", "AutoSize", "AutoScroll",
-                "Checked", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "UseVisualStyleBackColor", "FormattingEnabled",
+                "Checked", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "ContextMenuStrip", "UseVisualStyleBackColor", "FormattingEnabled",
                 "ColumnCount", "RowCount", "FlowDirection", "Orientation", "SplitterDistance", "Margin", "Padding", "ToolTipText", "ScrollBars",
                 "TabStop", "SelectedIndex", "PlaceholderText", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image", "WrapContents",
             };

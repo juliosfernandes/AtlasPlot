@@ -8,6 +8,7 @@ Recipes on this page:
 
 - [A polar curve](#polar-rose)
 - [Polar and Cartesian side by side](#polar-side-by-side)
+- [A polar axes in a view](#polar-in-view)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -56,6 +57,43 @@ cartesian.Plot.YLabel("radius");
 AxesPolar polar = figure.AddAxesPolar(grid[0, 1]);
 polar.SetRadius(3, circles: 3);
 polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees));
+```
+
+<a id="polar-in-view"></a>
+
+## A polar axes in a view
+
+AxesPolar is an element like a button: here in a panel of a view, beside the controls that drive it, as the designer writes it when one is dropped from the Plots group of its toolbox (its title and legend are tasks there). The slider sets the petals of the rose.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-view.png" alt="A polar axes in a view">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-view.png) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.InView`</sub>
+
+```cs
+var polar = new AxesPolar();
+polar.SetRadius(1, circles: 4);
+polar.Plot.Title("Rose");
+polar.Plot.ShowLegend();
+ScottPlot.Plottables.Scatter line = null;
+Action<int> draw = petals =>
+{
+    double[] degrees = SampleData.Linspace(0, 360, 721);
+    double[] radii = new double[degrees.Length];
+    for (int i = 0; i < degrees.Length; i++) radii[i] = Math.Abs(Math.Cos(petals / 2.0 * degrees[i] * Math.PI / 180));
+    if (line != null) polar.Plot.Remove(line);
+    line = polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees));
+    line.LegendText = petals + " petals";
+};
+draw(6);
+
+var petalsSlider = new Slider("Petals", 2, 12, 6) { IsSnapToTickEnabled = true, TickFrequency = 1 };
+petalsSlider.ValueChanged += (s, e) => draw((int)petalsSlider.Value);
+var side = new StackPanel { Width = 180, Margin = new Thickness(12) };
+side.Children.Add(petalsSlider);
+var root = new DockPanel();
+root.Children.Add(side);
+root.Children.Add(polar);
+figure.Content = root;
 ```
 
 ---

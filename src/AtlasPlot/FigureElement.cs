@@ -295,6 +295,39 @@ namespace AtlasPlot
         public string Name { get { return name; } set { SetProperty(ref name, value); } }
         private string name;
 
+        /// <summary>
+        /// The menu it opens, as Avalonia's ContextMenu: on a right click, with the menu key, or with Shift+F10 while it
+        /// has the keyboard (then beside it). An axes shows it instead of its own menu. Null (the default): a control
+        /// passes the click to the first container around it that has one; an axes shows its own menu, and a text field
+        /// what it showed before. Its items take the element's <see cref="DataContext"/>.
+        /// </summary>
+        public Controls.ContextMenu ContextMenu { get { return contextMenu; } set { SetProperty(ref contextMenu, value); } }
+        private Controls.ContextMenu contextMenu;
+
+        /// <summary>
+        /// The element whose <see cref="ContextMenu"/> a right click on this one opens: itself, or the first container
+        /// around it with one; null where an axes or a text field, which have menus of their own, comes first.
+        /// </summary>
+        internal FigureElement ContextMenuOwner { get { return ContextMenuOwnerAt(null); } }
+
+        /// <summary>
+        /// The same, for a right click at <paramref name="pixel"/>: none where an element on the way has a menu of its own
+        /// there (a tab, the header of a list, an embedded figure).
+        /// </summary>
+        internal FigureElement ContextMenuOwnerAt(ScottPlot.Pixel? pixel)
+        {
+            for (FigureElement e = this; e != null; e = e.RoutingParent)
+            {
+                if (e.ContextMenu != null) return e;
+                if (e is Axes || e is Controls.TextBox || e is Controls.TextArea || e is Controls.ContextMenu || e is Controls.FigurePresenter) return null;
+                if (pixel.HasValue && e.HasOwnMenuAt(pixel.Value)) return null;
+            }
+            return null;
+        }
+
+        /// <summary>True where a right click at <paramref name="pixel"/> opens a menu of its own (a tab's, a column header's).</summary>
+        internal virtual bool HasOwnMenuAt(ScottPlot.Pixel pixel) { return false; }
+
         private object dataContext;
         private bool dataContextSet;
 
@@ -309,7 +342,8 @@ namespace AtlasPlot
             get
             {
                 if (dataContextSet) return dataContext;
-                FigureElement parent = RoutingParent;
+                // a menu opened by a control: the control's
+                FigureElement parent = RoutingParent ?? (this is Controls.ContextMenu ? Opener : null);
                 if (parent != null) return parent.DataContext;
                 return Figure != null ? Figure.DataContext : null;
             }

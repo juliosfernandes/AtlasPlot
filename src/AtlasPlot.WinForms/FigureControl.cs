@@ -652,8 +652,10 @@ namespace AtlasPlot.WinForms
             {
                 password = session.IsPassword;
                 if (box.PasswordChar != session.MaskChar) box.PasswordChar = session.MaskChar;
-                box.ContextMenuStrip = password ? noMenu : null;
+                box.ContextMenuStrip = password || session.HasContextMenu ? noMenu : null;   // the field's own menu instead
             };
+            // the field's ContextMenu, not the box's: a right click, the menu key, Shift+F10
+            box.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right && session.HasContextMenu) session.OpenContextMenu(); };
             showPassword();
             box.Disposed += (s, e) => noMenu.Dispose();
             box.TextChanged += (s, e) => session.SetText(box.Text);
@@ -672,6 +674,11 @@ namespace AtlasPlot.WinForms
             {
                 if (password && ((e.Control && (e.KeyCode == Keys.C || e.KeyCode == Keys.X || e.KeyCode == Keys.Insert)) || (e.Shift && e.KeyCode == Keys.Delete)))
                     e.SuppressKeyPress = e.Handled = true;   // not copied, not cut
+                else if ((e.KeyCode == Keys.Apps || (e.Shift && e.KeyCode == Keys.F10)) && session.HasContextMenu)
+                {
+                    session.OpenContextMenu();
+                    e.SuppressKeyPress = e.Handled = true;
+                }
                 else if (e.KeyCode == Keys.Enter) { session.Submit(); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.Up && session.SendKey(Key.Up)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Down && session.SendKey(Key.Down)) e.SuppressKeyPress = e.Handled = true;

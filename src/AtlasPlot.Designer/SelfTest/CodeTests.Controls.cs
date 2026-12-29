@@ -45,6 +45,127 @@ namespace Demo
             return file;
         }
 
+        private void ExtractedMenus(string folder)
+        {
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode okMenu = s.AddContextMenu(s.Doc.Find("ok"));
+            s.SetHandler(okMenu.Children[0], "Click", "copy_Click");
+            DesignNode shared = s.AddContextMenu(s.Doc.Find("cancel"));
+            s.SetCode(s.Doc.Root, "ContextMenu", "this." + shared.Field);   // the panel that stays has it too
+            s.Save();
+            List<string> report = s.ExtractView(new[] { s.Doc.Find("ok"), s.Doc.Find("cancel") }, Path.Combine(folder, "MenusView.cs"));
+            string made = Path.Combine(folder, "MenusView.Designer.cs"), madeBehind = Path.Combine(folder, "MenusView.cs");
+            DesignDocument view = DesignerFile.Read(File.ReadAllText(made));
+            Check(view.Components.Any(c => c.Field == okMenu.Field) && view.Components.Any(c => c.Field == shared.Field)
+                && view.Find("ok").Get("ContextMenu") == "this." + okMenu.Field && view.Find(okMenu.Children[0].Field).Events.Any(e => e.Handler == "copy_Click"),
+                "the new view has both menus, with their items and handlers");
+            Check(File.ReadAllText(madeBehind).Contains("void copy_Click("), "the item's handler copied to the new code-behind");
+            Check(s.Doc.Find(okMenu.Field) == null && s.Doc.Find(shared.Field) != null && s.Doc.Root.Get("ContextMenu") == "this." + shared.Field,
+                "here: the menu only the moved control had is gone, the shared one stays");
+            Check(!report.Any(r => r.Contains(shared.Field)), "nothing to do by hand for the menus: " + string.Join(" | ", report));
+            string errors = Compile(made, madeBehind);
+            Check(errors == null || errors.Length == 0, "the new view compiles: " + errors);
+        }
+
+        // the errors of compiling a view and its code-behind against the library, "" when none; null where no compiler is at hand
+        private static string Compile(params string[] files)
+        {
+#if NETCORE
+            return null;
+#else
+            using (var provider = new Microsoft.CSharp.CSharpCodeProvider())
+            {
+                var options = new System.CodeDom.Compiler.CompilerParameters { GenerateInMemory = true, GenerateExecutable = false };
+                foreach (System.Reflection.Assembly a in new[] { typeof(AtlasPlot.FigureElement).Assembly, typeof(ScottPlot.Plot).Assembly, typeof(SkiaSharp.SKCanvas).Assembly, typeof(object).Assembly, typeof(System.Linq.Enumerable).Assembly, typeof(System.ComponentModel.INotifyPropertyChanged).Assembly })
+                    options.ReferencedAssemblies.Add(a.Location);
+                string facade = Path.Combine(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), "Facades", "netstandard.dll");
+                if (File.Exists(facade)) options.ReferencedAssemblies.Add(facade);
+                System.CodeDom.Compiler.CompilerResults r = provider.CompileAssemblyFromFile(options, files);
+                return string.Join(" | ", r.Errors.Cast<System.CodeDom.Compiler.CompilerError>().Where(e => !e.IsWarning).Select(e => Path.GetFileName(e.FileName) + "(" + e.Line + "): " + e.ErrorText));
+            }
+#endif
+        }
+
+        private void PolarAxes(string folder)
+        {
+            List<Type> toolbox = DesignTypes.Toolbox(new[] { typeof(AtlasPlot.FigureElement).Assembly });
+            Check(toolbox.Contains(typeof(AtlasPlot.AxesPolar)) && DesignTypes.ToolboxGroupOf(typeof(AtlasPlot.AxesPolar)) == "Plots", "AxesPolar in the toolbox, with the plots");
+            string file = DrawingView(folder, "PolarView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode polar = s.Insert(typeof(AtlasPlot.AxesPolar), s.Doc.Root);
+            s.SetPlotCall(polar, "Title", "Wind");
+            s.SetPlotCall(polar, "ShowLegend", "", true);
+            string text = DesignerFile.Write(s.Doc);
+            Check(polar.Field == "axesPolar1" && text.Contains("this.axesPolar1 = new AxesPolar();") && text.Contains("this.axesPolar1.Plot.Title(\"Wind\");")
+                && text.Contains("this.axesPolar1.Plot.ShowLegend();") && !text.Contains("sample"), "inserted with a title and a legend, no sample written");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc) && again.PlotText(again.Doc.Find("axesPolar1"), "Title") == "Wind", "saved and read again");
+        }
+
+        private void ContextMenus(string folder)
+        {
+            string file = DrawingView(folder, "MenuView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode ok = s.Doc.Find("ok");
+            DesignNode menu = s.AddContextMenu(ok);
+            Check(menu.Field == "contextMenu1" && s.Doc.Components.Contains(menu) && ok.Get("ContextMenu") == "this.contextMenu1"
+                && menu.Children.Count == 1 && menu.Children[0].TypeName == "MenuItem" && s.Selected == menu.Children[0], "a context menu added: a component, one item selected");
+            Check(s.ContextMenuOf(ok) == menu && s.OwnerOfMenu(menu) == ok && !s.Doc.Root.SelfAndDescendants().Contains(menu), "its control's, in no layout");
+            DesignNode second = s.Insert(typeof(AtlasPlot.Controls.MenuItem), menu);
+            s.SetValue(second, "Header", "Delete");
+            string text = DesignerFile.Write(s.Doc);
+            Check(text.Contains("this.ok.ContextMenu = this.contextMenu1;") && text.Contains("this.contextMenu1.Items.Add(this.menuItem2);"), "written as code: " + text.Length);
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc) && again.ContextMenuOf(again.Doc.Find("ok")) != null
+                && again.ContextMenuOf(again.Doc.Find("ok")).Children.Count == 2, "saved and read again with its menu");
+            s.Undo();
+            s.Undo();
+            Check(s.Doc.Find("menuItem2") == null && s.Doc.Find("contextMenu1") != null, "the item undone, the menu kept");
+            s.Undo();
+            Check(s.Doc.Find("contextMenu1") == null && s.Doc.Find("ok").Get("ContextMenu") == null, "the menu undone");
+            s.Redo();
+            List<DesignNode> pasted = s.Paste(s.Copy(new[] { s.Doc.Find("ok") }), s.Doc.Root);
+            DesignNode copy = pasted.Single();
+            DesignNode copyMenu = s.ContextMenuOf(copy);
+            Check(copyMenu != null && copyMenu.Field != "contextMenu1" && copyMenu.Children.Count == 1 && s.ContextMenuOf(s.Doc.Find("ok")).Field == "contextMenu1",
+                "copied and pasted with a menu of its own: " + (copyMenu == null ? "none" : copyMenu.Field + " " + copyMenu.Children.Count + " " + s.ContextMenuOf(s.Doc.Find("ok"))));
+            s.Rename(copyMenu, "copyMenu");
+            Check(copy.Get("ContextMenu") == "this.copyMenu" && s.OwnerOfMenu(s.Doc.Find("copyMenu")) == copy, "the menu renamed: its control names it");
+            s.Rename(copy, "okCopy");
+            Check(s.ContextMenuOf(s.Doc.Find("okCopy")) == s.Doc.Find("copyMenu"), "the control renamed: still its menu");
+            s.Delete(s.Doc.Find("okCopy"));
+            Check(s.Doc.Find("copyMenu") == null && s.Doc.Find("contextMenu1") != null, "deleted: its menu with it, the other kept");
+            s.Undo();
+            Check(s.Doc.Find("copyMenu") != null && s.ContextMenuOf(s.Doc.Find("okCopy")) != null, "the delete undone: the menu back");
+            s.Delete(s.Doc.Find("copyMenu"));
+            Check(s.Doc.Find("okCopy").Get("ContextMenu") == null, "the menu deleted: the control has none");
+
+            // copied alone, a menu is pasted as a component, never into a panel
+            DesignNode first = s.Doc.Find("contextMenu1");
+            List<DesignNode> alone = s.Paste(s.Copy(new[] { first }), s.Doc.Root);
+            Check(alone.Count == 1 && alone[0].Parent == null && s.Doc.Components.Contains(alone[0]) && alone[0].Field != "contextMenu1"
+                && !s.Doc.Root.SelfAndDescendants().Any(n => n.TypeName == "ContextMenu"), "a menu copied alone: pasted as a component " + alone[0].Field);
+            bool refused = false;
+            try { s.Move(new[] { alone[0] }, s.Doc.Root); } catch (InvalidOperationException) { refused = true; }
+            Check(refused && alone[0].Parent == null, "a menu is not moved into a panel");
+
+            // the view's own menu: renamed and deleted with the view's statement
+            DesignNode viewMenu = s.AddContextMenu(s.Doc.View);
+            Check(s.Doc.View.Get("ContextMenu") == "this." + viewMenu.Field && s.OwnerOfMenu(viewMenu) == s.Doc.View, "the view's own menu");
+            s.Rename(viewMenu, "viewMenu");
+            Check(s.Doc.View.Get("ContextMenu") == "this.viewMenu" && DesignerFile.Write(s.Doc).Contains("this.ContextMenu = this.viewMenu;"), "renamed: the view names it");
+            s.Delete(s.Doc.Find("viewMenu"));
+            Check(s.Doc.View.Get("ContextMenu") == null && !DesignerFile.Write(s.Doc).Contains("viewMenu"), "deleted: the view's statement too");
+        }
+
         private void Pictures(string folder)
         {
             string file = DrawingView(folder, "PictureView");
@@ -185,7 +306,10 @@ namespace Demo
             this.first = new System.Windows.Forms.Button();
             this.pin = new System.Windows.Forms.TextBox();
             this.secret = new System.Windows.Forms.TextBox();
-            this.plain = new System.Windows.Forms.TextBox();",
+            this.plain = new System.Windows.Forms.TextBox();
+            this.rowMenu = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.copyItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.pasteItem = new System.Windows.Forms.ToolStripMenuItem();",
                 @"        private System.Windows.Forms.PictureBox logo;
         private System.Windows.Forms.PictureBox photo;
         private System.Windows.Forms.PictureBox thumb;
@@ -196,7 +320,10 @@ namespace Demo
         private System.Windows.Forms.Button first;
         private System.Windows.Forms.TextBox pin;
         private System.Windows.Forms.TextBox secret;
-        private System.Windows.Forms.TextBox plain;",
+        private System.Windows.Forms.TextBox plain;
+        private System.Windows.Forms.ContextMenuStrip rowMenu;
+        private System.Windows.Forms.ToolStripMenuItem copyItem;
+        private System.Windows.Forms.ToolStripMenuItem pasteItem;",
                 @"            this.logo.Image = ((System.Drawing.Image)(resources.GetObject(""logo.Image"")));
             this.logo.Location = new System.Drawing.Point(10, 10);
             this.logo.Name = ""logo"";
@@ -246,7 +373,17 @@ namespace Demo
             this.plain.Text = ""hello"";
             this.Controls.Add(this.pin);
             this.Controls.Add(this.secret);
-            this.Controls.Add(this.plain);");
+            this.Controls.Add(this.plain);
+            this.rowMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { this.copyItem, this.pasteItem });
+            this.rowMenu.Name = ""rowMenu"";
+            this.copyItem.Name = ""copyItem"";
+            this.copyItem.Text = ""&Copy"";
+            this.copyItem.Click += new System.EventHandler(this.copyItem_Click);
+            this.pasteItem.Name = ""pasteItem"";
+            this.pasteItem.Text = ""Paste"";
+            this.plain.ContextMenuStrip = this.rowMenu;
+            this.secret.ContextMenuStrip = this.rowMenu;
+            this.ContextMenuStrip = this.rowMenu;");
             WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "NewView");
             DesignDocument d = r.Document;
             Func<string, DesignNode> f = name => d.Find(name);
@@ -266,6 +403,12 @@ namespace Demo
             Check(f("plain").Get("PasswordChar") == null && f("plain").Get("Text") == "\"hello\"", "a plain TextBox keeps its text");
             Check(r.Report.Any(x => x.Contains("pin") && x.Contains("password")) && !r.Report.Any(x => x.Contains("PasswordChar left out") || x.Contains("UseSystemPasswordChar left out")),
                 "the password's Text reported: " + string.Join(" | ", r.Report));
+            DesignNode rowMenu = d.Components.FirstOrDefault(c => c.TypeName == "ContextMenu");
+            Check(rowMenu != null && d.Components.Count(c => c.TypeName == "ContextMenu") == 1 && rowMenu.Children.Count == 2 && rowMenu.Children[0].Get("Header") == "\"Copy\""
+                && r.Events.Any(e => e[0] == rowMenu.Children[0].Field && e[1] == "Click" && e[2] == "copyItem_Click"), "a ContextMenuStrip: one ContextMenu with its items and handlers: " + (rowMenu == null ? "none" : string.Join(" / ", rowMenu.Children.Select(x => x.Field + " " + x.Get("Header") + " " + string.Join(",", x.Events.Select(e => e.Name + ":" + e.Handler))))));
+            Check(f("plain").Get("ContextMenu") == "this." + rowMenu.Field && f("secret").Get("ContextMenu") == "this." + rowMenu.Field && d.View.Get("ContextMenu") == "this." + rowMenu.Field,
+                "the controls and the form that had it have it");
+            Check(!r.Report.Any(x => x.Contains("ContextMenuStrip left out")), "ContextMenuStrip understood: " + string.Join(" | ", r.Report));
             string text = DesignerFile.Write(d);
             Check(text == DesignerFile.Write(DesignerFile.Read(text)), "a designer file read back the same");
         }

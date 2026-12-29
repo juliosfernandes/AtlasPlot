@@ -379,7 +379,7 @@ namespace AtlasPlot.Blazor
             float h = (float)Math.Ceiling(session.FontSize * 1.5);
             Invoke("beginEdit", textInput, r.Left, (r.Top + r.Bottom) / 2 - h / 2, Math.Max(10, r.Width), h, session.Text, session.FontName,
                 session.FontSize, session.Bold, Css(fore), Css(back.WithAlpha(255)), session.SelectionStart, session.SelectionLength,
-                session.IsPassword, session.MaskChar != '\0');
+                session.IsPassword, session.MaskChar != '\0', session.HasContextMenu);
             session.Ended += (s, e) => { if (nativeSession == session) { nativeSession = null; Invoke("endEdit", textInput); } };
             // the program changed the field (the next row of a list): the input shows it
             session.FieldChanged += (s, e) => { if (nativeSession == session) Invoke("setEdit", textInput, session.Text, session.SelectionStart, session.SelectionLength, session.IsPassword, session.MaskChar != '\0'); };
@@ -407,6 +407,10 @@ namespace AtlasPlot.Blazor
         /// <summary>Enter in the native box (called by atlasplot.js).</summary>
         [JSInvokable]
         public void OnNativeSubmit() { if (nativeSession != null) nativeSession.Submit(); }
+
+        /// <summary>A right click or the menu key in the native box of a field with a ContextMenu (called by atlasplot.js).</summary>
+        [JSInvokable]
+        public void OnNativeContextMenu() { if (nativeSession != null) nativeSession.OpenContextMenu(); }
 
         /// <summary>↑ or ↓ in the native box (called by atlasplot.js): a search box moves through its suggestions.</summary>
         [JSInvokable]
@@ -713,6 +717,7 @@ namespace AtlasPlot.Blazor
                 case "ArrowRight": return Key.Right;
                 case "ArrowUp": return Key.Up;
                 case "ArrowDown": return Key.Down;
+                case "ContextMenu": return Key.Apps;   // the menu key
             }
             if (!string.IsNullOrEmpty(key) && key.Length == 1 && char.IsLetterOrDigit(key[0])) return Key.Character(key[0]);
             return new Key(key ?? "Unknown");

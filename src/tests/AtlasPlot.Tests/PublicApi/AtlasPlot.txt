@@ -701,6 +701,7 @@ AtlasPlot.Controls.ContextMenu.ItemRect(String text) : ScottPlot.PixelRect
 AtlasPlot.Controls.ContextMenu.Items : System.Collections.Generic.List<AtlasPlot.Controls.MenuItem> { get; }
 AtlasPlot.Controls.ContextMenu.OpenedFrom : ScottPlot.PixelRect? { get; set; }
 AtlasPlot.Controls.ContextMenu.OpensToward : AtlasPlot.Controls.Dock { get; set; }
+AtlasPlot.Controls.ContextMenu.PlacementTarget : AtlasPlot.FigureElement { get; }
 AtlasPlot.Controls.ContextMenu.PointAt(ScottPlot.Pixel pixel) : Void
 AtlasPlot.Controls.ContextMenu.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
 AtlasPlot.Controls.ContextMenu.Show(AtlasPlot.Figure figure) : Void
@@ -1239,9 +1240,13 @@ AtlasPlot.Controls.Menu.Style : AtlasPlot.Controls.MenuStyle { get; set; }
 AtlasPlot.Controls.Menu.TitlePadding : Single { get; set; }
 AtlasPlot.Controls.Menu.new(params AtlasPlot.Controls.MenuItem[] items)
 AtlasPlot.Controls.MenuItem : class
+AtlasPlot.Controls.MenuItem.Bind(String property, AtlasPlot.Controls.Binding binding) : Void
+AtlasPlot.Controls.MenuItem.Bindings : System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<String, AtlasPlot.Controls.Binding>> { get; }
 AtlasPlot.Controls.MenuItem.Check(String text, Boolean isChecked, Action<Boolean> changed) : static AtlasPlot.Controls.MenuItem
 AtlasPlot.Controls.MenuItem.Click : event EventHandler
 AtlasPlot.Controls.MenuItem.Command : AtlasPlot.Interactivity.FigureCommand { get; set; }
+AtlasPlot.Controls.MenuItem.CommandParameter : Object { get; set; }
+AtlasPlot.Controls.MenuItem.DataContext : Object { get; set; }
 AtlasPlot.Controls.MenuItem.HasSubMenu : Boolean { get; }
 AtlasPlot.Controls.MenuItem.Header : String { get; set; }
 AtlasPlot.Controls.MenuItem.Icon : Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> { get; set; }
@@ -2063,10 +2068,12 @@ AtlasPlot.Controls.TextEditSession.Field : AtlasPlot.Controls.TextBox { get; }
 AtlasPlot.Controls.TextEditSession.FieldChanged : event EventHandler
 AtlasPlot.Controls.TextEditSession.FontName : String { get; }
 AtlasPlot.Controls.TextEditSession.FontSize : Single { get; }
+AtlasPlot.Controls.TextEditSession.HasContextMenu : Boolean { get; }
 AtlasPlot.Controls.TextEditSession.IsActive : Boolean { get; }
 AtlasPlot.Controls.TextEditSession.IsPassword : Boolean { get; }
 AtlasPlot.Controls.TextEditSession.MaskChar : Char { get; }
 AtlasPlot.Controls.TextEditSession.MoveFocus(Boolean forward) : Boolean
+AtlasPlot.Controls.TextEditSession.OpenContextMenu() : Void
 AtlasPlot.Controls.TextEditSession.PasswordChar : Char { get; }
 AtlasPlot.Controls.TextEditSession.Rect : ScottPlot.PixelRect { get; }
 AtlasPlot.Controls.TextEditSession.RevealPassword : Boolean { get; }
@@ -2474,6 +2481,7 @@ AtlasPlot.Figure.new()
 AtlasPlot.FigureElement : abstract class System.ComponentModel.INotifyPropertyChanged
 AtlasPlot.FigureElement.AddHandler<TEventArgs>(AtlasPlot.Interactivity.RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler, Boolean handledEventsToo = False) : Void
 AtlasPlot.FigureElement.ClearDataContext() : Void
+AtlasPlot.FigureElement.ContextMenu : AtlasPlot.Controls.ContextMenu { get; set; }
 AtlasPlot.FigureElement.DataContext : Object { get; set; }
 AtlasPlot.FigureElement.DataContextChanged : event EventHandler
 AtlasPlot.FigureElement.DefaultZIndex : protected virtual Int32 { get; }
@@ -2897,6 +2905,7 @@ AtlasPlot.Interactivity.InputResult.Primary : static readonly AtlasPlot.Interact
 AtlasPlot.Interactivity.InputResult.Redraw : static readonly AtlasPlot.Interactivity.InputResult
 AtlasPlot.Interactivity.Key : sealed class
 AtlasPlot.Interactivity.Key.Alt : static readonly AtlasPlot.Interactivity.Key
+AtlasPlot.Interactivity.Key.Apps : static readonly AtlasPlot.Interactivity.Key
 AtlasPlot.Interactivity.Key.Back : static readonly AtlasPlot.Interactivity.Key
 AtlasPlot.Interactivity.Key.Character(Char c) : static AtlasPlot.Interactivity.Key
 AtlasPlot.Interactivity.Key.Control : static readonly AtlasPlot.Interactivity.Key
