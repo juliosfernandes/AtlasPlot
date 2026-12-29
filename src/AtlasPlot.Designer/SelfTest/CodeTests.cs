@@ -108,6 +108,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a password field: its properties, a Text on it a problem, saved and read again, copied", () => Passwords(Path.Combine(root, "passwords")));
             Test("a context menu: added to a control, written, read again, undone, copied with it, renamed, deleted with it", () => ContextMenus(Path.Combine(root, "menus")));
             Test("AxesPolar: in the toolbox with the plots, its title and legend, saved and read again", () => PolarAxes(Path.Combine(root, "polar")));
+            Test("ItemsSource in the designer: a collection of the data bound, the columns' properties, children, problems", () => ItemsSources(Path.Combine(root, "items-source")));
             Test("a view made of controls with context menus: the menus go with them, copied when shared, and the view compiles", () => ExtractedMenus(Path.Combine(root, "extract-menus")));
         }
 
@@ -2603,6 +2604,29 @@ namespace Demo.Views
     [System.ComponentModel.ToolboxItem(false)]
     public class HiddenControl : Border
     {
+    }
+
+    /// <summary>The data of a view in the self-test of ItemsSource: a collection of runs.</summary>
+    public class SampleRunsModel
+    {
+        /// <summary>The runs.</summary>
+        public System.Collections.ObjectModel.ObservableCollection<SampleRunItem> Runs { get; } = new System.Collections.ObjectModel.ObservableCollection<SampleRunItem>();
+
+        /// <summary>The run chosen.</summary>
+        public SampleRunItem Chosen { get; set; }
+    }
+
+    /// <summary>A run, for the designer's tests of ItemsSource.</summary>
+    public class SampleRunItem
+    {
+        /// <summary>A name.</summary>
+        public string Name { get; set; }
+
+        /// <summary>A count.</summary>
+        public int Steps { get; set; }
+
+        /// <summary>Runs made from it.</summary>
+        public System.Collections.Generic.List<SampleRunItem> Children { get; } = new System.Collections.Generic.List<SampleRunItem>();
     }
 
     /// <summary>The data of a view in the self-test of bindings.</summary>

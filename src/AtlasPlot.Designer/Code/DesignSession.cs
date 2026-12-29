@@ -2207,6 +2207,22 @@ namespace AtlasPlot.Designer.Code
                     foreach (KeyValuePair<string, string> b in BindingsOf(n))
                         if (dataProperties.Count > 0 && !dataProperties.Contains(b.Value.Split('.')[0]))
                             list.Add(new DesignProblem(n.Field, n.Field + "." + b.Key + " is bound to " + b.Value + ", which " + Doc.DataType + " does not have"));
+                    // what the objects of its ItemsSource show: the columns' bindings and the children of a tree
+                    string element = ElementTypeOf(n);
+                    if (element != null && element != "System.Object")
+                    {
+                        string[] props = ElementProperties(n);
+                        var names = new HashSet<string>(props.Select(x => x.Split('|')[0]));
+                        string children = n.Get("ChildrenPath") != null ? CSharpText.Unquote(n.Get("ChildrenPath")) : null;
+                        if (children != null && names.Count > 0 && !names.Contains(children.Split('.')[0]))
+                            list.Add(new DesignProblem(n.Field, n.Field + ".ChildrenPath is " + children + ", which " + element + " does not have"));
+                        // in a tree, the children may be of another class: what it has counts too
+                        string childType = children == null ? null : props.Select(x => x.Split('|')).Where(x => x[0] == children && x.Length > 3).Select(x => x[3]).FirstOrDefault();
+                        if (!string.IsNullOrEmpty(childType) && childType != element) foreach (string x in Host.DataProperties(childType, FilePath) ?? new string[0]) names.Add(x.Split('|')[0]);
+                        if (names.Count > 0)
+                            foreach (ColumnSpec c in ColumnsOf(n).Where(c => !string.IsNullOrEmpty(c.BindingPath) && !names.Contains(c.BindingPath.Split('.')[0])))
+                                list.Add(new DesignProblem(n.Field, n.Field + ": the column " + c.Header + " shows " + c.BindingPath + ", which " + element + " does not have"));
+                    }
                 }
                 // controls in the same cell of a grid
                 if (n.Info != null && n.Info.GridRows != null)
@@ -2248,6 +2264,36 @@ namespace AtlasPlot.Designer.Code
             if (call == null) return null;
             Match m = Regex.Match(call, @"new\s+Binding\s*\(\s*(@?""(?:[^""\\]|\\.)*"")");
             return m.Success ? CSharpText.Unquote(m.Groups[1].Value) : "";
+        }
+
+        /// <summary>
+        /// The full name of what the ItemsSource of <paramref name="node"/> holds, as its binding to the data of the view says
+        /// ("System.Object" for a collection of anything), or null when it is not bound to a collection.
+        /// </summary>
+        public string ElementTypeOf(DesignNode node)
+        {
+            if (node == null || Doc.DataType == null) return null;
+            string path = BindingOf(node, "ItemsSource");
+            if (string.IsNullOrEmpty(path)) return null;
+            string[] found = DataProperties().Select(x => x.Split('|')).FirstOrDefault(x => x[0] == path);
+            return found != null && found.Length > 3 && found[3].Length > 0 ? found[3] : null;
+        }
+
+        /// <summary>The properties of what the ItemsSource of <paramref name="node"/> holds, each "Name|Type|writable|element".</summary>
+        public string[] ElementProperties(DesignNode node)
+        {
+            string element = ElementTypeOf(node);
+            if (element == null || element == "System.Object") return new string[0];
+            return Host.DataProperties(element, FilePath) ?? new string[0];
+        }
+
+        /// <summary>What a column of <paramref name="node"/> shows of each object (null: nothing), in one step of undo.</summary>
+        public void SetColumnBinding(DesignNode node, int column, string path)
+        {
+            List<ColumnSpec> columns = ColumnsOf(node);
+            if (column < 0 || column >= columns.Count) throw new ArgumentOutOfRangeException(nameof(column));
+            columns[column].BindingPath = string.IsNullOrEmpty(path) ? null : path;
+            SetColumns(node, columns);
         }
 
         /// <summary>Binds a property of a control to a path of the data of the view (null: no binding), in one step of undo.</summary>

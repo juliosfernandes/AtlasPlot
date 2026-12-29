@@ -123,6 +123,7 @@ namespace AtlasPlot.Designer.Code
                 foreach (DesignNode n in doc.Nodes) { var ribbon = n.Live as Ribbon; if (ribbon != null) ribbon.ShowsEmptyGroups = true; }
                 sampled.Clear();
                 foreach (DesignNode n in doc.Nodes) SampleData(n.Live, n.Field);
+                foreach (DesignNode n in doc.Nodes) SampleRows(n);
                 foreach (string shown in request.ShownTabs ?? new string[0]) ShowTabOf(shown);
                 ShowTabOf(request.Selected);
                 OpenMenuOf(request.Selected, figure, request);
@@ -367,6 +368,36 @@ namespace AtlasPlot.Designer.Code
                 if (chips != null && chips.Chips.Count == 0) { chips.Chips.Add(new Chip("Sample 1", true)); chips.Chips.Add(new Chip("Sample 2")); chips.Invalidate(); sampled.Add(live); }
             }
             catch (Exception) { }   // no sample: the axes as they are
+        }
+
+        // a list, a tree, a grid or a choice bound to an ItemsSource has no data on the page: rows made up to see it (never
+        // written), the column's property in each of its cells
+        private void SampleRows(DesignNode n)
+        {
+            try
+            {
+                if (!n.Extra.Any(x => x.Contains(".Bind(\"ItemsSource\"") || x.Contains(".Bind(@\"ItemsSource\""))) return;
+                var list = n.Live as ItemsControl;
+                if (list != null && list.ItemsSource == null && list.Items.Count == 0)
+                {
+                    for (int i = 1; i <= 3; i++)
+                    {
+                        string[] values = list.Columns.Skip(1).Select(c => c.Binding != null && c.Binding.Path.Length > 0 ? c.Binding.Path + " " + i : "…").ToArray();
+                        ViewItem item = list is TreeView ? (ViewItem)new TreeViewItem("Sample " + i, values) : new ListBoxItem("Sample " + i, values);
+                        if (list is TreeView && i == 1) item.Add(new TreeViewItem("Sample 1.1", values));
+                        list.Items.Add(item);
+                    }
+                    sampled.Add(list);
+                    return;
+                }
+                var combo = n.Live as ComboBox;
+                if (combo != null && combo.ItemsSource == null && combo.Items.Count == 0) { combo.Items.AddRange(new[] { "Sample 1", "Sample 2" }); combo.SelectedIndex = 0; sampled.Add(combo); return; }
+                var segments = n.Live as SegmentedControl;
+                if (segments != null && segments.ItemsSource == null && segments.Items.Count == 0) { segments.Items.AddRange(new[] { "Sample 1", "Sample 2" }); sampled.Add(segments); return; }
+                var radios = n.Live as RadioGroup;
+                if (radios != null && radios.ItemsSource == null && radios.Items.Count == 0) { radios.Items.AddRange(new[] { "Sample 1", "Sample 2" }); sampled.Add(radios); }
+            }
+            catch (Exception) { }   // no sample: as it is
         }
 
         // a part of a tab selected (the tab, a group, an item), or a page of a TabControl, or what is in it: that tab is shown;
@@ -744,7 +775,10 @@ namespace AtlasPlot.Designer.Code
             catch (Exception) { return new string[0]; }
         }
 
-        /// <summary>The public properties of a type, each "Name|Type|writable" (Type: the short name; writable: true or false).</summary>
+        /// <summary>
+        /// The public properties of a type, each "Name|Type|writable", and "|element" after a collection: the full name of what
+        /// it holds (Type: the short name; writable: true or false).
+        /// </summary>
         public string[] DataProperties(string typeName, string designerPath)
         {
             try
@@ -754,9 +788,18 @@ namespace AtlasPlot.Designer.Code
                     ?? AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic).Select(a => a.GetType(typeName)).FirstOrDefault(x => x != null);
                 if (t == null) return null;
                 return t.GetProperties().Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
-                    .Select(p => p.Name + "|" + (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name + "|" + (p.CanWrite && p.GetSetMethod() != null ? "true" : "false")).ToArray();
+                    .Select(p => p.Name + "|" + (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name + "|" + (p.CanWrite && p.GetSetMethod() != null ? "true" : "false") + (ElementOf(p.PropertyType).Length > 0 ? "|" + ElementOf(p.PropertyType) : "")).ToArray();
             }
             catch (Exception) { return null; }
+        }
+
+        // what a collection holds (its IEnumerable<T>), "System.Object" for another collection, "" for anything else
+        private static string ElementOf(Type t)
+        {
+            if (t == typeof(string) || !typeof(System.Collections.IEnumerable).IsAssignableFrom(t)) return "";
+            Type generic = t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>) ? t
+                : t.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>));
+            return generic != null ? generic.GetGenericArguments()[0].FullName ?? "System.Object" : "System.Object";
         }
 
         /// <summary>The controls the toolbox offers: those of AtlasPlot and those of the build of the project.</summary>

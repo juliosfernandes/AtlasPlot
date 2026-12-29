@@ -33,6 +33,9 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Shown (true by default).</summary>
         public bool IsVisible = true;
 
+        /// <summary>The property of each object of the ItemsSource it shows (<c>Binding = new Binding("Steps")</c>), or null.</summary>
+        public string BindingPath;
+
         /// <summary>A copy.</summary>
         public ColumnSpec Clone() { return (ColumnSpec)MemberwiseClone(); }
 
@@ -49,6 +52,7 @@ namespace AtlasPlot.Designer.Code
             if (IsReadOnly) set.Add("IsReadOnly = true");
             if (!CanUserResize) set.Add("CanUserResize = false");
             if (!IsVisible) set.Add("IsVisible = false");
+            if (!string.IsNullOrEmpty(BindingPath)) set.Add("Binding = new Binding(" + CSharpText.Quote(BindingPath) + ")");
             return "this." + field + ".Columns.Add(new DataGridColumn(" + string.Join(", ", args) + ")" + (set.Count > 0 ? " { " + string.Join(", ", set) + " }" : "") + ")";
         }
 
@@ -89,7 +93,12 @@ namespace AtlasPlot.Designer.Code
                 foreach (string init in CSharpText.SplitTopLevel(rest.Substring(1, end - 1), ',').Select(x => x.Trim()).Where(x => x.Length > 0))
                 {
                     int eq = init.IndexOf('=');
-                    if (eq < 0 || !Set(spec, init.Substring(0, eq).Trim(), init.Substring(eq + 1).Trim())) return null;
+                    if (eq < 0) return null;
+                    string name = init.Substring(0, eq).Trim(), value = init.Substring(eq + 1).Trim();
+                    // Binding = new Binding("Path"): the path alone (more than that is kept as written)
+                    Match binding = Regex.Match(value, @"^new\s+(?:[\w.]+\.)?Binding\s*\(\s*(@?""(?:[^""\\]|\\.)*"")\s*\)$");
+                    if (name == "Binding" && binding.Success) { spec.BindingPath = CSharpText.Unquote(binding.Groups[1].Value); if (spec.BindingPath == null) return null; continue; }
+                    if (!Set(spec, name, value)) return null;
                 }
                 rest = rest.Substring(end + 1).Trim();
             }
