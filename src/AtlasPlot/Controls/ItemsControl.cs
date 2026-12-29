@@ -1980,9 +1980,18 @@ namespace AtlasPlot.Controls
             DataGridColumn type = column < Columns.Count ? Columns[column] : null;
             object value = text;
             string shown = text;
-            if (type != null && !type.TryRead(text, out value, out shown)) return false;
+            string before = ValueOf(item, column) ?? "";
+            if (type != null && !type.TryRead(text, out value, out shown))
+            {
+                SetEditError(item, column, DataValidationErrors.Kept(NotA(type, item), before));   // the cell keeps its value, and says so
+                return false;
+            }
             // empty: written as null where the property takes it; a property of a value type refuses it (the cell keeps its value)
-            if (type != null && value == null && !(type is DataGridCheckBoxColumn) && !type.AcceptsEmpty(item.DataItem)) return false;
+            if (type != null && value == null && !(type is DataGridCheckBoxColumn) && !type.AcceptsEmpty(item.DataItem))
+            {
+                SetEditError(item, column, DataValidationErrors.Kept(Localization.Get("A value is needed"), before));
+                return false;
+            }
             var number = type as DataGridNumericColumn;
             if (number != null && value is double && item.DataItem != null && IsWhole(number.PropertyType(item.DataItem)))
             {
@@ -1990,10 +1999,150 @@ namespace AtlasPlot.Controls
                 value = Math.Round((double)value, MidpointRounding.AwayFromZero);
                 shown = number.Format((double)value);
             }
+            return WriteCell(item, column, shown, type == null || type.GetType() == typeof(DataGridColumn) || type is DataGridTextColumn ? (object)text : value);
+        }
+
+        /// <summary>
+        /// A cell's new text kept and its value written to the object: a value the object refuses shows its own again, with a
+        /// message that says why and what it keeps; a value taken may still break a rule of the property (its message).
+        /// </summary>
+        internal bool WriteCell(ViewItem item, int column, string shown, object value)
+        {
+            string before = ValueOf(item, column) ?? "";
             PutCell(item, column, shown);
-            if (item.DataSource != null) item.DataSource.Write(item, column, type == null || type.GetType() == typeof(DataGridColumn) || type is DataGridTextColumn ? (object)text : value);
+            if (item.DataSource == null) { SetEditError(item, column, null); return true; }
+            string why;
+            if (!item.DataSource.Write(item, column, value, out why))
+            {
+                if (why == null) { SetEditError(item, column, null); return true; }   // nothing to write there (a one-way binding): shown again as it is
+                string kept = column < Columns.Count && item.DataItem != null && Columns[column].Binding != null ? Columns[column].CellText(item.DataItem) : before;
+                SetEditError(item, column, DataValidationErrors.Kept(why, kept));
+                return false;
+            }
+            SetEditError(item, column, item.DataSource.RuleError(item, column));   // taken: the rules of the property (data annotations)
             return true;
         }
+
+        // why a text is not a value of the column: "Not a number", "Not a date"...
+        private static string NotA(DataGridColumn type, ViewItem item)
+        {
+            if (type is DataGridNumericColumn) return DataValidationErrors.NotA(item.DataItem != null && IsWhole(type.PropertyType(item.DataItem)) ? typeof(int) : typeof(double));
+            if (type is DataGridDateColumn) return DataValidationErrors.NotA(typeof(DateTime));
+            if (type is DataGridComboBoxColumn) return Localization.Get("Not one of the options");
+            return DataValidationErrors.NotA(item.DataItem != null ? type.PropertyType(item.DataItem) : null);
+        }
+
+        #region Errors of cells
+
+        private int cellErrorRows;   // rows with an error now (shown or not drawn)
+
+        /// <summary>The error of an edit of a cell (null: none), shown with a border, an icon and a tip.</summary>
+        internal void SetEditError(ViewItem item, int column, string message)
+        {
+            if (string.IsNullOrEmpty(message))
+            {
+                if (item.EditErrors == null || !item.EditErrors.Remove(column)) return;
+            }
+            else
+            {
+                if (item.EditErrors == null) item.EditErrors = new Dictionary<int, string>();
+                string had;
+                if (item.EditErrors.TryGetValue(column, out had) && had == message) return;
+                item.EditErrors[column] = message;
+            }
+            CellErrorsChanged();
+        }
+
+        // a value of the object changed: the errors of edits of that property (all of them, for a change of any) are no longer true
+        internal void ForgetEditErrors(ViewItem item, string property)
+        {
+            if (item.EditErrors == null || item.EditErrors.Count == 0) return;
+            List<int> gone = item.EditErrors.Keys.Where(c => string.IsNullOrEmpty(property) || (c < Columns.Count && Columns[c].Binding != null && Columns[c].Binding.Path == property)).ToList();
+            foreach (int c in gone) item.EditErrors.Remove(c);
+            if (gone.Count > 0) CellErrorsChanged();
+        }
+
+        // the errors of cells changed: counted, drawn, and the figure and the containers told
+        internal void CellErrorsChanged()
+        {
+            cellErrorRows = AllItemsMade().Count(i => i.HasCellErrors);
+            OnErrorsChanged();
+            Redraw();
+        }
+
+        internal override bool HasAnyErrors { get { return base.HasAnyErrors || cellErrorRows > 0; } }
+
+        /// <summary>The messages of the error of the current cell (the row with the keyboard, its column last used), for a reader.</summary>
+        internal List<string> FocusedCellErrors()
+        {
+            var shown = ValidationOrNull == null ? new List<string>() : ValidationOrNull.Shown;
+            if (focus < 0 || focus >= RowCount) return shown;
+            ViewItem item = RowOf(focus).Item;
+            string message = CurrentCellError(item);
+            if (message != null) shown.AddRange(message.Split('\n'));
+            return shown;
+        }
+
+        private string CurrentCellError(ViewItem item)
+        {
+            if (!item.HasCellErrors) return null;
+            if (currentColumn >= 0 && item.CellError(currentColumn) != null) return item.CellError(currentColumn);
+            foreach (int c in Shown()) if (item.CellError(c) != null) return item.CellError(c);
+            return item.CellError(0);
+        }
+
+        /// <summary>
+        /// The tip of a cell with an error: the one under the pointer, else (with the keyboard) the current cell. Its rectangle
+        /// (the cell, which the tip leaves uncovered), its messages and what tells it apart from another.
+        /// </summary>
+        internal bool CellErrorTip(bool keyboard, ScottPlot.Pixel mouse, out PixelRect cell, out List<string> messages, out object key)
+        {
+            cell = default(PixelRect);
+            messages = null;
+            key = null;
+            if (cellErrorRows == 0) return false;
+            ViewItem item = null;
+            int column = -1;
+            if (!keyboard)
+            {
+                int row = RowAt(mouse);
+                if (row >= 0)
+                {
+                    item = RowOf(row).Item;
+                    int at = ColumnAt(mouse.X);
+                    column = at < 0 ? -1 : ColumnOf(at);
+                    if (column < 0 || item.CellError(column) == null) item = null;
+                }
+            }
+            if (item == null && IsFocused && focus >= 0 && focus < RowCount)
+            {
+                item = RowOf(focus).Item;
+                column = -1;
+                if (currentColumn >= 0 && item.CellError(currentColumn) != null) column = currentColumn;
+                else foreach (int c in Shown()) if (item.CellError(c) != null) { column = c; break; }
+            }
+            if (item == null || column < 0 || item.CellError(column) == null) return false;
+            cell = VisibleCell(item, column);
+            if (cell.Width < 2) return false;
+            messages = item.CellError(column).Split('\n').ToList();
+            key = new KeyValuePair<ViewItem, int>(item, column);
+            return true;
+        }
+
+        // the border and the icon of a cell with an error: the icon at the left of a text at the right, else at the right
+        private void DrawCellError(SKCanvas canvas, SKRect cell, bool textAtRight)
+        {
+            Color red = ValidationPainter.ErrorColor(Figure);
+            SKRect border = cell;
+            border.Inflate(-1.5f, -1.5f);
+            using (SKPaint line = ControlPainter.Stroke(red, 1.5f)) canvas.DrawRoundRect(border, 4, 4, line);
+            var box = new PixelRect(cell.Left, cell.Right, cell.Bottom, cell.Top);
+            ValidationPainter.DrawIcon(canvas, ValidationPainter.IconRect(box, textAtRight), red);
+        }
+
+        internal override string ErrorFontName { get { return Style.FontName; } }
+
+        #endregion
 
         private static bool IsWhole(Type type)
         {
@@ -2296,12 +2445,15 @@ namespace AtlasPlot.Controls
             ListStyle s = Style;
             ViewItem item = RowOf(i).Item;
             bool selected = item.IsSelected && ShowsSelection;
+            if (from == 0 && to > 0 && item.HasCellErrors && item.CellError(0) != null) DrawCellError(canvas, FirstCell(columns, row), Columns.Count > 0 && Columns[0].AlignRight);
             if (from == 0 && to > 0) DrawFirstCell(canvas, FirstCell(columns, row), i, selected, text, middle);
             text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : selected ? s.SelectedTextColor : s.SecondaryTextColor);
             int[] order = Shown();
             for (int c = Math.Max(1, from); c < to && c < order.Length && columns.Left(c) < end; c++)
             {
                 DataGridColumn column = Columns[order[c]];
+                if (item.HasCellErrors && item.CellError(order[c]) != null)
+                    DrawCellError(canvas, new SKRect(columns.Left(c), row.Top, Math.Min(columns.Right(c), end), row.Bottom), column.AlignRight);
                 if (column.IsCheckBox) DrawCheckCell(canvas, CheckBoxOf(columns.Left(c), columns.Right(c), row), DataGridCheckBoxColumn.StateOf(ValueOf(item, order[c])), item.IsEnabled && CanEditCell(order[c]));
                 else DrawCell(canvas, ValueOf(item, order[c]), columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, row.MidY + middle, column.AlignRight, text);
             }

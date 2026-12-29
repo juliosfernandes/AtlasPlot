@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
@@ -38,7 +39,66 @@ namespace AtlasPlot
         }
 
         // a child was added, removed or moved
-        internal virtual void OnChildrenChanged() { }
+        internal virtual void OnChildrenChanged() { RefreshHasErrors(); }
+
+        #region Errors of the controls in it
+
+        /// <summary>
+        /// True while a control in it (at any depth) has an error (<see cref="Controls.DataValidationErrors"/>), shown or not
+        /// yet: bind a button's IsEnabled to its opposite, so OK waits for a form without errors.
+        /// </summary>
+        public bool HasErrors { get { return hasErrors; } }
+        private bool hasErrors;
+
+        /// <summary>Raised when <see cref="HasErrors"/> changes.</summary>
+        public event EventHandler HasErrorsChanged;
+
+        /// <summary>The controls in it, at any depth, in the order they are laid out.</summary>
+        internal IEnumerable<FigureElement> Descendants()
+        {
+            foreach (FigureElement child in children)
+            {
+                yield return child;
+                var inner = child as ContainerElement;
+                if (inner != null) foreach (FigureElement e in inner.Descendants()) yield return e;
+            }
+        }
+
+        internal void RefreshHasErrors()
+        {
+            bool now = false;
+            foreach (FigureElement e in Descendants())
+            {
+                var c = e as Controls.Control;
+                if (c != null && c.HasAnyErrors) { now = true; break; }
+            }
+            if (now == hasErrors) return;
+            hasErrors = now;
+            EventHandler handler = HasErrorsChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// Checks every control in it now, as if the user had been in each one (their bindings, their data annotations, their
+        /// patterns and required texts), shows their errors, and gives the keyboard to the first control with one. True
+        /// when there is none: the form can be accepted.
+        /// </summary>
+        public bool Validate()
+        {
+            Controls.Control first = null;
+            foreach (FigureElement e in Descendants().ToList())
+            {
+                var c = e as Controls.Control;
+                if (c == null || !c.IsVisible) continue;
+                c.ValidateNow();
+                if (first == null && c.HasAnyErrors) first = c;
+            }
+            RefreshHasErrors();
+            if (first != null) first.Focus();
+            return first == null;
+        }
+
+        #endregion
 
         /// <summary>
         /// Adds <paramref name="child"/> docked along <paramref name="side"/> of the container, <paramref name="size"/>

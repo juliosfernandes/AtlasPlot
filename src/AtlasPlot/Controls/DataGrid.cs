@@ -116,8 +116,11 @@ namespace AtlasPlot.Controls
             editedText = number != null ? number.EditText(Get(item, column)) : Get(item, column) ?? "";
             editor = new InPlaceEditor(this, editedText, true) { Style = style };
             if (number != null) editor.Step = direction => StepNumber(number, direction);   // as a NumericUpDown: ↑ and ↓
+            editor.ErrorDisplay = ErrorDisplay.Tip;   // a text refused: the field shows why, in a tip, and stays
+            InPlaceEditor typing = editor;
+            editor.TextChanged += (s, e) => DataValidationErrors.ClearErrors(typing);   // typed again: the message waits for the next Enter
             editor.Cancelled += (s, e) => EndEdit(false);
-            editor.Submitted += (s, e) => EndEdit(true);
+            editor.Submitted += (s, e) => Submit();
             editor.LostFocus += (s, e) => EndEdit(true);
             Figure.Add(editor, new PixelPlacement(new PixelRect(cell.Left, cell.Right, cell.Bottom + 1, cell.Top - 1)));
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
@@ -240,11 +243,24 @@ namespace AtlasPlot.Controls
             return true;
         }
 
-        private static bool CommitOption(ViewItem item, int column, string text, object option)
+        private bool CommitOption(ViewItem item, int column, string text, object option) { return WriteCell(item, column, text, option); }
+
+        // Enter in a cell's field: kept, or, refused, the field stays with the message of why (Escape: the object's value;
+        // Tab or a click elsewhere: the cell keeps its value and its error says so)
+        private void Submit()
         {
-            PutCell(item, column, text);
-            if (item.DataSource != null) item.DataSource.Write(item, column, option);
-            return true;
+            TextBox field = editor;
+            ViewItem item = editedItem;
+            int column = editedColumn;
+            if (field == null || item == null) { EndEdit(true); return; }
+            if (field.Text != editedText && !CommitCell(item, column, field.Text) && item.EditErrors != null && item.EditErrors.ContainsKey(column))
+            {
+                DataValidationErrors.SetErrors(field, new object[] { item.EditErrors[column] });
+                field.SelectAll();
+                return;
+            }
+            editedText = field.Text;   // kept: nothing more to write as it closes
+            EndEdit(true);
         }
 
         /// <summary>Ends the editing and keeps the text, unless <see cref="CellEditEnding"/> refuses it.</summary>
@@ -265,8 +281,9 @@ namespace AtlasPlot.Controls
             editedItem = null;
             if (field.IsFocused) { field.Unfocus(); Focus(); }   // Enter: the keyboard goes back to the grid
             if (field.Figure != null) field.Figure.Remove(field);
+            if (!keep && item != null) { SetEditError(item, column, null); return; }   // Escape: the object's value, no error
             if (!keep || item == null || field.Text == editedText) return;
-            CommitCell(item, column, field.Text);   // refused (not a number): the cell keeps what it had
+            CommitCell(item, column, field.Text);   // refused (not a number): the cell keeps what it had, and its error says so
         }
 
         /// <inheritdoc/>

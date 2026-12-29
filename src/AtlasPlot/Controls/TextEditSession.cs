@@ -82,9 +82,12 @@ namespace AtlasPlot.Controls
         public void SetText(string text)
         {
             if (!IsActive) return;
+            string allowed;
+            lock (host.Sync) allowed = Field.Allowed(text);   // the characters the field lets in, once composed
             applying = true;
-            try { lock (host.Sync) Field.Text = text; }
+            try { lock (host.Sync) Field.Text = allowed; }
             finally { applying = false; }
+            if (allowed != text) OnFieldChanged();   // the box takes the text without what was left out
             host.RequestRedraw();
         }
 

@@ -204,7 +204,20 @@ namespace AtlasPlot.Automation
         {
             string text = PartName != null ? null : Owner.AutomationHelpText;
             if (string.IsNullOrEmpty(text)) text = GetHelpTextCore();
+            // the errors of its value first: what a reader must hear
+            string errors = PartName != null ? null : ErrorsOf(Owner);
+            if (!string.IsNullOrEmpty(errors)) text = string.IsNullOrEmpty(text) ? errors : errors + ". " + text;
             return text ?? "";
+        }
+
+        /// <summary>"error: …" for the errors a control shows (a list: those of its current cell), or null.</summary>
+        internal static string ErrorsOf(FigureElement element)
+        {
+            var control = element as Control;
+            if (control == null) return null;
+            var list = control as ItemsControl;
+            List<string> shown = list != null ? list.FocusedCellErrors() : control.ValidationOrNull == null ? null : control.ValidationOrNull.Shown;
+            return shown == null || shown.Count == 0 ? null : Localization.Get("error") + ": " + string.Join(". ", shown);
         }
 
         /// <summary>Its own description, or null.</summary>

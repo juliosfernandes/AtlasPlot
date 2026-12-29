@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 
 namespace AtlasPlot.Controls
@@ -26,6 +27,81 @@ namespace AtlasPlot.Controls
             }
         }
 
+        #region Errors of its value
+
+        private ValidationState validation;
+
+        internal ValidationState ValidationOrNull { get { return validation; } }
+
+        internal ValidationState Validation { get { return validation ?? (validation = new ValidationState(this)); } }
+
+        /// <summary>The bindings whose target is this control: their errors are its errors.</summary>
+        internal readonly List<BindingExpression> Bindings = new List<BindingExpression>(0);
+
+        /// <summary>
+        /// How it shows the errors of its value (<see cref="DataValidationErrors"/>): <see cref="Controls.ErrorDisplay.BelowField"/>,
+        /// the default, a border and the message below it; <see cref="Controls.ErrorDisplay.Tip"/>, a border and an icon, the
+        /// message in a tip on pointing at it or while it has the keyboard.
+        /// </summary>
+        public ErrorDisplay ErrorDisplay { get { return errorDisplay; } set { SetProperty(ref errorDisplay, value); OnErrorsChanged(); } }
+        private ErrorDisplay errorDisplay;
+
+        /// <summary>True while it has an error (a list: also one of its cells).</summary>
+        internal virtual bool HasAnyErrors { get { return validation != null && validation.HasErrors; } }
+
+        /// <summary>True while it holds no value (an empty field): no error shows before the user has been in it and left.</summary>
+        internal virtual bool IsEmptyForValidation { get { return false; } }
+
+        /// <summary>The slot of the errors it finds itself (a pattern, a required text), shown once it was touched; null: none.</summary>
+        internal virtual object OwnChecks { get { return null; } }
+
+        /// <summary>Its own checks run again (a pattern, a required text).</summary>
+        internal virtual void CheckOwn() { }
+
+        internal virtual string ErrorFontName { get { return null; } }
+
+        internal virtual float ErrorCornerRadius { get { return 4; } }
+
+        /// <summary>True when its text is at the right: the icon of an error goes at the left.</summary>
+        internal virtual bool ErrorIconAtLeft { get { return false; } }
+
+        /// <summary>The height its messages take below it at <paramref name="width"/> (layout); see <see cref="ErrorDisplay"/>.</summary>
+        internal float ErrorBand(float width) { return validation == null ? 0 : ValidationPainter.BandHeight(this, width); }
+
+        /// <summary>The user was in it and left: its errors show.</summary>
+        internal void LeftByFocus()
+        {
+            if (validation != null || OwnChecks != null || Bindings.Count > 0) Validation.Touched = true;
+        }
+
+        /// <summary>Everything about its value checked now and shown (the check of a whole form).</summary>
+        internal void ValidateNow()
+        {
+            foreach (BindingExpression b in Bindings.ToList()) b.Validate();
+            CheckOwn();
+            if (validation != null || OwnChecks != null || Bindings.Count > 0) Validation.Touched = true;
+        }
+
+        /// <summary>Its errors changed, or the way they show: drawn and laid out again, its containers told.</summary>
+        internal void OnErrorsChanged()
+        {
+            Figure figure = Figure;
+            bool has = HasAnyErrors;
+            if (figure != null)
+            {
+                if (has) figure.ErrorElements.Add(this); else figure.ErrorElements.Remove(this);
+                figure.InvalidateFrame();
+            }
+            Invalidate();
+            for (FigureElement e = RoutingParent; e != null; e = e.RoutingParent)
+            {
+                var container = e as ContainerElement;
+                if (container != null) container.RefreshHasErrors();
+            }
+        }
+
+        #endregion
+
         /// <summary>False while something else than <see cref="IsEnabled"/> disables it (a button whose command cannot run).</summary>
         protected virtual bool IsEnabledCore { get { return true; } }
 
@@ -41,6 +117,7 @@ namespace AtlasPlot.Controls
         protected internal override void OnAdded()
         {
             if (toolTip != null) Figure.Tooltips();
+            if (HasAnyErrors) Figure.ErrorElements.Add(this);
         }
     }
 

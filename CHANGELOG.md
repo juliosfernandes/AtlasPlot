@@ -9,6 +9,13 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- Errors of a value, as Avalonia's `DataValidationErrors` (`GetErrors`, `GetHasErrors`, `SetError`, `SetErrors`,
+  `ClearErrors`): a text that does not convert and a setter that throws (the text stays, the source keeps its value and the
+  message says so), the data annotations of the property or its class's `INotifyDataErrorInfo` (from any thread),
+  `TextBox.Pattern`, `PatternMessage`, `IsRequired` and `AllowedCharacters`. A field shows them with a border in the theme's
+  new `Error` color and the message below it, or as a tip with an icon (`ErrorDisplay`); a cell, with a border, an icon and a
+  tip. A panel has `HasErrors` and `Validate()`.
+- Typed columns: a number, a date or an option can be emptied where the property takes null (Delete, the list's (none)).
 - Columns of a type in `ListBox`, `TreeView` and `DataGrid`: `DataGridTextColumn` and `DataGridCheckBoxColumn` (as in
   Avalonia, with `IsThreeState` and `bool?`), `DataGridComboBoxColumn` (as in WPF: `ItemsSource`, `DisplayMemberBinding`, an
   enum's values by itself), `DataGridNumericColumn` (`Minimum`, `Maximum`, `Increment`, `DecimalPlaces`, `Unit`, edited as a

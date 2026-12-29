@@ -310,6 +310,7 @@ namespace AtlasPlot.Controls
 
         internal override void OnChildrenChanged()
         {
+            base.OnChildrenChanged();
             if (wanted.HasValue && wanted.Value < Children.Count)
             {
                 int index = wanted.Value;

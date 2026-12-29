@@ -65,6 +65,24 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
   copied as text (Ctrl+C copies the selected rows); `IsReadOnly` holds for each column; Enter, Tab and Escape end an edit as in
   a text column. A number, a date or an option is emptied (the text erased, Delete on the cell, the list's (none)) where the property takes null or in rows of your own; a property of a value type refuses it. A value refused, by the column or by the object, goes back to what the object has. The screen reader says
   each cell's title, kind and value ([recipe](cookbook/lists.md#controls-data-grid-recipe)).
+- **Errors of a value**: as in Avalonia, a binding's errors are the control's (`DataValidationErrors.GetErrors`,
+  `GetHasErrors`, `SetError`, `SetErrors`, `ClearErrors`). A text that does not convert and a setter that throws are errors:
+  the text stays in the field, the source keeps its last value, and the message says so ("Not a number: it stays 1200"). The
+  source's property is then checked: by its class's `INotifyDataErrorInfo` when it has one (alone; its errors may come from
+  any thread, shown on the thread of the figure), else by its data annotations (`Required`, `Range`, `RegularExpression`,
+  `StringLength` and your own `ValidationAttribute`s). A `TextBox` checks itself too: `Pattern`, a regular expression the
+  whole text matches (an empty text passes; a check that takes too long gives up), with its `PatternMessage`; `IsRequired`;
+  and `AllowedCharacters`, which leaves the other characters out of what is typed or pasted. A field shows its errors with a
+  border in the theme's `Error` color and the message below it, wrapped at its width, which takes room in the layout
+  (`ErrorDisplay = ErrorDisplay.Tip`: a border and an icon, the message in a tip). Errors show as the binding's
+  `UpdateSourceTrigger` writes; a pattern is checked when the field is left, then at each letter; an empty field shows no
+  error before the user has been in it. A cell of a `ListBox`, a `TreeView` or a `DataGrid` shows its error with a border and
+  an icon (at the left of a text at the right), the message in a tip on pointing at it or with the keyboard, inside the figure
+  and never over the cell: an edit refused keeps the object's value and says so (Enter leaves the field open with the
+  message, Escape goes back to the object's value, Tab or a click elsewhere closes it). A panel's `HasErrors` (and
+  `HasErrorsChanged`) tells whether a control in it has an error, for the `IsEnabled` of an OK button; `Validate()` checks
+  everything, shows it and gives the keyboard to the first control in error. A screen reader hears the messages
+  ([recipe](cookbook/controls.md#controls-validated-form-recipe)).
 - **A menu of its own**: `ContextMenu`, as in Avalonia, on any element (a control, a panel, an axes) opens on a right
   click, with the menu key, or with Shift+F10 beside the element that has the keyboard. A control with none passes the click
   to the first panel around it that has one; an axes with none shows its own menu, and a text field what it showed before. Its
@@ -1155,6 +1173,8 @@ to change:
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |
 | `DataGridNumericColumn`, `DataGridDateColumn`, and the typed columns in a `ListBox` or a `TreeView` | a `DataGridTemplateColumn` with a `NumericUpDown` or a `CalendarDatePicker`; a `TreeDataGrid` for a tree with columns |
 | `DataGridComboBoxColumn` (`ItemsSource`, `DisplayMemberBinding`, the cell's `Binding`) | a `DataGridTemplateColumn` with a `ComboBox`: Avalonia's `DataGrid` has no combo box column |
+| `TextBox.Pattern`, `PatternMessage`, `IsRequired`, `AllowedCharacters` | a `RegularExpression` or `Required` attribute on the property, or a `ValidationRule` of your own; a handler of `TextInput` that sets `e.Handled` |
+| `ErrorDisplay`, a panel's `HasErrors` and `Validate()` | the `DataValidationErrors` template of the theme; code of your own that walks the controls |
 | `DropDownButton.MenuItems` | `DropDownButton.Flyout`, a `MenuFlyout` |
 | `AutomationProperties.SetName(control, "…")` | the same (`Avalonia.Automation`) |
 | `GroupBox` | in Avalonia 12, or a `HeaderedContentControl` |

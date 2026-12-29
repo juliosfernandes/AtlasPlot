@@ -815,6 +815,7 @@ namespace AtlasPlot.Interactivity
             var mouse = action as IMouseAction;
             if (mouse != null) LastMousePixel = mouse.Pixel;
             Figure.Layout(Width, Height);   // every axes knows its rectangle before a response looks at it
+            if (mouse != null) Figure.CheckErrorTip();   // the pointer came to an error, or left it: its tip
 
             // the pointer events of the elements: a handler that handles a press keeps it from the rest
             if (mouse != null && RaisePointerEvent(action, mouse))

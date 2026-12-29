@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
@@ -69,6 +70,110 @@ namespace AtlasPlot.Controls
 
         /// <summary>The most characters it takes (0: no limit).</summary>
         public int MaxLength { get { return maxLength; } set { SetProperty(ref maxLength, value); } }
+
+        #region Checks of the text
+
+        private System.Text.RegularExpressions.Regex patternRegex;
+        private readonly object ownChecks = new object();
+
+        /// <summary>
+        /// A regular expression the whole text must match (null: any): "\d{5}-\d{3}" for a postal code. An empty text passes
+        /// (<see cref="IsRequired"/> asks for one). Checked when the user leaves the field, then at each letter once it showed an
+        /// error; a check that takes too long gives up (and says so). An expression that is no regular expression throws.
+        /// </summary>
+        public string Pattern
+        {
+            get { return pattern; }
+            set
+            {
+                string v = string.IsNullOrEmpty(value) ? null : value;
+                if (v == pattern) return;
+                patternRegex = v == null ? null : MakePattern(v);
+                pattern = v;
+                RaisePropertyChanged(nameof(Pattern));
+                CheckOwn();
+            }
+        }
+        private string pattern;
+
+        /// <summary>The message of a text that does not match <see cref="Pattern"/> (null: "Not in the expected form").</summary>
+        public string PatternMessage { get { return patternMessage; } set { if (patternMessage == value) return; patternMessage = value; RaisePropertyChanged(nameof(PatternMessage)); CheckOwn(); } }
+        private string patternMessage;
+
+        /// <summary>True: an empty text is an error ("Required"), shown once the user has been in the field and left it.</summary>
+        public bool IsRequired { get { return isRequired; } set { if (isRequired == value) return; isRequired = value; RaisePropertyChanged(nameof(IsRequired)); CheckOwn(); } }
+        private bool isRequired;
+
+        /// <summary>
+        /// The characters the user can type or paste (null: any): each one, and ranges as "0-9" or "a-z" ("0-9.,-": digits, a
+        /// point, a comma and a minus, a "-" at either end being itself). Others are left out of what is typed or pasted; the
+        /// accents composed with a dead key or a system box are judged once composed. The text set by the program is not filtered.
+        /// </summary>
+        public string AllowedCharacters { get { return allowedCharacters; } set { if (allowedCharacters == value) return; allowedCharacters = string.IsNullOrEmpty(value) ? null : value; allowed = null; RaisePropertyChanged(nameof(AllowedCharacters)); } }
+        private string allowedCharacters;
+        private Func<char, bool> allowed;
+
+        /// <summary>The time a check of <see cref="Pattern"/> may take before it gives up.</summary>
+        internal static readonly TimeSpan PatternTimeout = TimeSpan.FromMilliseconds(100);
+
+        /// <summary>The regular expression of a pattern, the whole text to match; throws ArgumentException for one that is not valid.</summary>
+        internal static System.Text.RegularExpressions.Regex MakePattern(string pattern)
+        {
+            try { return new System.Text.RegularExpressions.Regex("^(?:" + pattern + ")$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, PatternTimeout); }
+            catch (ArgumentException e) { throw new ArgumentException("Not a regular expression: " + e.Message, nameof(Pattern), e); }
+        }
+
+        /// <summary>The message of <paramref name="text"/> against a pattern, or null when it matches (or is empty).</summary>
+        internal static string PatternError(System.Text.RegularExpressions.Regex regex, string text, string message)
+        {
+            if (regex == null || string.IsNullOrEmpty(text)) return null;
+            try { return regex.IsMatch(text) ? null : message ?? Localization.Get("Not in the expected form"); }
+            catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return Localization.Get("The pattern took too long to check this text"); }
+        }
+
+        /// <summary>A test of what a set of allowed characters ("0-9a-f") lets through.</summary>
+        internal static Func<char, bool> AllowedTest(string set)
+        {
+            if (string.IsNullOrEmpty(set)) return c => true;
+            var singles = new HashSet<char>();
+            var ranges = new List<KeyValuePair<char, char>>();
+            for (int i = 0; i < set.Length; i++)
+            {
+                if (i + 2 < set.Length && set[i + 1] == '-') { ranges.Add(new KeyValuePair<char, char>(set[i], set[i + 2])); i += 2; }
+                else singles.Add(set[i]);
+            }
+            return c => singles.Contains(c) || ranges.Any(r => c >= r.Key && c <= r.Value);
+        }
+
+        /// <summary>What of <paramref name="typed"/> the field lets in (<see cref="AllowedCharacters"/>).</summary>
+        internal string Allowed(string typed)
+        {
+            if (allowedCharacters == null || string.IsNullOrEmpty(typed)) return typed;
+            if (allowed == null) allowed = AllowedTest(allowedCharacters);
+            var kept = new System.Text.StringBuilder(typed.Length);
+            foreach (char c in typed) if (allowed(c)) kept.Append(c);
+            return kept.ToString();
+        }
+
+        internal override object OwnChecks { get { return pattern != null || isRequired ? ownChecks : null; } }
+
+        internal override bool IsEmptyForValidation { get { return text.Length == 0; } }
+
+        internal override string ErrorFontName { get { return Style.FontName; } }
+
+        internal override float ErrorCornerRadius { get { return Style.CornerRadius; } }
+
+        internal override void CheckOwn()
+        {
+            if (pattern == null && !isRequired && ValidationOrNull == null) return;
+            var errors = new List<object>();
+            if (isRequired && text.Trim().Length == 0) errors.Add(Localization.Get("Required"));
+            string mismatch = PatternError(patternRegex, text, patternMessage);
+            if (mismatch != null) errors.Add(mismatch);
+            Validation.Set(ownChecks, errors);
+        }
+
+        #endregion
         private int maxLength;
 
         /// <summary>The look of the box.</summary>
@@ -122,7 +227,10 @@ namespace AtlasPlot.Controls
         protected virtual float TextIndentLeft { get { return 0; } }
 
         /// <summary>Room right of the text, inside the box.</summary>
-        protected virtual float TextIndentRight { get { return 0; } }
+        protected virtual float TextIndentRight { get { return ShowsErrorIcon ? 22 : 0; } }
+
+        // the icon of an error inside the box (errors in a tip): the text keeps clear of it
+        internal bool ShowsErrorIcon { get { return ErrorDisplay == ErrorDisplay.Tip && ValidationOrNull != null && ValidationOrNull.Shown.Count > 0; } }
 
         /// <summary>False when the control the field is in draws the box (<see cref="InPlaceEditor"/>).</summary>
         internal virtual bool DrawsBox { get { return true; } }
@@ -149,6 +257,7 @@ namespace AtlasPlot.Controls
                 caret = Math.Min(caret, text.Length);
                 anchor = Math.Min(anchor, text.Length);
                 RaiseChanged(TextChanged);
+                CheckOwn();
                 TellSession();
             }
         }
@@ -226,6 +335,7 @@ namespace AtlasPlot.Controls
             anchor = state.Anchor;
             typedTo = -1;
             RaiseChanged(TextChanged);
+            CheckOwn();
         }
 
         /// <summary>The native editing in progress (null: the field edits itself).</summary>
@@ -307,7 +417,9 @@ namespace AtlasPlot.Controls
 
         private void Insert(string s, bool typing = false)
         {
+            s = Allowed(s);   // typed or pasted: only the characters the field lets in
             int start = Math.Min(caret, anchor), length = Math.Abs(caret - anchor);
+            if (s.Length == 0 && length == 0) return;
             string next = text.Remove(start, length).Insert(start, s);
             if (MaxLength > 0 && next.Length > MaxLength) return;
             if (next == text) { caret = anchor = start + s.Length; return; }
@@ -320,6 +432,7 @@ namespace AtlasPlot.Controls
             caret = anchor = start + s.Length;
             typedTo = typing ? caret : -1;
             RaiseChanged(TextChanged);
+            CheckOwn();
         }
 
         // takes out the selection, or without one the text from the caret to an index; undone, the caret is back alone

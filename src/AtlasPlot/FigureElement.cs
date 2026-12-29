@@ -133,6 +133,9 @@ namespace AtlasPlot
         private ScottPlot.PixelSize wantedSize;
         private int wantedPass;
 
+        /// <summary>The height of the messages of its errors below it, in the last layout (see <see cref="Controls.Control.ErrorDisplay"/>).</summary>
+        internal float ErrorBandHeight { get; private set; }
+
         /// <summary>The size it wants with its margin: its width and height, or its desired size, within its limits.</summary>
         internal ScottPlot.PixelSize WantedSize()
         {
@@ -144,6 +147,10 @@ namespace AtlasPlot
                 : desired != null ? desired.DesiredSize : this is Axes ? new ScottPlot.PixelSize(320, 240) : new ScottPlot.PixelSize(120, 32);
             float w = Limit(float.IsNaN(Width) ? size.Width : Width, MinWidth, MaxWidth);
             float h = Limit(float.IsNaN(Height) ? size.Height : Height, MinHeight, MaxHeight);
+            // the messages of its errors below it: room of their own (the box keeps its height)
+            var checkedControl = this as Controls.Control;
+            float band = checkedControl == null ? 0 : checkedControl.ErrorBand(w);
+            ErrorBandHeight = band;
             // a picture given one side only: the other follows its proportions
             var keeps = this as IKeepsAspectRatio;
             float ratio = keeps != null ? keeps.WantedAspectRatio : 0;
@@ -160,7 +167,7 @@ namespace AtlasPlot
                 w = Limit(size.Width * f, MinWidth, MaxWidth);
                 h = Limit(size.Height * f, MinHeight, MaxHeight);
             }
-            wantedSize = new ScottPlot.PixelSize(w + Margin.Left + Margin.Right, h + Margin.Top + Margin.Bottom);
+            wantedSize = new ScottPlot.PixelSize(w + Margin.Left + Margin.Right, h + band + Margin.Top + Margin.Bottom);
             wantedPass = pass;
             return wantedSize;
         }
@@ -686,6 +693,8 @@ namespace AtlasPlot
             if (!focusRaised) return;
             focusRaised = false;
             OnFocusChanged(false);
+            var control = this as Controls.Control;
+            if (control != null) control.LeftByFocus();   // touched: its errors show
             EventHandler handler = LostFocus;
             if (handler != null) handler(this, EventArgs.Empty);
         }
