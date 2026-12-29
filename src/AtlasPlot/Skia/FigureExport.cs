@@ -252,7 +252,7 @@ namespace AtlasPlot
             canvas.ClipRect(SKRect.Create(region.Width, region.Height));
             canvas.Translate(-region.Left, -region.Top);
             System.Threading.Interlocked.Increment(ref figure.Saving);
-            try { SkiaBackend.Render(figure, canvas, width, height, options); }
+            try { using (Figure.DrawingForExport()) SkiaBackend.Render(figure, canvas, width, height, options); }
             finally { System.Threading.Interlocked.Decrement(ref figure.Saving); }
             canvas.Restore();
         }

@@ -45,8 +45,10 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
   tree reads the children at `ChildrenPath` when a node opens (an object above itself shows none, so a cycle does not go on
   for ever), with the same columns at every level, sorts each branch by the values and keeps the parents of what a filter
   finds. A cell edited in a `DataGrid` is written to the object. The texts of a row are read when it is drawn, so a hundred
-  thousand rows open at once. A collection or an object changed on another thread is shown on the thread of the figure
-  (posted to its `SynchronizationContext`, else when the next frame is drawn): the rows are made again from the collection as
+  thousand rows open at once. A collection or an object changed on another thread is shown on the thread that shows the
+  figure: that of the control hosting it, wherever the figure was built (without a host, the thread that draws it; never one
+  that draws it for an export). The change is posted to that thread's `SynchronizationContext`; without one, the host is
+  asked for a frame at its next tick: the rows are made again from the collection as
   it is then and the objects that changed are read again; the rows never change on another thread, nothing draws from it,
   and a collection read while another thread changes it is read again later. A `SelectedValue` set before its object is
   there is selected when it comes. A `List` that gained or lost objects without saying so is read again by

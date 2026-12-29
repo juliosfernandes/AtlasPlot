@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AtlasPlot.Controls;
+using AtlasPlot.Interactivity;
 using Xunit;
 
 namespace AtlasPlot.Tests
@@ -405,6 +406,64 @@ namespace AtlasPlot.Tests
             Assert.Same(runs[1], radios.SelectedValue);
             runs.Clear();
             Assert.Equal(-1, combo.SelectedIndex);
+        }
+        // a figure built on a thread of its own, as an application may do before handing it to a window
+        private static T OnAnotherThread<T>(Func<T> make)
+        {
+            T made = default(T);
+            var t = new Thread(() => made = make());
+            t.Start();
+            t.Join();
+            return made;
+        }
+
+        [Fact]
+        public void A_figure_built_on_one_thread_and_shown_on_another_follows_its_collection()
+        {
+            var names = new ObservableCollection<string> { "a", "b" };
+            var list = OnAnotherThread(() =>
+            {
+                var l = new ListBox { ItemsSource = names };
+                new Figure().Add(l, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 300, 0)));
+                return l;
+            });
+            names.Add("c");                          // on the thread that shows it
+            list.ItemsSourceApplyPendingForTests();
+            Assert.Equal(new[] { "a", "b", "c" }, list.Items.Select(i => i.Text));
+            Task.Run(() => names.Add("d")).Wait();  // from a worker now: shown on this thread
+            list.ItemsSourceApplyPendingForTests();
+            Assert.Equal(new[] { "a", "b", "c", "d" }, list.Items.Select(i => i.Text));
+            var choices = new ObservableCollection<Run>(Runs(2));
+            var combo = OnAnotherThread(() =>
+            {
+                var c = new ComboBox { ItemsSource = choices, DisplayMemberBinding = new Binding("Name") };
+                new Figure().Add(c, new PixelPlacement(new ScottPlot.PixelRect(0, 200, 40, 0)));
+                return c;
+            });
+            choices.Add(new Run { Name = "third" });
+            combo.ItemsSourceApplyPendingForTests();
+            Assert.Equal(3, combo.Items.Count);
+        }
+
+        [Fact]
+        public void The_host_s_thread_shows_the_figure_and_an_export_never_takes_it()
+        {
+            var names = new ObservableCollection<string> { "a" };
+            var list = new ListBox { ItemsSource = names };
+            var figure = new Figure();
+            figure.Add(list, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 300, 0)));
+            var host = new FigureHost(figure);
+            host.Tick();                             // the host's timer: this thread shows it
+            Task.Run(() =>
+            {
+                using (Figure.DrawingForExport()) Assert.False(figure.ClaimShowingThread());
+                Assert.False(figure.ClaimShowingThread());   // nor any other thread once a host shows it
+                names.Add("b");
+            }).Wait();
+            Assert.Equal(1, list.Items.Count);       // nothing changed on the worker
+            Assert.True(host.Tick());                // the change asked the host for a frame, on its own thread
+            list.ItemsSourceApplyPendingForTests();
+            Assert.Equal(new[] { "a", "b" }, list.Items.Select(i => i.Text));
         }
     }
 }

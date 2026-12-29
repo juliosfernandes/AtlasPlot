@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Collections.Generic;
 using System.Linq;
 using Color = ScottPlot.Color;
@@ -193,6 +194,82 @@ namespace AtlasPlot
 
         /// <summary>More than 0 while the figure is drawn to be saved.</summary>
         internal int Saving;
+
+        // --- the thread that shows the figure -------------------------------------------------------------------------
+        // Lists and choices made of a collection change their rows on that thread alone. It is the thread of the control
+        // that hosts the figure (its timer, FigureHost.Tick), else the last thread that drew it or made its rows; never one
+        // that draws it for an export (a picture, a video) or that only built it.
+
+        [ThreadStatic] private static int drawingForExport;
+        private int showingThread;
+        private bool shownByHost;
+        private SynchronizationContext showingContext;
+        private int frameWantedElsewhere;
+
+        /// <summary>This thread draws for an export while the scope lasts: it never becomes the thread that shows the figure.</summary>
+        internal static IDisposable DrawingForExport()
+        {
+            drawingForExport++;
+            return new ExportScope();
+        }
+
+        private sealed class ExportScope : IDisposable
+        {
+            private bool done;
+            public void Dispose() { if (!done) { done = true; drawingForExport--; } }
+        }
+
+        /// <summary>The control that hosts the figure is on this thread (called by its timer): it is the thread that shows it.</summary>
+        internal void ShownByHost()
+        {
+            int id = Thread.CurrentThread.ManagedThreadId;
+            SynchronizationContext context = SynchronizationContext.Current;
+            if (id != showingThread) showingContext = context;
+            else if (context != null) showingContext = context;   // a context that came after: used from now on
+            showingThread = id;
+            shownByHost = true;
+        }
+
+        /// <summary>
+        /// Called on the thread that draws the figure or makes rows of it: true when it is the thread that shows it. With no
+        /// host yet, a thread that draws (not for an export) becomes that thread.
+        /// </summary>
+        internal bool ClaimShowingThread()
+        {
+            int id = Thread.CurrentThread.ManagedThreadId;
+            if (id == showingThread)
+            {
+                if (showingContext == null) showingContext = SynchronizationContext.Current;
+                return true;
+            }
+            if (drawingForExport > 0 || shownByHost) return false;
+            showingContext = SynchronizationContext.Current;
+            showingThread = id;
+            return true;
+        }
+
+        /// <summary>A thread that built the figure: the thread that shows it until one draws it.</summary>
+        internal void ClaimShowingThreadIfNone()
+        {
+            if (showingThread == 0 && drawingForExport == 0) ClaimShowingThread();
+        }
+
+        /// <summary>True on the thread that shows the figure (none known yet: true).</summary>
+        internal bool OnShowingThread
+        {
+            get { return showingThread == 0 ? drawingForExport == 0 : Thread.CurrentThread.ManagedThreadId == showingThread; }
+        }
+
+        /// <summary>The synchronization context of the thread that shows the figure, or null.</summary>
+        internal SynchronizationContext ShowingContext { get { return showingContext; } }
+
+        /// <summary>
+        /// From any thread: a frame wanted, asked of the host from its own thread at its next tick (nothing that draws runs here).
+        /// </summary>
+        internal void RequestFrameFromAnyThread() { Interlocked.Exchange(ref frameWantedElsewhere, 1); }
+
+        /// <summary>True once after <see cref="RequestFrameFromAnyThread"/>.</summary>
+        internal bool TakeFrameWantedElsewhere() { return Interlocked.Exchange(ref frameWantedElsewhere, 0) == 1; }
 
         private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, string> failures = new System.Runtime.CompilerServices.ConditionalWeakTable<object, string>();
         private volatile bool anyFailure;

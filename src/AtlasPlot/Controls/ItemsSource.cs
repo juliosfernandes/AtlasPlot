@@ -174,9 +174,9 @@ namespace AtlasPlot.Controls
     /// The rows an <see cref="ItemsControl"/> makes of its <see cref="ItemsControl.ItemsSource"/>: an item per object, its
     /// texts read when it is first drawn and again when the object says a property changed; the rows inserted, removed,
     /// moved and replaced as the collection says; in a tree, the children of a node read when it opens. A change that comes on
-    /// another thread is applied on the thread that shows the list (posted to its context, else as the next frame makes the
-    /// rows): the rows are made again from the collection as it is then, and the objects that changed are read again. The
-    /// rows never change on another thread.
+    /// another thread is applied on the thread that shows the figure (that of the control hosting it, else the one that draws
+    /// it, never one drawing it for an export), posted to its context, else at the host's next tick: the rows are made again
+    /// from the collection as it is then, and the objects that changed are read again. The rows never change on another thread.
     /// </summary>
     internal sealed class ItemsSourceView : IItemsSourceListener
     {
@@ -187,8 +187,7 @@ namespace AtlasPlot.Controls
         private readonly Dictionary<ViewItem, object> childrenOf = new Dictionary<ViewItem, object>();   // the collection each loaded node's children were read from
         private readonly Dictionary<object, List<ViewItem>> watched = new Dictionary<object, List<ViewItem>>(SameObject.Instance);
         private readonly ConcurrentQueue<Tuple<object, string>> changedElsewhere = new ConcurrentQueue<Tuple<object, string>>();
-        private SynchronizationContext context;
-        private int thread = -1;
+        private Figure figure;   // the figure it is in: the thread that shows it is the thread of the rows
         private bool attached;
         private int pending;   // 1: a change came on another thread and waits for ours
 
@@ -208,7 +207,10 @@ namespace AtlasPlot.Controls
         public IEnumerable Source { get { return source; } }
 
         // the thread that shows the list (any, while it is in no figure)
-        private bool OnOwnThread { get { return !attached || Thread.CurrentThread.ManagedThreadId == thread; } }
+        private bool OnOwnThread { get { return !attached || figure.OnShowingThread; } }
+
+        // this thread draws the list or makes its rows: true when it is the thread that shows it (it becomes it when no host says)
+        private bool Claim() { return !attached || figure.ClaimShowingThread(); }
 
         /// <summary>The rows made of the top of the source, in its order.</summary>
         public void Build()
@@ -221,10 +223,19 @@ namespace AtlasPlot.Controls
         public void Attach()
         {
             if (attached) return;
+            figure = owner.Figure;
+            if (figure == null) return;
             attached = true;
-            context = SynchronizationContext.Current;
-            thread = Thread.CurrentThread.ManagedThreadId;
+            figure.ClaimShowingThreadIfNone();   // the thread that built it, until one shows it
             Listen(source as INotifyCollectionChanged, null);
+            if (!OnOwnThread)
+            {
+                // added on a thread that does not show the figure: the rows follow on the one that does
+                foreach (KeyValuePair<ViewItem, object> c in childrenOf.ToList()) Listen(c.Value as INotifyCollectionChanged, c.Key);
+                foreach (ViewItem item in owner.AllItemsMade()) item.CellsStale = true;
+                Elsewhere(null, null);
+                return;
+            }
             Reconcile(owner.Items, source, null);   // what changed while nobody listened
             // the branches read before: listened to, and made to follow what changed meanwhile
             foreach (KeyValuePair<ViewItem, object> c in childrenOf.ToList())
@@ -325,7 +336,7 @@ namespace AtlasPlot.Controls
             Binding first = columns.Count > 0 ? columns[0].Binding ?? owner.DisplayMemberBinding : owner.DisplayMemberBinding;
             item.SetCells(PathReader.Text(first, o) ?? "", columns.Skip(1).Select(c => c.Binding == null ? "" : PathReader.Text(c.Binding, o) ?? "").ToArray());
             // drawn on another thread (an export): read again, and listened to, when the list's own thread draws it
-            item.CellsStale = !OnOwnThread;
+            item.CellsStale = !Claim();
             if (item.CellsStale) return;
             Watch(item);
             WatchEmptyChildren(item);
@@ -418,7 +429,7 @@ namespace AtlasPlot.Controls
         /// <summary>Called as the rows are made: a change from another thread is applied first (on the list's own thread only).</summary>
         public void ApplyPending()
         {
-            if (!attached || !OnOwnThread || Interlocked.Exchange(ref pending, 0) == 0) return;
+            if (!attached || !Claim() || Interlocked.Exchange(ref pending, 0) == 0) return;
             var objects = new List<Tuple<object, string>>();
             Tuple<object, string> p;
             while (changedElsewhere.TryDequeue(out p)) objects.Add(p);
@@ -429,7 +440,8 @@ namespace AtlasPlot.Controls
         /// <summary>Everything read again: the collections (a list that changed without saying so) and the texts.</summary>
         public void Refresh()
         {
-            if (OnOwnThread) Resync();
+            if (Claim()) Resync();
+            else Elsewhere(null, null);
             foreach (ViewItem item in owner.AllItemsMade()) item.CellsStale = true;
         }
 
@@ -507,15 +519,22 @@ namespace AtlasPlot.Controls
             if (figure != null) figure.InvalidateFrame();
         }
 
-        // another thread: the change waits for the list's thread (posted to its context, else the next frame made)
+        // another thread: the change waits for the thread that shows the figure (posted to its context; without one, the host
+        // is asked for a frame at its next tick, and the rows follow as it is drawn). Nothing that draws is called from here.
         private bool Elsewhere(object changedObject, string property)
         {
-            if (Thread.CurrentThread.ManagedThreadId == thread) return false;
+            if (OnOwnThread) return false;
             if (changedObject != null) changedElsewhere.Enqueue(Tuple.Create(changedObject, property));
-            if (Interlocked.Exchange(ref pending, 1) == 1) return true;   // posted already
-            SynchronizationContext c = context;
-            // nothing that would draw is called from here: the window's handlers belong to its own thread
-            if (c != null) c.Post(_ => { if (attached && Thread.CurrentThread.ManagedThreadId == thread) { ApplyPending(); Redraw(); } }, null);
+            if (Interlocked.Exchange(ref pending, 1) == 1) return true;   // asked already
+            Figure f = figure;
+            if (f == null) return true;
+            SynchronizationContext c = f.ShowingContext;
+            if (c == null) { f.RequestFrameFromAnyThread(); return true; }
+            c.Post(_ =>
+            {
+                if (attached && figure.OnShowingThread) { ApplyPending(); Redraw(); }
+                else if (figure != null) figure.RequestFrameFromAnyThread();   // the context of another thread: at the next frame
+            }, null);
             return true;
         }
 
@@ -644,8 +663,7 @@ namespace AtlasPlot.Controls
         private readonly WeakRelay relay;
         private readonly List<object> objects = new List<object>();
         private readonly List<INotifyPropertyChanged> watched = new List<INotifyPropertyChanged>();
-        private SynchronizationContext context;
-        private int thread = -1;
+        private Figure figure;
         private bool attached;
         private int pendingElsewhere;
         private int shownCount = -1;
@@ -665,7 +683,7 @@ namespace AtlasPlot.Controls
         /// <summary>The object behind each text.</summary>
         public IList<object> Objects { get { return objects; } }
 
-        private bool OnOwnThread { get { return !attached || Thread.CurrentThread.ManagedThreadId == thread; } }
+        private bool OnOwnThread { get { return !attached || figure.OnShowingThread; } }
 
         /// <summary>Throws when the texts were changed by the application while the source makes them.</summary>
         public void Check(int count)
@@ -677,7 +695,7 @@ namespace AtlasPlot.Controls
         /// <summary>The texts made again from the source, the object selected staying selected.</summary>
         public void Build()
         {
-            if (!OnOwnThread) return;
+            if (attached && !figure.ClaimShowingThread()) { Later(); return; }   // made on the thread that shows the figure
             int at = selected();
             object was = at >= 0 && at < objects.Count ? objects[at] : null;
             List<object> now;
@@ -701,9 +719,10 @@ namespace AtlasPlot.Controls
         public void Attach()
         {
             if (attached) return;
+            figure = owner.Figure;
+            if (figure == null) return;
             attached = true;
-            context = SynchronizationContext.Current;
-            thread = Thread.CurrentThread.ManagedThreadId;
+            figure.ClaimShowingThreadIfNone();
             var c = source as INotifyCollectionChanged;
             if (c != null) c.CollectionChanged += relay.OnCollectionChanged;
             Build();
@@ -720,19 +739,28 @@ namespace AtlasPlot.Controls
             Interlocked.Exchange(ref pendingElsewhere, 0);
         }
 
+        // a change: made now on the thread that shows the figure, else there (posted to its context, or at the host's next tick)
         private void Later()
         {
-            if (Thread.CurrentThread.ManagedThreadId == thread) { Build(); owner.Invalidate(); return; }
-            if (Interlocked.Exchange(ref pendingElsewhere, 1) == 1) return;   // posted already
-            SynchronizationContext c = context;
+            if (OnOwnThread) { Build(); owner.Invalidate(); return; }
+            if (Interlocked.Exchange(ref pendingElsewhere, 1) == 1) return;   // asked already
+            Figure f = figure;
+            if (f == null) return;
+            SynchronizationContext c = f.ShowingContext;
             // nothing that would draw is called from here: the window's handlers belong to its own thread
-            if (c != null) c.Post(_ => { if (attached && Thread.CurrentThread.ManagedThreadId == thread) { ApplyPending(); owner.Invalidate(); Figure f = owner.Figure; if (f != null) f.InvalidateFrame(); } }, null);
+            if (c == null) { f.RequestFrameFromAnyThread(); return; }
+            c.Post(_ =>
+            {
+                Figure now = figure;
+                if (attached && now.OnShowingThread) { ApplyPending(); owner.Invalidate(); now.InvalidateFrame(); }
+                else if (now != null) now.RequestFrameFromAnyThread();
+            }, null);
         }
 
         /// <summary>A change from another thread with no context to post to: applied when the control is drawn (on its own thread).</summary>
         public void ApplyPending()
         {
-            if (attached && OnOwnThread && Interlocked.Exchange(ref pendingElsewhere, 0) == 1) Build();
+            if (attached && figure.ClaimShowingThread() && Interlocked.Exchange(ref pendingElsewhere, 0) == 1) Build();
         }
 
         void IItemsSourceListener.CollectionChanged(object sender, NotifyCollectionChangedEventArgs e) { if (attached) Later(); }
