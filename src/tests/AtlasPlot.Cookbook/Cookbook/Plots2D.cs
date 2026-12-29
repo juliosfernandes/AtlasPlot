@@ -246,13 +246,14 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D();
             var random = new Random(4);
-            double[] area = SampleData.RandomUniform(random, 60, 20, 200), rooms = SampleData.RandomNormal(random, 60, 0, 60);
+            double[] area = SampleData.RandomUniform(random, 36, 20, 200), rooms = SampleData.RandomNormal(random, 36, 0, 60);
             double[] price = Array.ConvertAll(area, a => 80 + 4 * a);
             for (int i = 0; i < price.Length; i++) price[i] += rooms[i];
-            double[] visits = Array.ConvertAll(SampleData.RandomUniform(random, 60, 0.1, 1), u => 500 * u * u * u);
+            double[] visits = Array.ConvertAll(SampleData.RandomUniform(random, 36, 0.1, 1), u => 500 * u * u * u);
 
             Scatter2D homes = axes.Plot.Add.Scatter2D(area, price, sizeValues: visits);
             homes.MarkerColor = ScottPlot.Colors.Teal.WithAlpha(.5);
+            homes.SizeRange = new ScottPlot.CoordinateRange(3, 28);
             homes.SizeName = "visits";
             axes.Plot.Add.SizeLegend(homes).Alignment = ScottPlot.Alignment.UpperLeft;
             axes.Plot.XLabel("floor area [m²]");
@@ -263,7 +264,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void ScatterColor(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            double[] xs = SampleData.RandomNormal(1, 400), ys = SampleData.RandomNormal(2, 400);
+            double[] xs = SampleData.RandomNormal(1, 200), ys = SampleData.RandomNormal(2, 200);
             var distance = new double[xs.Length];
             for (int i = 0; i < xs.Length; i++) distance[i] = Math.Sqrt(xs[i] * xs[i] + ys[i] * ys[i]);
 
@@ -279,8 +280,8 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D();
             var random = new Random(8);
-            double[] longitude = SampleData.RandomUniform(random, 90, -52, -44), latitude = SampleData.RandomUniform(random, 90, -25, -20);
-            double[] rain = Array.ConvertAll(SampleData.RandomUniform(random, 90, 0.05, 1), u => 120 * u * u);
+            double[] longitude = SampleData.RandomUniform(random, 50, -52, -44), latitude = SampleData.RandomUniform(random, 50, -25, -20);
+            double[] rain = Array.ConvertAll(SampleData.RandomUniform(random, 50, 0.05, 1), u => 120 * u * u);
             double[] temperature = Array.ConvertAll(latitude, y => 45 + y + random.NextDouble() * 3);
 
             Scatter2D stations = axes.Plot.Add.Scatter2D(longitude, latitude, rain, temperature);
@@ -292,7 +293,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Add.ColorBar(stations).Label = stations.ColorName;
 
             var input = figure.Input;
-            Simulate.Move(input, axes.GetPixel(longitude[11], latitude[11]));
+            Simulate.Move(input, axes.GetPixel(-47.8, -21.8));
         }
     }
 }
