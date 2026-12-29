@@ -263,7 +263,7 @@ namespace AtlasPlot.Designer.SelfTest
                 PixelRect pr = ribbon.PartRect(ribbon.Tabs[1]);
                 Lines.Add("note  " + mode + "ribbon " + ribbon.LastRect + ", input " + figure.Input.Width + " x " + figure.Input.Height + ", tab Page " + pr
                     + ", part there " + ribbon.PartAt(Center(pr)) + ", elements " + string.Join(", ", figure.Elements.Select(e => e.GetType().Name))
-                    + ", keyboard " + figure.Input.KeyboardFocus + ", ribbon enabled " + ribbon.IsEnabled + " visible " + ribbon.IsVisible);
+                    + ", keyboard " + figure.Input.KeyboardFocus + ", ribbon visible " + ribbon.IsVisible);
                 Click(figure, Center(pr), false);
                 layout();
                 Lines.Add("note  " + mode + "after a click on Page: " + (ribbon.SelectedTab == null ? "none" : ribbon.SelectedTab.Header));
