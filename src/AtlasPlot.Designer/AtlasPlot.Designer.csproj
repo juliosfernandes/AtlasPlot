@@ -113,6 +113,7 @@
     <Compile Include="SelfTest\ServerTests.cs" />
     <Compile Include="SelfTest\TestWindow.cs" />
     <Compile Include="SelfTest\Usability.cs" />
+    <Compile Include="SelfTest\WindowTests.Buttons.cs" />
     <Compile Include="SelfTest\WindowTests.cs" />
     <Compile Include="Server\Channel.cs" />
     <Compile Include="Server\DesignerServer.cs" />
