@@ -75,6 +75,32 @@ namespace AtlasPlot.Tests
         }
 
         [Fact]
+        public void A_key_tip_is_before_a_text_with_no_icon_and_over_an_icon()
+        {
+            var ribbon = new Ribbon();
+            var group = new RibbonGroup { Header = "Surface" };
+            var large = new RibbonButton { Text = "Colors" };
+            var plain = new RibbonButton { Text = "Lit", Size = RibbonItemSize.Medium };
+            var pictured = new RibbonButton { Text = "Zoom", Size = RibbonItemSize.Medium, Icon = Icons.IconSource.FromDrawing((canvas, r, color) => { }) };
+            foreach (RibbonButton b in new[] { large, plain, pictured }) group.Items.Add(b);
+            var tab = new RibbonTab { Header = "Home", KeyTip = "H" };
+            tab.Groups.Add(group);
+            ribbon.Tabs.Add(tab);
+            var figure = new Figure();
+            figure.Add(ribbon, DockPlacement.Top);
+            figure.Layout(900, 600);
+            ribbon.ShowKeyTips = true;
+            figure.Input.Process(new KeyDown(Interactivity.Key.Character('H')));   // the tips of the items of the tab
+
+            var tips = ribbon.KeyTipRects().ToDictionary(t => t.Key, t => t.Value);
+            ScottPlot.PixelRect lit = ribbon.PartRect(plain), zoom = ribbon.PartRect(pictured), colors = ribbon.PartRect(large);
+            Assert.True(tips["L"].Right <= lit.Left + 6);                                  // the text begins there
+            Assert.True(tips["L"].Left >= colors.Right - 7);                               // nor over the text of the button before
+            Assert.Equal((lit.Top + lit.Bottom) / 2, tips["L"].MidY, 1);
+            Assert.True(tips["Z"].Left >= zoom.Left && tips["Z"].Right <= zoom.Left + 24);   // over the icon
+        }
+
+        [Fact]
         public void A_menu_bar_tells_where_its_items_are()
         {
             var menu = new Menu();

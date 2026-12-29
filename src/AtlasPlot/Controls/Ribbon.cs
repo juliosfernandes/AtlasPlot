@@ -84,6 +84,7 @@ namespace AtlasPlot.Controls
             public SKPoint At;
             public Action Act;
             public bool Opens;   // keeps the key tips (a tab, a folded group)
+            public bool Before;   // ends at At, where a text with no icon begins, instead of being centered there
         }
 
         private int selectedIndex;
@@ -1627,16 +1628,19 @@ namespace AtlasPlot.Controls
                         ? new SKPoint(box.Rect.MidX, box.Rect.Bottom)
                         : new SKPoint(box.Rect.Left + 9, box.Rect.Bottom - 1);
                     var button = item as RibbonButton;
+                    // over the icon; with none, before the text and not over it
+                    bool before = button != null && box.Size == RibbonItemSize.Medium && button.Icon == null;
+                    if (before) at = new SKPoint(box.Rect.Left + 5, box.Rect.MidY);
                     var gallery = item as RibbonGallery;
                     Action act = button != null
                         ? (button.HasMenu ? (Action)(() => OpenMenu(button)) : () => { ClosePopup(); button.PerformClick(); })
                         : () => OpenGallery(gallery);
-                    AddTip(item.KeyTip, item.Text, at, act, false, used);
+                    AddTip(item.KeyTip, item.Text, at, act, false, used, before);
                 }
             }
         }
 
-        private void AddTip(string tip, string text, SKPoint at, Action act, bool opens, HashSet<string> used)
+        private void AddTip(string tip, string text, SKPoint at, Action act, bool opens, HashSet<string> used, bool before = false)
         {
             if (string.IsNullOrEmpty(tip))
             {
@@ -1650,7 +1654,28 @@ namespace AtlasPlot.Controls
             }
             tip = tip.ToUpperInvariant();
             used.Add(tip);
-            keyTips.Add(new KeyTipTarget { Tip = tip, At = at, Act = () => { arranged = null; act(); }, Opens = opens });
+            keyTips.Add(new KeyTipTarget { Tip = tip, At = at, Act = () => { arranged = null; act(); }, Opens = opens, Before = before });
+        }
+
+        /// <summary>The key tips shown and where each is drawn.</summary>
+        internal List<KeyValuePair<string, SKRect>> KeyTipRects()
+        {
+            RibbonStyle s = Style;
+            float least = LastRect.Left + 1, h = s.FontSize + 4;
+            using (SKPaint text = KeyTipPaint())
+                return keyTips.Where(t => t.Tip.StartsWith(typed, StringComparison.Ordinal)).Select(t =>
+                {
+                    float w = text.MeasureText(t.Tip) + (t.Before ? 4 : 8);
+                    float left = t.Before ? Math.Max(least, t.At.X - w) : t.At.X - w / 2;
+                    return new KeyValuePair<string, SKRect>(t.Tip, SKRect.Create(left, t.At.Y - h / 2, w, h));
+                }).ToList();
+        }
+
+        private SKPaint KeyTipPaint()
+        {
+            SKPaint text = TextPaint(Style.KeyTipTextColor, Style.FontSize - 1, SKTextAlign.Center);
+            text.FakeBoldText = true;
+            return text;
         }
 
         // ---------------------------------------------------------------- drawing
@@ -1706,18 +1731,12 @@ namespace AtlasPlot.Controls
 
             if (keyTipLevel > 0)
                 using (SKPaint fill = ControlPainter.Fill(s.KeyTipColor))
-                using (SKPaint text = TextPaint(s.KeyTipTextColor, s.FontSize - 1, SKTextAlign.Center))
-                {
-                    text.FakeBoldText = true;
-                    foreach (KeyTipTarget t in keyTips)
+                using (SKPaint text = KeyTipPaint())
+                    foreach (KeyValuePair<string, SKRect> tip in KeyTipRects())
                     {
-                        if (!t.Tip.StartsWith(typed, StringComparison.Ordinal)) continue;
-                        float w = text.MeasureText(t.Tip) + 8, h = s.FontSize + 4;
-                        var box = new SKRect(t.At.X - w / 2, t.At.Y - h / 2, t.At.X + w / 2, t.At.Y + h / 2);
-                        canvas.DrawRoundRect(new SKRoundRect(box, 3), fill);
-                        ControlPainter.DrawTextMiddle(canvas, t.Tip, box.MidX, box.MidY, text);
+                        canvas.DrawRoundRect(new SKRoundRect(tip.Value, 3), fill);
+                        ControlPainter.DrawTextMiddle(canvas, tip.Key, tip.Value.MidX, tip.Value.MidY, text);
                     }
-                }
         }
 
         // the tab row with the application button, the tabs, the quick access buttons and the minimize arrow, and the
