@@ -440,13 +440,15 @@ namespace AtlasPlot.Controls
             }
         }
 
-        // laid out in rect, aligned, and where its top left corner is (in the middle down it, as one line is)
+        // laid out in rect, aligned, and where its top left corner is
         private RichTextLayout Arrange(PixelRect rect)
         {
             RichTextLayout laid = Laid(Math.Max(1, rect.Width - 2), rect.Height);
             laid.Align(Math.Max(1, rect.Width - 2), alignment);
             originX = rect.Left + 1;
-            originY = laid.Height < rect.Height ? rect.Top + (rect.Height - laid.Height) / 2 : rect.Top;
+            // at the top or the bottom when it is told so; else in the middle down its room, as one line is
+            float spare = Math.Max(0, rect.Height - laid.Height);
+            originY = rect.Top + (VerticalAlignment == VerticalAlignment.Top ? 0 : VerticalAlignment == VerticalAlignment.Bottom ? spare : spare / 2);
             return laid;
         }
 
