@@ -1,0 +1,83 @@
+name: release-designer
+
+# publishes the extension for VS Code on the Visual Studio Marketplace: the version of src/AtlasPlot.VSCode/package.json,
+# with its section in src/AtlasPlot.VSCode/CHANGELOG.md, tagged on main: git tag designer-v0.2.0, git push origin designer-v0.2.0
+on:
+  push:
+    tags: ['designer-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The version, from the tag, as in package.json and the CHANGELOG
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#designer-v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "not a version: $GITHUB_REF_NAME"; exit 1; fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then echo "the tag is not on main"; exit 1; fi
+          declared=$(node -p "require('./src/AtlasPlot.VSCode/package.json').version")
+          if [ "$declared" != "$version" ]; then echo "the tag says $version, package.json says $declared"; exit 1; fi
+          if ! grep -q "^## $version\$" src/AtlasPlot.VSCode/CHANGELOG.md; then echo "no section ## $version in the extension's CHANGELOG"; exit 1; fi
+          echo "version $version"
+      - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
+      - run: nuget restore src/AtlasPlot.sln
+      - run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net461 -Version 1.0.3 -OutputDirectory refasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: The designer in server/, the .vsix, and the extension's tests in VS Code stable
+        shell: pwsh
+        working-directory: src/AtlasPlot.VSCode
+        env:
+          ATLASPLOT_VSCODE_VERSIONS: stable
+        run: |
+          # as in build.yml: the designer compiled with no symbols, so its assemblies keep no path of this machine
+          msbuild ..\AtlasPlot.Designer\AtlasPlot.Designer.csproj /p:Configuration=Release /p:IntermediateOutputPath=obj\vsix\ /p:DebugType=None /p:DebugSymbols=false "/p:OutDir=$PWD\server\" /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\refasm\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\build"
+          if ($LASTEXITCODE -ne 0) { throw "the designer did not build" }
+          foreach ($d in @("x86", "arm64")) { if (Test-Path "server\$d") { Remove-Item -Recurse -Force "server\$d" } }
+          Get-ChildItem server -Recurse -Include *.pdb, *.xml | Remove-Item -Force
+          npm ci --no-audit --no-fund
+          npx vsce package --target win32-x64 --out atlasplot-designer.vsix
+          if ($LASTEXITCODE -ne 0) { throw "no .vsix" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead("$PWD\atlasplot-designer.vsix")
+          $names = @($zip.Entries | ForEach-Object { $_.FullName })
+          $zip.Dispose()
+          $bad = @($names | Where-Object { $_ -ne '[Content_Types].xml' -and $_ -match '\.pdb$|\.xml$|(^|/)test/|\.vscode-test|node_modules/|Image ?Library|_(16|24|32)x\.(svg|png)$' })
+          if ($bad.Count -gt 0) { $bad; throw "symbols, tests or icons of the Visual Studio Image Library in the .vsix" }
+          "vsix: {0:N1} MB, {1} files" -f ((Get-Item atlasplot-designer.vsix).Length / 1MB), $names.Count
+          # the .vsix published is the one tested: its suite in a VS Code of its own
+          $env:ATLASPLOT_CSC = Join-Path (Split-Path (Get-Command msbuild).Source) 'Roslyn\csc.exe'
+          if (-not (Test-Path $env:ATLASPLOT_CSC)) { throw "no csc beside msbuild at $env:ATLASPLOT_CSC" }
+          npm test
+          if ($LASTEXITCODE -ne 0) { throw "the tests of the extension failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlasplot-designer-vsix
+          path: src/AtlasPlot.VSCode/atlasplot-designer.vsix
+          if-no-files-found: error
+
+  # apart from the build, so that only this step can ask the Marketplace for a credential
+  publish:
+    needs: pack
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write   # the Marketplace's trusted publishing: a credential for 15 minutes, no token stored here
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22   # vsce 4 asks for Node 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlasplot-designer-vsix
+      - name: Publish on the Visual Studio Marketplace
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath atlasplot-designer.vsix
