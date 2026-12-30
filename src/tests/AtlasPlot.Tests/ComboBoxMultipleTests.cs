@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -110,6 +111,55 @@ namespace AtlasPlot.Tests
             figure.Input.Process(new KeyDown(Key.Escape));
             Assert.False(combo.IsDropDownOpen);
             Assert.Equal("", combo.ShownChoice);
+        }
+        // a box made and dropped while the application keeps the collection of what is chosen
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static List<System.WeakReference> CombosDropped(ObservableCollection<object> kept)
+        {
+            var refs = new List<System.WeakReference>();
+            for (int i = 0; i < 20; i++)
+            {
+                var combo = new ComboBox("a", "b") { SelectionMode = SelectionMode.Multiple, SelectedValues = kept };
+                refs.Add(new System.WeakReference(combo));
+            }
+            return refs;
+        }
+
+        [Fact]
+        public void A_collection_of_the_application_does_not_keep_the_boxes_alive()
+        {
+            var kept = new ObservableCollection<object>();
+            List<System.WeakReference> refs = CombosDropped(kept);
+            for (int i = 0; i < 3; i++) { System.GC.Collect(); System.GC.WaitForPendingFinalizers(); }
+            Assert.Equal(0, refs.Count(r => r.IsAlive));
+            kept.Add("a");                                              // the relays of the boxes gone let go
+        }
+
+        [Fact]
+        public void Ten_thousand_options_are_chosen_and_read_quickly()
+        {
+            var options = Enumerable.Range(0, 10000).Select(i => "Option " + i).ToArray();
+            var combo = new ComboBox(options) { SelectionMode = SelectionMode.Multiple, ShowsSelectAll = true };
+            var figure = new Figure();
+            figure.Add(combo, new PixelPlacement(new ScottPlot.PixelRect(0, 200, 30, 0)));
+            figure.Layout(400, 300);
+            combo.Open();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            combo.MenuItems[0].Invoke();                                // all
+            long all = watch.ElapsedMilliseconds;
+            Assert.Equal(10000, combo.SelectedValues.Count);
+            watch.Restart();
+            for (int i = 0; i < 20; i++) Assert.Equal(10000, combo.SelectedItems.Count);
+            long read = watch.ElapsedMilliseconds / 20;
+            Assert.True(all < 500, "all checked in " + all + " ms");
+            Assert.True(read < 25, "the texts chosen read in " + read + " ms");
+            watch.Restart();
+            for (int i = 0; i < 20; i++) using (SkiaSharp.SKImage image = figure.GetImage(400, 300, 1)) { }
+            Assert.True(watch.ElapsedMilliseconds / 20 < 100, "drawn in " + watch.ElapsedMilliseconds / 20 + " ms");
+            watch.Restart();
+            combo.MenuItems[0].Invoke();                                // none
+            Assert.True(watch.ElapsedMilliseconds < 500, "none in " + watch.ElapsedMilliseconds + " ms");
+            Assert.Empty(combo.SelectedValues.Cast<object>());
         }
     }
 }
