@@ -134,7 +134,7 @@ namespace AtlasPlot.Designer.SelfTest
             Dictionary<string, object> problems = peer.Events.FirstOrDefault(m => Json.Str(m, "type") == "problems") ?? peer.Pump(5000, m => Json.Str(m, "type") == "problems");
             Check(problems != null && string.Equals(Json.Str(problems, "path"), file, StringComparison.OrdinalIgnoreCase) && problems["problems"] is List<object>,
                 "problems: the list of the tab Problems sent with the path (" + (problems != null ? Json.Write(problems) : "none") + ")");
-            if (peer.State == null) peer.Pump(5000, m => Json.Str(m, "type") == "state");
+            if (!peer.State.ContainsKey("dialog")) peer.Pump(5000, m => Json.Str(m, "type") == "state");
             Check(peer.State != null && peer.State.ContainsKey("dialog") && peer.State["dialog"] == null, "the state says no dialog is open (" + Json.Write(peer.State) + ")");
 
             // the controls found by the status bar, under the mouse; the frames put together from their rectangles

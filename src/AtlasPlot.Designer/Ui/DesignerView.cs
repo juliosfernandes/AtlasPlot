@@ -1134,7 +1134,7 @@ namespace AtlasPlot.Designer.Ui
         // the row Inlines of the control selected (a TextBlock), null: none, or code the editor does not edit
         private PropertyDescription InlinesOf()
         {
-            PropertyDescription p = session.Last != null ? session.Last.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Inlines) : null;
+            PropertyDescription p = session.Last != null && session.Last.Properties != null ? session.Last.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Inlines) : null;
             return p != null && !p.IsOwnCode ? p : null;
         }
 
@@ -1143,14 +1143,19 @@ namespace AtlasPlot.Designer.Ui
         {
             PropertyDescription p = InlinesOf();
             if (Figure == null || node == null || p == null) return null;
+            DesignDocument opened = session.Doc;
             return InlineEditor.Show(Figure, p.Pieces ?? new InlinePiece[0], p.PiecesBeyondEditor, pieces =>
             {
-                TypeResolver names = session.Doc.Resolver();
-                string made;
-                try { made = InlineCode.Write(pieces, names) ?? p.DefaultCode ?? "null"; }
-                catch (ArgumentException x) { Say(node.Field + ".Inlines is not changed: " + x.Message); return; }
-                DesignNode target = session.Doc.Find(node.Field) ?? node;
-                Run(() => session.SetProperty(target, p, made, names.Added.ToArray()));
+                // the view it was opened for, still shown (not closed nor another one shown meanwhile)
+                if (session.Doc == null || session.Doc != opened || session.Doc.Find(node.Field) == null) { Say(node.Field + ".Inlines is not changed: the view is no longer shown"); return; }
+                Run(() =>
+                {
+                    TypeResolver names = session.Doc.Resolver();
+                    string made;
+                    try { made = InlineCode.Write(pieces, names) ?? p.DefaultCode ?? "null"; }
+                    catch (Exception x) { Say(node.Field + ".Inlines is not changed: " + x.Message); return; }
+                    session.SetProperty(session.Doc.Find(node.Field), p, made, names.Added.ToArray());
+                });
             });
         }
 
@@ -2694,7 +2699,8 @@ namespace AtlasPlot.Designer.Ui
             string wanted = (outlineFilter.Text ?? "").Trim();
             if (wanted.Length == 0 || session.Doc == null) return;
             DesignNode n = session.Doc.Nodes.FirstOrDefault(x => string.Equals(x.Field, wanted, StringComparison.OrdinalIgnoreCase))
-                ?? session.Doc.Nodes.FirstOrDefault(x => x.Field != null && x.Field.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0);
+                ?? session.Doc.Nodes.FirstOrDefault(x => x.Field != null && x.Field.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0)
+                ?? session.Doc.Nodes.FirstOrDefault(x => x.Field != null && x.TypeName != null && x.TypeName.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0);   // as the filter: by type too
             if (n == null) { Say("No control named " + wanted); return; }
             session.Selected = n;
             canvas.Focus();
