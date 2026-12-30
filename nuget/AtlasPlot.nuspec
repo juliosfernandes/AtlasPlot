@@ -10,6 +10,7 @@
     <license type="expression">MIT</license>
     <projectUrl>https://github.com/juliosfernandes/AtlasPlot</projectUrl>
     <repository type="git" url="https://github.com/juliosfernandes/AtlasPlot.git" commit="$commit$" />
+    <icon>icon.png</icon>
     <readme>README.md</readme>
     <tags>plot chart graph 3d surface figure scientific visualization svg skia scottplot</tags>
     <dependencies>
@@ -45,5 +46,6 @@
     <file src="libs\ScottPlot\x64\*.dll" target="build\net461\x64" />
     <file src="libs\ScottPlot\arm64\*.dll" target="build\net461\arm64" />
     <file src="nuget\README.md" target="" />
+    <file src="assets\icon\png\atlasplot-icon-128.png" target="icon.png" />
   </files>
 </package>

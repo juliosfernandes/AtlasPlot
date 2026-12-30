@@ -13,4 +13,4 @@ scaled down.
 | `png/` | the same drawings as images, from 16 to 1024 px |
 
 The designer and the Windows Forms demo take `atlasplot.ico` from here (`tools/gen_csproj.py`), and the Blazor demo its
-favicon (its `.csproj`).
+favicon (its `.csproj`). The NuGet packages show `png/atlasplot-icon-128.png`.
