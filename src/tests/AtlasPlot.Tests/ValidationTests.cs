@@ -427,6 +427,7 @@ namespace AtlasPlot.Tests
                 Assert.Equal("Not a number: it stays 30", grid.Items[0].CellError(0));
                 Assert.Equal(30, rows[0].Steps);
                 Assert.False(panel.HasErrors);                         // the cell is right: back to the object's value
+                Assert.True(figure.ErrorElements.Contains(grid));      // its tip still shows on pointing at the cell
                 Assert.True(panel.Validate());
                 Assert.Null(grid.Items[0].CellError(0));               // the notice goes with Validate
                 Assert.True(grid.CommitCell(grid.Items[0], 0, "500"));

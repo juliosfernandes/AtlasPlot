@@ -94,6 +94,9 @@ namespace AtlasPlot.Controls
             using (SkiaSharp.SKPaint paint = ControlPainter.Text(fontName, fontSize, false, new ScottPlot.Color(0, 0, 0))) return paint.MeasureText(label) + 12;
         }
 
+        /// <summary>True while it shows a message that is not an error (a cell's text refused, back to its value).</summary>
+        internal virtual bool HasNotices { get { return false; } }
+
         internal virtual void ValidateNow()
         {
             foreach (BindingExpression b in Bindings.ToList()) if (b.Mode == BindingMode.TwoWay || b.Mode == BindingMode.OneWayToSource) b.Validate();
@@ -105,7 +108,7 @@ namespace AtlasPlot.Controls
         internal void OnErrorsChanged()
         {
             Figure figure = Figure;
-            bool has = HasAnyErrors;
+            bool has = HasAnyErrors || HasNotices;
             if (figure != null)
             {
                 if (has) figure.ErrorElements.Add(this); else figure.ErrorElements.Remove(this);
@@ -136,7 +139,7 @@ namespace AtlasPlot.Controls
         protected internal override void OnAdded()
         {
             if (toolTip != null) Figure.Tooltips();
-            if (HasAnyErrors) Figure.ErrorElements.Add(this);
+            if (HasAnyErrors || HasNotices) Figure.ErrorElements.Add(this);
         }
     }
 

@@ -2120,6 +2120,8 @@ namespace AtlasPlot.Controls
 
         internal override bool HasAnyErrors { get { return base.HasAnyErrors || HasCountedRows; } }
 
+        internal override bool HasNotices { get { return errorRows.Count > 0; } }
+
         /// <summary>
         /// Checks every row (those not drawn and those the filter hides too; the children of a node not opened yet are not read)
         /// in its bound columns: the data annotations of each property, or what its object tells (INotifyDataErrorInfo). The
