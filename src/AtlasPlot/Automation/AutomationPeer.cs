@@ -243,7 +243,7 @@ namespace AtlasPlot.Automation
             var calendar = e as Controls.Calendar;
             if (calendar != null) return calendar.SelectedDate.HasValue ? calendar.SelectedDate.Value.ToString(calendar.ShowTime ? "g" : "D", CultureInfo.CurrentCulture) : "";
             var combo = e as ComboBox;
-            if (combo != null) return combo.SelectedItem ?? "";
+            if (combo != null) return combo.ShownChoice ?? "";
             var slider = e as Slider;
             if (slider != null) return Text(slider.Value, slider.ValueFormat);
             var knob = e as Knob;

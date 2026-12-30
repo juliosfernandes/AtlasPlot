@@ -694,8 +694,12 @@ AtlasPlot.Controls.ComboBox.PlaceholderText : String { get; set; }
 AtlasPlot.Controls.ComboBox.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : override Void
 AtlasPlot.Controls.ComboBox.SelectedIndex : Int32 { get; set; }
 AtlasPlot.Controls.ComboBox.SelectedItem : String { get; set; }
+AtlasPlot.Controls.ComboBox.SelectedItems : System.Collections.Generic.IReadOnlyList<String> { get; }
 AtlasPlot.Controls.ComboBox.SelectedValue : Object { get; set; }
+AtlasPlot.Controls.ComboBox.SelectedValues : System.Collections.IList { get; set; }
 AtlasPlot.Controls.ComboBox.SelectionChanged : event EventHandler
+AtlasPlot.Controls.ComboBox.SelectionMode : AtlasPlot.Controls.SelectionMode { get; set; }
+AtlasPlot.Controls.ComboBox.ShowsSelectAll : Boolean { get; set; }
 AtlasPlot.Controls.ComboBox.TextIndent : protected virtual Single { get; }
 AtlasPlot.Controls.ComboBox.new(params String[] options)
 AtlasPlot.Controls.ContextMenu : class AtlasPlot.FigureElement, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
@@ -1313,6 +1317,7 @@ AtlasPlot.Controls.MenuItem.Items : System.Collections.Generic.List<AtlasPlot.Co
 AtlasPlot.Controls.MenuItem.OnClick : Action { get; set; }
 AtlasPlot.Controls.MenuItem.Separator() : static AtlasPlot.Controls.MenuItem
 AtlasPlot.Controls.MenuItem.SetIcon(AtlasPlot.Icons.IconSource icon, ScottPlot.Color? color = null) : AtlasPlot.Controls.MenuItem
+AtlasPlot.Controls.MenuItem.StaysOpenOnClick : Boolean { get; set; }
 AtlasPlot.Controls.MenuItem.Submenu(String text, params AtlasPlot.Controls.MenuItem[] items) : static AtlasPlot.Controls.MenuItem
 AtlasPlot.Controls.MenuItem.new()
 AtlasPlot.Controls.MenuItem.new(AtlasPlot.Interactivity.FigureCommand command)

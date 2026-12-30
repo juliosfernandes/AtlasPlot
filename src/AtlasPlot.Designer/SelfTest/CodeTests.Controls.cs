@@ -448,6 +448,25 @@ namespace Demo
             Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc) && again.Commands().Count == 2, "saved and read again unchanged, with its two commands");
         }
 
+        private void CombosOfSeveral(string folder)
+        {
+            string file = DrawingView(folder, "SeveralView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode combo = s.Insert(typeof(AtlasPlot.Controls.ComboBox), s.Doc.Root);
+            PropertyDescription mode = s.Host.Describe(combo.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "SelectionMode");
+            PropertyDescription all = s.Host.Describe(combo.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "ShowsSelectAll");
+            Check(mode != null && mode.Kind == PropertyKind.Enum && all != null && all.Kind == PropertyKind.Bool, "SelectionMode and ShowsSelectAll in the inspector");
+            s.SetValue(combo, "SelectionMode", AtlasPlot.Controls.SelectionMode.Multiple);
+            s.SetValue(combo, "ShowsSelectAll", true);
+            string written = DesignerFile.Write(s.Doc);
+            Check(written.Contains(".SelectionMode = AtlasPlot.Controls.SelectionMode.Multiple;") || written.Contains(".SelectionMode = SelectionMode.Multiple;"), "written: several to choose");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
+        }
+
         private void LinkLabelImported()
         {
             string form = NewControlsForm(

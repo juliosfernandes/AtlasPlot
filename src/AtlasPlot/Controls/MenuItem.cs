@@ -52,6 +52,16 @@ namespace AtlasPlot.Controls
         /// <summary>What the item does when chosen (with a <see cref="Command"/> and no action, the command runs).</summary>
         public Action OnClick { get; set; }
 
+        /// <summary>
+        /// True: choosing it leaves its menu open, as Avalonia's StaysOpenOnClick (a check box of a list of several choices);
+        /// its <see cref="IsChecked"/> flips and its action runs at once.
+        /// </summary>
+        public bool StaysOpenOnClick { get; set; }
+
+        // drawn as a check box (empty when not checked), and as one half checked (a dash): the choices of a combo box of several
+        internal bool ShowsCheckBox;
+        internal bool IsIndeterminate;
+
         /// <summary>Raised when the item is chosen, before <see cref="OnClick"/> or the command runs.</summary>
         public event EventHandler Click;
 

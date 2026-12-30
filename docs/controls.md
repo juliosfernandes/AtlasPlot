@@ -124,7 +124,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | `RadioButton` | one choice of several, a control each | `IsChecked`, `GroupName`, `Content` | `IsCheckedChanged` | RadioButton |
 | `RadioGroup` | the choices in one control, one chosen | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex`, `Orientation` | `SelectionChanged` | RadioButton group |
 | `SegmentedControl` | a row of segments, one chosen | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex` | `SelectionChanged` | segmented control, ToggleButton group |
-| `ComboBox` | a drop-down choice | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex`, `SelectedItem`, `PlaceholderText` | `SelectionChanged` | ComboBox, `<select>` |
+| `ComboBox` | a drop-down choice, or several (`SelectionMode` Multiple: check boxes in a list that stays open, the texts chosen or how many in the box) | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex`, `SelectedItem`, `PlaceholderText`, `SelectionMode`, `SelectedValues`, `SelectedItems`, `ShowsSelectAll` | `SelectionChanged` | ComboBox, `<select multiple>`, CheckedComboBox |
 | `ColormapPicker` | a combo box of colormaps | `Colormaps`, `Colormap` | `SelectionChanged` | — |
 | `Slider` | a value on a track | `Minimum`, `Maximum`, `Value`, `TickFrequency`, `IsSnapToTickEnabled`, `TickPlacement`, `Orientation` | `ValueChanged` | Slider, TrackBar, `<input type=range>` |
 | `RangeSlider` | a range with two thumbs | `LowerValue`, `UpperValue`, `MinimumRange` | `RangeChanged` | RangeSlider |
@@ -1179,6 +1179,7 @@ to change:
 | `label.Bind(l => l.Text, new Binding("Name"))`, the property named in code | `label.Bind(TextBlock.TextProperty, new Binding("Name"))`; `Binding`, `DataContext`, `Mode` and the rest are the same (`Avalonia.Data`) |
 | the default mode: both ways for a property with a `…Changed` event | both ways for the properties declared so (`Text`, `Value`, `IsChecked`...) |
 | `HyperlinkButton` opens an http, https or mailto `NavigateUri` with the launcher of the control that shows the figure (Avalonia's, a new tab of the browser in Blazor, the system's program in Windows Forms) | the same; any other address only raises `Click` here |
+| `ComboBox.SelectionMode` Multiple, `SelectedValues`, `ShowsSelectAll` | a `ComboBox` holds one choice: a `ListBox` with `SelectionMode="Multiple"` in a `Flyout` of a `DropDownButton`, or a third-party CheckComboBox |
 | a `FigureCommand` (an `ICommand`) | works as it is in `Button.Command` and `MenuItem.Command` |
 | `Button.Icon`, `Label` on sliders and fields, `NumericUpDown.Unit` | a panel with an image or a `TextBlock` in it |
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |

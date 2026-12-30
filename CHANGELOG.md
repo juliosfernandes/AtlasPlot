@@ -9,6 +9,10 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `ComboBox` with several choices: `SelectionMode` Multiple (one, as before, by default) gives its list a check box per
+  option that leaves it open, `ShowsSelectAll` an item that checks them all; the box shows the texts chosen, or how many.
+  `SelectedValues` holds the objects chosen (the texts without an `ItemsSource`), in a collection of yours that it follows
+  both ways, on any thread; `SelectedItems` their texts. `MenuItem.StaysOpenOnClick`, as in Avalonia.
 - Commands lent to their controls: a `Button` or a `MenuItem` with no text or icon of its own shows those of its
   `FigureCommand`, and the `Shortcut` of a command of a button or a menu bar runs it anywhere in the figure, as a ribbon's
   did. `FigureCommand` can be made with no arguments. In the designer, a view has a list of commands (in the outline), each

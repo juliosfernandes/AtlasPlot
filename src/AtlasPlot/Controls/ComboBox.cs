@@ -13,6 +13,9 @@ namespace AtlasPlot.Controls
     /// A drop-down choice drawn in the figure: a box showing the chosen option, which opens a menu of
     /// <see cref="Items"/> below it (the chosen one checked). <see cref="SelectionChanged"/> tells when the choice
     /// changes. The box looks the way <see cref="Button.Style"/> says, the menu the way <see cref="DropDownButton.MenuStyle"/> says.
+    /// With <see cref="SelectionMode"/> Multiple, several are chosen: each option has a check box, the list stays open as they
+    /// are checked, and the box shows the texts chosen, or how many where they do not fit (<see cref="SelectedValues"/>,
+    /// <see cref="SelectedItems"/>, <see cref="ShowsSelectAll"/>).
     /// </summary>
     public class ComboBox : DropDownButton
     {
@@ -101,6 +104,7 @@ namespace AtlasPlot.Controls
         {
             Items.Clear();
             Items.AddRange(texts);
+            if (ChoosesSeveral) PruneChosen();
             if (index < 0 && wantedValue != null)
             {
                 int w = IndexOfValue(wantedValue);
@@ -130,6 +134,172 @@ namespace AtlasPlot.Controls
 
         internal void ItemsSourceApplyPendingForTests() { if (choices != null) choices.ApplyPending(); }
         private bool applyingSource;
+
+        #endregion
+
+        #region Several chosen
+
+        private SelectionMode selectionMode = SelectionMode.Single;
+        private System.Collections.IList selectedValues;
+        private bool showsSelectAll;
+        private List<MenuItem> openChoices;   // the check boxes of the open list, told of changes
+
+        /// <summary>
+        /// Single (the default): one option chosen, as always. Multiple (or Toggle): several, each with a check box in a list that
+        /// stays open as they are checked; the box shows their texts, or how many where they do not fit.
+        /// </summary>
+        public SelectionMode SelectionMode
+        {
+            get { return selectionMode; }
+            set { if (SetProperty(ref selectionMode, value)) Invalidate(); }
+        }
+
+        /// <summary>True while several can be chosen (<see cref="SelectionMode"/> Multiple or Toggle).</summary>
+        private bool ChoosesSeveral { get { return selectionMode == SelectionMode.Multiple || selectionMode == SelectionMode.Toggle; } }
+
+        /// <summary>True: with several to choose, the list starts with an item that checks them all, or none when all are.</summary>
+        public bool ShowsSelectAll { get { return showsSelectAll; } set { SetProperty(ref showsSelectAll, value); } }
+
+        /// <summary>
+        /// What is chosen with several to choose: the objects of <see cref="ItemsSource"/> (without one, the texts), in the order
+        /// they were checked. Give it a collection of yours (an ObservableCollection of your data, or bind it to one): the box
+        /// adds and removes what is checked there, and follows what your code adds or removes (on any thread).
+        /// </summary>
+        public System.Collections.IList SelectedValues
+        {
+            get
+            {
+                if (selectedValues == null)
+                {
+                    var made = new System.Collections.ObjectModel.ObservableCollection<object>();
+                    made.CollectionChanged += OnSelectedValuesChanged;
+                    selectedValues = made;
+                }
+                return selectedValues;
+            }
+            set
+            {
+                if (ReferenceEquals(value, selectedValues)) return;
+                var before = selectedValues as System.Collections.Specialized.INotifyCollectionChanged;
+                if (before != null) before.CollectionChanged -= OnSelectedValuesChanged;
+                selectedValues = value ?? new System.Collections.ObjectModel.ObservableCollection<object>();
+                var now = selectedValues as System.Collections.Specialized.INotifyCollectionChanged;
+                if (now != null) now.CollectionChanged += OnSelectedValuesChanged;
+                RaisePropertyChanged(nameof(SelectedValues));
+                ChosenChanged();
+            }
+        }
+
+        /// <summary>The texts of the options chosen with several to choose, in the order of the options.</summary>
+        public IReadOnlyList<string> SelectedItems
+        {
+            get
+            {
+                var texts = new List<string>();
+                for (int i = 0; i < Items.Count; i++) if (IsChosen(i)) texts.Add(Items[i]);
+                return texts;
+            }
+        }
+
+        /// <summary>What the box shows as chosen, for a screen reader: the option, or the options chosen.</summary>
+        internal string ShownChoice { get { return ChoosesSeveral ? string.Join(", ", SelectedItems) : SelectedItem; } }
+
+        // the value of an option: its object, or its text
+        private object ValueAt(int i) { return choices != null ? (i < choices.Objects.Count ? choices.Objects[i] : null) : Items[i]; }
+
+        private bool IsChosen(int i)
+        {
+            if (selectedValues == null || i < 0 || i >= Items.Count) return false;
+            object v = ValueAt(i);
+            foreach (object o in selectedValues) if (Equals(o, v)) return true;
+            return false;
+        }
+
+        // checks or unchecks an option (from its check box)
+        private void SetChosen(int i, bool chosen)
+        {
+            if (IsChosen(i) == chosen) return;
+            object v = ValueAt(i);
+            System.Collections.IList list = SelectedValues;
+            if (chosen) list.Add(v);
+            else for (int k = list.Count - 1; k >= 0; k--) if (Equals(list[k], v)) list.RemoveAt(k);
+            if (!(list is System.Collections.Specialized.INotifyCollectionChanged)) ChosenChanged();
+        }
+
+        private void OnSelectedValuesChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            Figure figure = Figure;
+            if (figure != null && !figure.OnShowingThread) { figure.PostToShowingThread(ChosenChanged); return; }   // changed on another thread: shown on the figure's
+            ChosenChanged();
+        }
+
+        private void ChosenChanged()
+        {
+            RefreshOpenChoices();
+            RaiseChanged(SelectionChanged);
+            Invalidate();
+        }
+
+        // the check boxes of the open list as the choice is now, the item of all half checked when some are
+        private void RefreshOpenChoices()
+        {
+            if (openChoices == null) return;
+            int offset = openChoices.Count > Items.Count ? 1 : 0;
+            for (int i = 0; i < Items.Count && i + offset < openChoices.Count; i++) openChoices[i + offset].IsChecked = IsChosen(i);
+            if (offset == 1)
+            {
+                int n = Enumerable.Range(0, Items.Count).Count(IsChosen);
+                openChoices[0].IsChecked = n == Items.Count && n > 0;
+                openChoices[0].IsIndeterminate = n > 0 && n < Items.Count;
+            }
+            if (IsDropDownOpen) Invalidate();
+        }
+
+        // the options of a list of several: check boxes that leave it open, after the item that checks them all
+        private void OpenChoices()
+        {
+            MenuItems.Clear();
+            openChoices = new List<MenuItem>();
+            if (showsSelectAll && Items.Count > 0)
+            {
+                var all = new MenuItem(Localization.Get("Select all")) { IsChecked = false, ShowsCheckBox = true, StaysOpenOnClick = true };
+                all.OnClick = () =>
+                {
+                    bool every = Enumerable.Range(0, Items.Count).All(IsChosen);
+                    for (int i = 0; i < Items.Count; i++) SetChosen(i, !every);
+                    RefreshOpenChoices();
+                };
+                openChoices.Add(all);
+            }
+            for (int i = 0; i < Items.Count; i++)
+            {
+                int index = i;
+                var item = new MenuItem(Items[i]) { IsChecked = false, ShowsCheckBox = true, StaysOpenOnClick = true };
+                item.OnClick = () => { SetChosen(index, !IsChosen(index)); RefreshOpenChoices(); };
+                openChoices.Add(item);
+            }
+            RefreshOpenChoices();
+            MenuItems.AddRange(openChoices);
+        }
+
+        // the objects gone from the source leave the choice too
+        private void PruneChosen()
+        {
+            if (selectedValues == null || selectedValues.Count == 0) return;
+            var still = new HashSet<object>(Enumerable.Range(0, Items.Count).Select(ValueAt).Where(v => v != null));
+            for (int k = selectedValues.Count - 1; k >= 0; k--)
+                if (selectedValues[k] != null && !still.Contains(selectedValues[k])) selectedValues.RemoveAt(k);
+        }
+
+        // what the box shows with several chosen: their texts, or how many where they do not fit
+        private string ChosenText(float room, SKPaint paint)
+        {
+            IReadOnlyList<string> texts = SelectedItems;
+            if (texts.Count == 0) return null;
+            string all = string.Join(", ", texts);
+            if (texts.Count == 1 || paint.MeasureText(all) <= room) return all;
+            return Localization.Format("{0} chosen", texts.Count);
+        }
 
         #endregion
 
@@ -180,7 +350,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected override InputResult OnKey(Key key)
         {
-            if (IsDropDownOpen || Items.Count == 0 || !(key.Equals(Key.Up) || key.Equals(Key.Down))) return base.OnKey(key);
+            if (IsDropDownOpen || Items.Count == 0 || ChoosesSeveral || !(key.Equals(Key.Up) || key.Equals(Key.Down))) return base.OnKey(key);
             SelectedIndex = Math.Max(0, Math.Min(Items.Count - 1, selected + (key.Equals(Key.Down) ? 1 : -1)));
             return InputResult.Done;
         }
@@ -188,6 +358,8 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected override void OnOpening()
         {
+            if (ChoosesSeveral) { OpenChoices(); return; }
+            openChoices = null;
             MenuItems.Clear();
             for (int i = 0; i < Items.Count; i++)
             {
@@ -202,11 +374,13 @@ namespace AtlasPlot.Controls
             if (choices != null) { choices.ApplyPending(); choices.Check(Items.Count); }   // a change on another thread with nobody to post it to
             ControlState state = ControlPainter.StateOf(IsEnabled, IsPressed || IsDropDownOpen, IsPointerOver && !options.Vector);
             ControlPainter.DrawField(canvas, rect, Style, state);
-            string text = SelectedItem ?? PlaceholderText;
-            Color color = !IsEnabled || SelectedItem == null ? Style.DisabledTextColor : Style.TextColor;
+            string chosen = SelectedItem;
             float midY = (rect.Top + rect.Bottom) / 2;
-            using (SKPaint paint = ControlPainter.Text(Style.FontName, Style.FontSize, Style.Bold, color))
+            using (SKPaint paint = ControlPainter.Text(Style.FontName, Style.FontSize, Style.Bold, Style.TextColor))
             {
+                if (ChoosesSeveral) chosen = ChosenText(rect.Width - 2 * Style.PaddingX - 12 - TextIndent, paint);
+                string text = chosen ?? PlaceholderText;
+                paint.Color = ControlPainter.Sk(!IsEnabled || chosen == null ? Style.DisabledTextColor : Style.TextColor);
                 canvas.Save();
                 canvas.ClipRect(new SKRect(rect.Left, rect.Top, rect.Right - Style.PaddingX - 12, rect.Bottom));
                 ControlPainter.DrawTextMiddle(canvas, text, rect.Left + Style.PaddingX + TextIndent, midY, paint);

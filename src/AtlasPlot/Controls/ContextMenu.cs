@@ -530,6 +530,15 @@ namespace AtlasPlot.Controls
         private void Choose(UserInputProcessor input, MenuItem item)
         {
             if (!CanUse(item)) return;
+            if (item.StaysOpenOnClick)
+            {
+                // a check box of a list: flipped, its action run now, the menu still open
+                if (item.IsChecked.HasValue) item.IsChecked = !item.IsChecked.Value;
+                Action now = item.Action;
+                if (now != null) now();
+                Invalidate();
+                return;
+            }
             // closed, but its items keep their bindings, data context and control until the action ends (later, when the
             // control defers it): only then is all that let go
             choosing = true;
@@ -670,7 +679,19 @@ namespace AtlasPlot.Controls
                     Color color = !item.IsEnabled ? s.DisabledTextColor : hot ? s.HoverTextColor : s.TextColor;
                     text.Color = ControlPainter.Sk(color);
                     float x = row.Left + s.PaddingX;
-                    if (item.IsChecked == true)
+                    if (item.ShowsCheckBox)
+                    {
+                        float size = Math.Min(16, row.Height - 8);
+                        var box = SKRect.Create(x - 2, row.MidY - size / 2, size, size);
+                        bool on = item.IsChecked == true || item.IsIndeterminate;
+                        Color accent = item.IsEnabled ? s.CheckColor : s.DisabledTextColor;
+                        if (on) using (SKPaint fill = ControlPainter.Fill(accent)) canvas.DrawRoundRect(box, 3, 3, fill);
+                        else using (SKPaint line = ControlPainter.Stroke(item.IsEnabled ? s.TextColor : s.DisabledTextColor, 1)) canvas.DrawRoundRect(SKRect.Inflate(box, -0.5f, -0.5f), 3, 3, line);
+                        if (item.IsChecked == true) ControlPainter.DrawCheck(canvas, SKRect.Inflate(box, -2, -2), new Color(255, 255, 255), 2);
+                        else if (item.IsIndeterminate)
+                            using (SKPaint dash = ControlPainter.Stroke(new Color(255, 255, 255), 2)) canvas.DrawLine(box.Left + 4, box.MidY, box.Right - 4, box.MidY, dash);
+                    }
+                    else if (item.IsChecked == true)
                     {
                         float size = Math.Min(16, row.Height - 8);
                         var box = SKRect.Create(x - 2, row.MidY - size / 2, size, size);
