@@ -373,7 +373,8 @@ namespace AtlasPlot.Tests
             var panel = new StackPanel();
             panel.Children.Add(hidden);
             panel.Children.Add(alone);
-            panel.Add(viewer, 150);
+            viewer.Height = 150;
+            panel.Children.Add(viewer);
             var figure = new Figure { Content = panel };
             figure.Layout(300, 200);
             Assert.False(panel.Validate());
@@ -528,7 +529,10 @@ namespace AtlasPlot.Tests
                         }
                     return false;
                 };
-                Assert.False(red(r.Left - 1, r.Left + 30, r.Top - 1, r.Bottom + 1), "the border or the message passes over the label: " + r);
+                // where a border around the whole control would pass: its left edge, and its top edge above the label (the
+                // letters of the label stay out of the way: their edges can be colored)
+                Assert.False(red(r.Left, r.Left + 3, r.Top + 6, r.Bottom - 6), "the border passes at the left of the label: " + r);
+                Assert.False(red(r.Left + 3, r.Left + 30, r.Top, r.Top + 3), "the border passes over the label: " + r);
                 Assert.True(red(r.Left + 40, r.Right, r.Top - 1, r.Top + 3), "the box has a red border");
                 Assert.True(red(r.Left + 40, r.Right, r.Bottom + 1, r.Bottom + 20), "the message is under the box");
                 Assert.False(red(r.Left - 1, r.Left + 30, r.Bottom + 1, r.Bottom + 20), "the message starts with the box, not under the label");
