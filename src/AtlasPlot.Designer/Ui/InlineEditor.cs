@@ -89,7 +89,7 @@ namespace AtlasPlot.Designer.Ui
             editing.Children.AddRange(new FigureElement[] { buttons, list, text, styles, colorRow, linkRow });
             var preview = new StackPanel { Spacing = 6 };
             preview.Children.Add(new TextBlock("As it will look") { FontWeight = FontWeight.Bold });
-            preview.Children.Add(new Border { Child = result, Padding = new Thickness(8), BorderThickness = 1, BorderBrush = new ScottPlot.Color(209, 209, 209), Background = new ScottPlot.Color(255, 255, 255) });
+            preview.Children.Add(Fluent.CardOf(result, new Thickness(0)));   // the colors of the designer, as the text
             preview.Children.Add(note);
 
             var both = new Grid();
@@ -122,14 +122,14 @@ namespace AtlasPlot.Designer.Ui
 
         private static string Shown(InlinePiece p)
         {
-            if (p.IsBreak) return "↵ line break";
+            if (p.IsBreak) return "(line break)";
             var marks = new List<string>();
             if (p.Bold) marks.Add("bold");
             if (p.Italic) marks.Add("italic");
             if (p.Underline) marks.Add("underlined");
             if (p.Color != null) marks.Add("color");
             if (p.Link != null) marks.Add("link");
-            return "“" + p.Text + "”" + (marks.Count > 0 ? "  " + string.Join(", ", marks) : "");
+            return "\"" + p.Text + "\"" + (marks.Count > 0 ? "  " + string.Join(", ", marks) : "");
         }
 
         // the list and the preview as the pieces are, the piece at index selected
