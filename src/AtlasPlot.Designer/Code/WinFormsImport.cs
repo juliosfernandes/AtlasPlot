@@ -402,7 +402,7 @@ namespace AtlasPlot.Designer.Code
             private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
             {
                 "Location", "Size", "Name", "Text", "Dock", "Anchor", "TabIndex", "TabStop", "Enabled", "Visible", "AutoSize", "AutoScroll",
-                "Checked", "LinkVisited", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "ContextMenuStrip", "UseVisualStyleBackColor", "FormattingEnabled",
+                "Checked", "LinkVisited", "LinkArea", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "ContextMenuStrip", "UseVisualStyleBackColor", "FormattingEnabled",
                 "ColumnCount", "RowCount", "FlowDirection", "Orientation", "SplitterDistance", "Margin", "Padding", "ToolTipText", "ScrollBars",
                 "TabStop", "SelectedIndex", "PlaceholderText", "Mask", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image", "WrapContents",
             };
@@ -415,7 +415,11 @@ namespace AtlasPlot.Designer.Code
                 {
                     case "Button": type = "Button"; break;
                     case "Label": type = "TextBlock"; break;
-                    case "LinkLabel": type = "HyperlinkButton"; break;
+                    case "LinkLabel":
+                        DesignNode partial = PartialLink(c, field);
+                        if (partial != null) return partial;
+                        type = "HyperlinkButton";
+                        break;
                     case "TextBox": case "MaskedTextBox": case "RichTextBox": type = Prop(c, "Multiline") == "true" || c.Type == "RichTextBox" ? "TextArea" : "TextBox"; break;
                     case "CheckBox": type = "CheckBox"; break;
                     case "RadioButton": type = "RadioButton"; break;
@@ -436,6 +440,7 @@ namespace AtlasPlot.Designer.Code
                 }
                 DesignNode n = Make(field, type);
                 if (c.Type == "ListView" || c.Type == "CheckedListBox") Result.Report.Add(c.Field + ": a " + c.Type + " became a ListBox");
+                if (c.Type == "RichTextBox") Result.Report.Add(c.Field + ": a RichTextBox has no equivalent (text that is edited with its formatting): it became a TextArea of plain text");
                 switch (type)
                 {
                     case "Button": case "CheckBox": case "RadioButton": case "HyperlinkButton": Text(n, "Content", c); break;
@@ -705,6 +710,41 @@ namespace AtlasPlot.Designer.Code
                 if (plain == null) return;
                 plain = Regex.Replace(plain, "&(.)", "$1");
                 n.Set(property, CSharpText.Quote(plain));
+            }
+
+            // a LinkLabel whose LinkArea is a part of its text: a TextBlock whose text has that part as a link (null: the whole
+            // text is the link, a HyperlinkButton)
+            private DesignNode PartialLink(W c, string field)
+            {
+                string area = Prop(c, "LinkArea"), text = Unquoted(Prop(c, "Text"));
+                if (area == null || text == null) return null;
+                Match m = Regex.Match(area, @"LinkArea\(\s*(\d+)\s*,\s*(\d+)\s*\)");
+                if (!m.Success) return null;
+                int start = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), length = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+                start = Math.Min(start, text.Length);
+                length = Math.Min(length, text.Length - start);
+                if (length <= 0 || (start == 0 && length == text.Length)) return null;
+                var pieces = new List<InlinePiece>();
+                if (start > 0) pieces.Add(new InlinePiece { Text = text.Substring(0, start) });
+                pieces.Add(new InlinePiece { Text = text.Substring(start, length), Link = "" });
+                if (start + length < text.Length) pieces.Add(new InlinePiece { Text = text.Substring(start + length) });
+                var names = new TypeResolver(Doc.Usings.Select(u => u.Substring(6).TrimEnd(';').Trim()), new Dictionary<string, string>());
+                DesignNode n = Make(field, "TextBlock");
+                n.Set("Inlines", InlineCode.Write(pieces, names));
+                foreach (string ns in names.Added) if (!Doc.Usings.Contains("using " + ns + ";")) Doc.Usings.Add("using " + ns + ";");
+                if (Prop(c, "LinkVisited") == "true") Result.Report.Add(c.Field + ": its LinkVisited is left out (the Hyperlink of its text has IsVisited)");
+                Result.Report.Add(c.Field + ": a LinkLabel whose link is a part of its text became a TextBlock with a Hyperlink: set its NavigateUri, or handle LinkClicked");
+                foreach (string[] e in c.Events)
+                {
+                    if (e[0] == "LinkClicked")
+                    {
+                        Result.Events.Add(new[] { n.Field, "LinkClicked", e[1] });
+                        Result.Report.Add(c.Field + ".LinkClicked → " + e[1] + ": its handler now gets a LinkClickedEventArgs (Link, NavigateUri), not a LinkLabelLinkClickedEventArgs");
+                    }
+                    else if (typeof(AtlasPlot.Controls.TextBlock).GetEvent(e[0]) != null) Result.Events.Add(new[] { n.Field, e[0], e[1] });
+                    else Result.Report.Add(c.Field + "." + e[0] + " → " + e[1] + ": a TextBlock has no such event: copy what " + e[1] + " does by hand");
+                }
+                return n;
             }
 
             // the handlers of the events AtlasPlot has too, by their name there

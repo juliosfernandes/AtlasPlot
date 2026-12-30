@@ -550,6 +550,44 @@ namespace Demo
             Check(r.Events.Any(e => e[0] == "help" && e[1] == "Click" && e[2] == "help_LinkClicked"), "its LinkClicked: Click: " + string.Join(" | ", r.Events.Select(e => string.Join(",", e))));
         }
 
+        private void PartialLinkLabelImported()
+        {
+            string form = NewControlsForm(
+                @"            this.terms = new System.Windows.Forms.LinkLabel();
+            this.whole = new System.Windows.Forms.LinkLabel();
+            this.notes = new System.Windows.Forms.RichTextBox();",
+                @"        private System.Windows.Forms.LinkLabel terms;
+        private System.Windows.Forms.LinkLabel whole;
+        private System.Windows.Forms.RichTextBox notes;",
+                @"            this.terms.Location = new System.Drawing.Point(10, 10);
+            this.terms.Name = ""terms"";
+            this.terms.Text = ""Read the terms first."";
+            this.terms.LinkArea = new System.Windows.Forms.LinkArea(9, 5);
+            this.terms.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.terms_LinkClicked);
+            this.whole.Location = new System.Drawing.Point(10, 40);
+            this.whole.Name = ""whole"";
+            this.whole.Text = ""Help"";
+            this.whole.LinkArea = new System.Windows.Forms.LinkArea(0, 4);
+            this.notes.Location = new System.Drawing.Point(10, 70);
+            this.notes.Name = ""notes"";
+            this.notes.Text = ""Notes"";
+            this.Controls.Add(this.terms);
+            this.Controls.Add(this.whole);
+            this.Controls.Add(this.notes);");
+            WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "LinkView");
+            DesignNode terms = r.Document.Find("terms"), whole = r.Document.Find("whole"), notes = r.Document.Find("notes");
+            string inlines = terms == null ? null : terms.Get("Inlines");
+            Check(terms != null && terms.TypeName == "TextBlock" && inlines == "new InlineCollection { new Run(\"Read the \"), new Hyperlink(new Run(\"terms\")), new Run(\" first.\") }",
+                "a LinkLabel with a part of its text as link: a TextBlock with a Hyperlink: " + (terms == null ? "none" : terms.TypeName + " " + inlines));
+            Check(r.Document.Usings.Contains("using AtlasPlot.Controls.Documents;"), "the namespace of its pieces: " + string.Join(" ", r.Document.Usings));
+            Check(r.Events.Any(e => e[0] == "terms" && e[1] == "LinkClicked" && e[2] == "terms_LinkClicked") && r.Report.Any(x => x.StartsWith("terms.LinkClicked", StringComparison.Ordinal) && x.Contains("LinkClickedEventArgs")),
+                "its LinkClicked: the TextBlock's, with a note on its handler: " + string.Join(" | ", r.Events.Select(e => string.Join(",", e))));
+            Check(whole != null && whole.TypeName == "HyperlinkButton" && whole.Get("Content") == "\"Help\"", "the whole text as link: a HyperlinkButton");
+            Check(notes != null && notes.TypeName == "TextArea" && r.Report.Any(x => x.StartsWith("notes: a RichTextBox has no equivalent", StringComparison.Ordinal)), "a RichTextBox: in the report, no equivalent");
+            string written = DesignerFile.Write(r.Document);
+            Check(DesignerFile.Write(DesignerFile.Read(written)) == written, "the view written reads again the same");
+        }
+
         // a form with the controls of Windows Forms that became new controls
         private static string NewControlsForm(string controls, string fields, string settings)
         {
