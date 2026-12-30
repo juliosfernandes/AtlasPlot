@@ -201,7 +201,7 @@ core_sys = ['System', 'System.Core', 'System.Drawing', 'System.Numerics', 'Syste
 neutral_sys = ['System', 'System.Core', 'System.Numerics', 'System.Xml', 'System.Xml.Linq']
 
 # the core: figures, axes, 2D (ScottPlot) and 3D plotting, the Skia renderer; no System.Drawing, no OpenGL
-csproj('AtlasPlot', 'src/AtlasPlot', 'Library', SKIA + '\n' + SCOTTPLOT, neutral_sys, [],
+csproj('AtlasPlot', 'src/AtlasPlot', 'Library', SKIA + '\n' + SCOTTPLOT, neutral_sys + ['System.ComponentModel.DataAnnotations'], [],
        items=SKIA_NATIVE + '\n' + SCOTTPLOT_NATIVE, netstandard=True)
 packages('src/AtlasPlot', PK_SKIA)
 
@@ -232,7 +232,7 @@ csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + G
 packages('src/tests/AtlasPlot.Demo', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
 # the cookbook recipes (the code of the documentation) and the program that renders their figures
-csproj('AtlasPlot.Cookbook', 'src/tests/AtlasPlot.Cookbook', 'Library', SKIA + '\n' + SCOTTPLOT, core_sys,
+csproj('AtlasPlot.Cookbook', 'src/tests/AtlasPlot.Cookbook', 'Library', SKIA + '\n' + SCOTTPLOT, core_sys + ['System.ComponentModel.DataAnnotations'],
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True)
 packages('src/tests/AtlasPlot.Cookbook', PK_SKIA)
 

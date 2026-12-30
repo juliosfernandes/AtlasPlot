@@ -73,6 +73,7 @@ namespace AtlasPlot.Skia
             {
                 DrawBackground(figure, canvas, width, height, true);
                 DrawElements(canvas, figure.Layout(width, height), options);
+                DrawErrorTip(canvas, figure, options);
             }
             finally { figure.DeferInvalidated(false); }
         }
@@ -146,6 +147,7 @@ namespace AtlasPlot.Skia
                     if (bounds.IsEmpty || !bounds.IntersectsWith(region)) continue;
                     DrawThrough(canvas, item, bounds, layout, options, pictures);
                 }
+                DrawErrorTip(canvas, figure, options);
                 canvas.Restore();
             }
             finally { figure.DeferInvalidated(false); }
@@ -175,6 +177,14 @@ namespace AtlasPlot.Skia
                 SKRect bounds = InkBounds(item);
                 if (!bounds.IsEmpty) DrawThrough(canvas, item, bounds, layout, options, pictures);
             }
+            DrawErrorTip(canvas, figure, options);
+        }
+
+        // the tip of an error (a field's, a cell's) over everything: not in a picture or an export
+        private static void DrawErrorTip(SKCanvas canvas, Figure figure, SkiaRenderOptions options)
+        {
+            if (options != null && (options.Export || options.Vector)) return;
+            Controls.ValidationPainter.DrawTips(canvas, figure);
         }
 
         /// <summary>
@@ -226,7 +236,8 @@ namespace AtlasPlot.Skia
             PixelRect r = item.Rect, c = item.Clip;
             if (r.Width < 1 || r.Height < 1 || IsOutside(item)) return SKRect.Empty;
             float ink = Ink(item.Element);
-            var b = new SKRect(Math.Max(r.Left - ink, c.Left), Math.Max(r.Top - ink, c.Top), Math.Min(r.Right + ink, c.Right), Math.Min(r.Bottom + ink, c.Bottom));
+            float band = item.Element.ErrorBandHeight;   // the messages of its errors below it
+            var b = new SKRect(Math.Max(r.Left - ink, c.Left), Math.Max(r.Top - ink, c.Top), Math.Min(r.Right + ink, c.Right), Math.Min(r.Bottom + ink + band, c.Bottom));
             return b.Width > 0 && b.Height > 0 ? b : SKRect.Empty;
         }
 
@@ -296,6 +307,15 @@ namespace AtlasPlot.Skia
             canvas.RestoreToCount(inside);
             if (ShowsRing(item.Element) && !options.Vector && !options.Export) DrawFocusRing(canvas, item.Element, r);
             canvas.RestoreToCount(saved);
+            // the errors of a control: its border, and its message below it (in the room it was given) or its icon
+            var checkedControl = item.Element as Controls.Control;
+            if (checkedControl != null && checkedControl.ValidationOrNull != null && !(checkedControl is Controls.ItemsControl && checkedControl.ValidationOrNull.Shown.Count == 0))
+            {
+                int around = canvas.Save();
+                canvas.ClipRect(new SKRect(c.Left, c.Top, c.Right, c.Bottom));
+                Controls.ValidationPainter.DrawField(canvas, checkedControl, r, item.Element.ErrorBandHeight);
+                canvas.RestoreToCount(around);
+            }
         }
 
         /// <summary>What is written where something could not be drawn.</summary>

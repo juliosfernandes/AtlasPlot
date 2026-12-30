@@ -24,6 +24,7 @@ namespace AtlasPlot
             MutedText = DefaultMutedText;
             Border = DefaultBorder;
             Accent = DefaultAccent;
+            Error = isDark ? new Color(255, 153, 164) : new Color(196, 43, 28);
         }
 
         /// <summary>The default look: white, with dark gray text and blue accents.</summary>
@@ -52,6 +53,9 @@ namespace AtlasPlot
 
         /// <summary>What is chosen, filled or focused.</summary>
         public Color Accent { get; set; }
+
+        /// <summary>The color of errors: the border of a field whose value is wrong, its message, the icon of a cell.</summary>
+        public Color Error { get; set; }
 
         /// <summary>The font family of the controls (null: the default font).</summary>
         public string FontName { get; set; }

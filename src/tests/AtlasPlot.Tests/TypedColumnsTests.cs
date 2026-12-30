@@ -17,6 +17,8 @@ namespace AtlasPlot.Tests
     {
         public enum Speed { Slow, Medium, Fast }
 
+        public sealed class Option { public string Name { get; set; } }
+
         // the invariant culture while a test lasts (dates and numbers written the same everywhere)
         private sealed class Invariant : IDisposable
         {
@@ -35,6 +37,8 @@ namespace AtlasPlot.Tests
             public DateTime Started { get; set; }
             public int Locked { get { return 7; } }
             public int Count { get; set; }
+            public double? Quota { get; set; }
+            public Option Choice { get; set; }
             public DateTimeOffset Stamp { get; set; }
             public List<Run> Children { get; } = new List<Run>();
         }
@@ -332,6 +336,77 @@ namespace AtlasPlot.Tests
             list.Focus();
             figure.Input.Process(new KeyDown(Key.Space));
             Assert.True(runs[1].Done);
+        }
+        [Fact]
+        public void An_empty_cell_is_written_where_the_property_takes_none_and_refused_where_it_does_not()
+        {
+            List<Run> runs = Runs();
+            runs[0].Quota = 2.5;
+            var grid = new DataGrid(new DataGridColumn("Name") { Binding = new Binding("Name") }, new DataGridNumericColumn("Quota") { Binding = new Binding("Quota") }, new DataGridNumericColumn("Steps") { Binding = new Binding("Steps") });
+            grid.ItemsSource = runs;
+            Assert.True(grid.CommitCell(grid.Items[0], 1, ""));
+            Assert.Null(runs[0].Quota);                          // a double?: no number
+            Assert.False(grid.CommitCell(grid.Items[0], 2, ""));
+            Assert.Equal(10, runs[0].Steps);                     // a double: refused, as it was
+            var own = new DataGrid(new DataGridColumn("Name"), new DataGridNumericColumn("Quota"));
+            own.Items.Add(new ListBoxItem("x", "3"));
+            Assert.True(own.CommitCell(own.Items[0], 1, ""));
+            Assert.Equal("", own.Items[0].Values[0]);            // a row of your own: empty
+        }
+
+        [Fact]
+        public void A_rounded_number_stays_within_the_range()
+        {
+            var column = new DataGridNumericColumn("Q") { Maximum = 2.55, Minimum = 0.05, DecimalPlaces = 1 };
+            Assert.Equal(2.5, column.Limit(9));
+            Assert.Equal(0.1, column.Limit(-3));
+        }
+
+        [Fact]
+        public void Delete_empties_the_current_date_or_list_cell_that_can_be_empty()
+        {
+            var runs = new List<Run> { new Run { Name = "a", Started = new DateTime(2026, 3, 15), Choice = new Option { Name = "x" } } };
+            var grid = new DataGrid(new DataGridColumn("Name") { Binding = new Binding("Name") }, new DataGridComboBoxColumn("Choice") { Binding = new Binding("Choice"), DisplayMemberBinding = new Binding("Name") }, new DataGridDateColumn("Started") { Binding = new Binding("Started") });
+            grid.ItemsSource = runs;
+            Figure figure = Laid(grid);
+            grid.SelectedItem = grid.Items[0];
+            grid.Focus();
+            grid.currentColumn = 1;
+            figure.Input.Process(new KeyDown(Key.Delete));
+            Assert.Null(runs[0].Choice);                         // a class: none chosen
+            grid.currentColumn = 2;
+            figure.Input.Process(new KeyDown(Key.Delete));
+            Assert.Equal(new DateTime(2026, 3, 15), runs[0].Started);   // a DateTime takes no empty value: as it was
+        }
+
+        [Fact]
+        public void The_calendar_starts_from_the_object_s_date_and_a_day_chosen_keeps_its_time()
+        {
+            var runs = new List<Run> { new Run { Name = "a", Started = new DateTime(2026, 3, 15, 10, 30, 0) } };
+            var grid = new DataGrid(new DataGridColumn("Name") { Binding = new Binding("Name") }, new DataGridDateColumn("Started") { Binding = new Binding("Started"), CustomDateFormatString = "MMM yyyy" });
+            grid.ItemsSource = runs;
+            Figure figure = Laid(grid);
+            grid.BeginEdit(grid.Items[0], 1);
+            Calendar calendar = figure.Elements.OfType<Calendar>().Single();
+            Assert.Equal(new DateTime(2026, 3, 15, 10, 30, 0), calendar.SelectedDate);   // not the 1st, as "Mar 2026" reads
+            calendar.SelectedDate = new DateTime(2026, 3, 1, 10, 30, 0);                // the day 1, the time kept (as a click does)
+            figure.Input.Process(new KeyDown(Key.Enter));
+            Assert.Equal(new DateTime(2026, 3, 1, 10, 30, 0), runs[0].Started);
+        }
+
+        [Fact]
+        public void Two_options_with_the_same_text_are_told_apart_by_their_objects()
+        {
+            Option first = new Option { Name = "Same" }, second = new Option { Name = "Same" };
+            var runs = new List<Run> { new Run { Name = "a", Choice = first } };
+            var grid = new DataGrid(new DataGridColumn("Name") { Binding = new Binding("Name") }, new DataGridComboBoxColumn("Choice") { Binding = new Binding("Choice"), DisplayMemberBinding = new Binding("Name"), ItemsSource = new[] { first, second } });
+            grid.ItemsSource = runs;
+            Figure figure = Laid(grid);
+            grid.BeginEdit(grid.Items[0], 1);
+            ContextMenu menu = figure.Elements.OfType<ContextMenu>().Single();
+            Assert.Equal(new[] { false, true, false }, menu.Items.Select(i => i.IsChecked == true));   // (none), first, second
+            Click(figure, Middle(menu.ItemRect(menu.Items[2])));
+            Assert.Same(second, runs[0].Choice);
         }
     }
 }

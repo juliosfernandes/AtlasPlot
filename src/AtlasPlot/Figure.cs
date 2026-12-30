@@ -195,6 +195,41 @@ namespace AtlasPlot
         /// <summary>More than 0 while the figure is drawn to be saved.</summary>
         internal int Saving;
 
+        // the messages of a control's errors take the bottom of its room, wrapped at its width: the control is the rest. Room
+        // its container did not keep for them (a fixed place) is not taken: the messages go in a tip, with an icon
+        private PixelRect MakeRoomForErrors(FigureElement e, PixelRect rect)
+        {
+            var control = e as Controls.Control;
+            if (control == null) return rect;
+            float band = control.ErrorBand(rect.Width);
+            float reserved = e.ReservedBandPass == LayoutPass ? e.ReservedBand : 0;
+            if (band > 0 && reserved > 0 && Math.Abs(band - reserved) > 0.5f) LayoutAgain = true;   // measured at another width: once more
+            float taken = band <= 0 ? 0 : reserved > 0 ? Math.Min(band, reserved) : 0;
+            if (taken > 0 && rect.Height - taken < 12) taken = 0;
+            bool noRoom = band > 0 && taken <= 0;
+            if (control.MessageHasNoRoom != noRoom) { control.MessageHasNoRoom = noRoom; control.Invalidate(); }
+            e.ErrorBandHeight = taken;
+            return taken > 0 ? new PixelRect(rect.Left, rect.Right, rect.Bottom - taken, rect.Top) : rect;
+        }
+
+        private object lastErrorTip;
+
+        /// <summary>A frame when the tip of an error to show changed (the pointer came to an error, or left it).</summary>
+        internal void CheckErrorTip()
+        {
+            ScottPlot.PixelRect target;
+            List<string> messages;
+            string font;
+            object key;
+            object now = Controls.ValidationPainter.TipNow(this, out target, out messages, out font, out key) ? key : null;
+            if (Equals(now, lastErrorTip)) return;
+            lastErrorTip = now;
+            InvalidateFrame();
+        }
+
+        /// <summary>The controls (and lists, for their cells) that have errors now: their tips and their messages.</summary>
+        internal readonly HashSet<Controls.Control> ErrorElements = new HashSet<Controls.Control>();
+
         // --- the thread that shows the figure -------------------------------------------------------------------------
         // Lists and choices made of a collection change their rows on that thread alone. It is the thread of the control
         // that hosts the figure (its timer, FigureHost.Tick), else the last thread that drew it or made its rows; never one
@@ -708,6 +743,7 @@ namespace AtlasPlot
             {
                 FigureElement e = all[i];
                 PixelRect rect = rectOf(e);
+                rect = MakeRoomForErrors(e, rect);
                 e.LastRect = rect;
                 if (shown(e)) result.Add(new ElementLayout(e, rect, i, clipOf(e)));
             }

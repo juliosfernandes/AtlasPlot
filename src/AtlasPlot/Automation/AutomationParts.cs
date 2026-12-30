@@ -241,6 +241,9 @@ namespace AtlasPlot.Automation
                 bool? on = now == null ? null : now.GetIsChecked(), open = now == null ? null : now.GetIsExpanded();
                 read = now == null ? "" : now.GetValue() + "\n" + on + open;
                 shown = string.Join(". ", host.Figure.Elements.OfType<Toasts>().SelectMany(t => t.Shown).Select(t => t.Message));
+                // the errors of the element with the keyboard, read as they appear
+                string errors = now == null ? null : AutomationPeer.ErrorsOf(now.Owner);
+                if (!string.IsNullOrEmpty(errors)) shown = shown.Length == 0 ? errors : shown + ". " + errors;
                 moved = now != focused;
                 changed = !moved && now != null && read != state;
                 focused = now;

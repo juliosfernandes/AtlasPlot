@@ -75,6 +75,7 @@
     <Reference Include="System.Numerics" />
     <Reference Include="System.Xml" />
     <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Animations\Animation.cs" />
@@ -170,6 +171,7 @@
     <Compile Include="Controls\ToggleSwitch.cs" />
     <Compile Include="Controls\Tooltips.cs" />
     <Compile Include="Controls\UserControl.cs" />
+    <Compile Include="Controls\Validation.cs" />
     <Compile Include="Controls\ViewCube.cs" />
     <Compile Include="Controls\ViewItem.cs" />
     <Compile Include="Controls\WidgetTheme.cs" />

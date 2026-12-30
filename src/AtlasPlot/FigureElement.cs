@@ -133,6 +133,14 @@ namespace AtlasPlot
         private ScottPlot.PixelSize wantedSize;
         private int wantedPass;
 
+        /// <summary>The height of the messages of its errors below it, in the last layout (see <see cref="Controls.Control.ErrorDisplay"/>).</summary>
+        internal float ErrorBandHeight { get; set; }
+
+        /// <summary>The room its container gave its messages when it measured it (in the layout pass <see cref="ReservedBandPass"/>).</summary>
+        internal float ReservedBand { get; private set; }
+
+        internal int ReservedBandPass { get; private set; }
+
         /// <summary>The size it wants with its margin: its width and height, or its desired size, within its limits.</summary>
         internal ScottPlot.PixelSize WantedSize()
         {
@@ -144,6 +152,13 @@ namespace AtlasPlot
                 : desired != null ? desired.DesiredSize : this is Axes ? new ScottPlot.PixelSize(320, 240) : new ScottPlot.PixelSize(120, 32);
             float w = Limit(float.IsNaN(Width) ? size.Width : Width, MinWidth, MaxWidth);
             float h = Limit(float.IsNaN(Height) ? size.Height : Height, MinHeight, MaxHeight);
+            // the messages of its errors below it: room of their own (the box keeps its height)
+            // measured at the width it will have: its own, the room it was given last when it stretches, else the one it wants
+            var checkedControl = this as Controls.Control;
+            float bandWidth = !float.IsNaN(Width) ? w : HorizontalAlignment == Controls.HorizontalAlignment.Stretch && !float.IsNaN(OfferedWidth) ? Limit(OfferedWidth, MinWidth, MaxWidth) : w;
+            float band = checkedControl == null ? 0 : checkedControl.ErrorBand(bandWidth);
+            ReservedBand = band;
+            ReservedBandPass = pass;
             // a picture given one side only: the other follows its proportions
             var keeps = this as IKeepsAspectRatio;
             float ratio = keeps != null ? keeps.WantedAspectRatio : 0;
@@ -160,7 +175,7 @@ namespace AtlasPlot
                 w = Limit(size.Width * f, MinWidth, MaxWidth);
                 h = Limit(size.Height * f, MinHeight, MaxHeight);
             }
-            wantedSize = new ScottPlot.PixelSize(w + Margin.Left + Margin.Right, h + Margin.Top + Margin.Bottom);
+            wantedSize = new ScottPlot.PixelSize(w + Margin.Left + Margin.Right, h + band + Margin.Top + Margin.Bottom);
             wantedPass = pass;
             return wantedSize;
         }
@@ -403,7 +418,34 @@ namespace AtlasPlot
         }
 
         /// <summary>Hidden elements are neither drawn nor hit by the mouse.</summary>
-        public bool IsVisible { get { return isVisible; } set { SetProperty(ref isVisible, value); } }
+        public bool IsVisible { get { return isVisible; } set { if (SetProperty(ref isVisible, value)) RefreshErrorsAbove(); } }
+
+        // hidden or disabled, shown or enabled again: the errors in it count or no longer count for the panels around it
+        internal void RefreshErrorsAbove()
+        {
+            for (FigureElement e = this; e != null; e = e.RoutingParent)
+            {
+                var container = e as ContainerElement;
+                if (container != null) container.RefreshHasErrors();
+            }
+        }
+
+        /// <summary>True while it and every panel around it are visible and enabled: what Validate checks and HasErrors counts.</summary>
+        internal bool IsCheckedForErrors
+        {
+            get
+            {
+                for (FigureElement e = this; e != null; e = e.RoutingParent)
+                {
+                    if (!e.IsVisible) return false;
+                    var control = e as Controls.Control;
+                    if (control != null && !control.IsEnabled) return false;
+                    var tab = e as Controls.TabItem;
+                    if (tab != null && !tab.IsEnabled) return false;
+                }
+                return true;
+            }
+        }
         private bool isVisible = true;
 
         /// <summary>
@@ -686,6 +728,8 @@ namespace AtlasPlot
             if (!focusRaised) return;
             focusRaised = false;
             OnFocusChanged(false);
+            var control = this as Controls.Control;
+            if (control != null) control.LeftByFocus();   // touched: its errors show
             EventHandler handler = LostFocus;
             if (handler != null) handler(this, EventArgs.Empty);
         }

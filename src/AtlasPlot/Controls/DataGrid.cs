@@ -71,6 +71,8 @@ namespace AtlasPlot.Controls
 
         internal override bool CanEditCell(int column) { return !IsReadOnly && base.CanEditCell(column); }
 
+        internal override bool ClearsCells { get { return true; } }
+
         /// <inheritdoc/>
         protected override void OnItemActivated(ViewItem item, int column)
         {
@@ -95,6 +97,8 @@ namespace AtlasPlot.Controls
             if (cell.Width < 4) return;
             editedItem = item;
             editedColumn = column;
+            currentColumn = column;
+            ForgetNotice(item, column);   // what the last edit was told goes with this one
             var date = type as DataGridDateColumn;
             if (date != null) { EditDate(item, column, date, cell); return; }
             var list = type as DataGridComboBoxColumn;
@@ -113,8 +117,11 @@ namespace AtlasPlot.Controls
             editedText = number != null ? number.EditText(Get(item, column)) : Get(item, column) ?? "";
             editor = new InPlaceEditor(this, editedText, true) { Style = style };
             if (number != null) editor.Step = direction => StepNumber(number, direction);   // as a NumericUpDown: ↑ and ↓
+            editor.ErrorDisplay = ErrorDisplay.Tip;   // a text refused: the field shows why, in a tip, and stays
+            InPlaceEditor typing = editor;
+            editor.TextChanged += (s, e) => DataValidationErrors.ClearErrors(typing);   // typed again: the message waits for the next Enter
             editor.Cancelled += (s, e) => EndEdit(false);
-            editor.Submitted += (s, e) => EndEdit(true);
+            editor.Submitted += (s, e) => Submit();
             editor.LostFocus += (s, e) => EndEdit(true);
             Figure.Add(editor, new PixelPlacement(new PixelRect(cell.Left, cell.Right, cell.Bottom + 1, cell.Top - 1)));
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
@@ -141,8 +148,11 @@ namespace AtlasPlot.Controls
         // keeps the old one, Tab keeps it and goes on, a click elsewhere keeps it
         private void EditDate(ViewItem item, int column, DataGridDateColumn type, PixelRect cell)
         {
+            // the object's own date (the text may leave out the day or the time), else the cell's text
             DateTime d;
-            DateTime? start = type.TryDate(Get(item, column), out d) ? d : (DateTime?)null;
+            object own = item.DataSource != null ? type.ValueOf(item.DataItem) : null;
+            DateTime? start = own is DateTime ? (DateTime)own : own is DateTimeOffset ? ((DateTimeOffset)own).LocalDateTime
+                : type.TryDate(Get(item, column), out d) ? d : (DateTime?)null;
             var panel = new Calendar(start) { ShowTime = type.ShowTime, DisplayDateStart = type.DisplayDateStart, DisplayDateEnd = type.DisplayDateEnd, Opener = this };
             calendar = panel;
             bool done = false;
@@ -158,7 +168,8 @@ namespace AtlasPlot.Controls
                 if (keep && panel.SelectedDate.HasValue && panel.SelectedDate != start)
                 {
                     // the date itself, not its text read back: a format that leaves out the day or the year loses nothing
-                    DateTime chosen = type.ShowTime ? panel.SelectedDate.Value : panel.SelectedDate.Value.Date;
+                    // a day clicked keeps the time the object had (the calendar keeps it), shown or not
+                    DateTime chosen = panel.SelectedDate.Value;
                     CommitCell(item, column, type.Format(chosen), chosen);
                 }
                 Redraw();
@@ -170,6 +181,7 @@ namespace AtlasPlot.Controls
             panel.BeforeKey = key =>
             {
                 if (key.Equals(Key.Enter)) { finish(true); return true; }
+                if (key.Equals(Key.Delete) && type.AcceptsEmpty(item.DataItem)) { panel.SelectedDate = null; finish(false); CommitCell(item, column, ""); Redraw(); return true; }   // no date
                 if (key.Name == "Tab") { Figure f = Figure; finish(true); if (f != null) f.Input.MoveFocus((f.Input.Keys.Modifiers & Modifiers.Shift) == 0); return true; }
                 return false;
             };
@@ -183,13 +195,24 @@ namespace AtlasPlot.Controls
         private void EditChoice(ViewItem item, int column, DataGridComboBoxColumn type, PixelRect cell)
         {
             string now = Get(item, column) ?? "";
+            bool fromSource = item.DataSource != null;
+            object chosen = fromSource ? type.ValueOf(item.DataItem) : null;
             List<object> options = type.Options(item.DataItem);
             if (options.Count == 0 && type.ItemsSource == null) { editedItem = null; return; }
+            // the option chosen is found by its object (two options may have the same text), by its text in rows of your own
+            Func<object, bool> isChosen = o => fromSource ? Equals(o, chosen) : type.Display(o) == now;
             var items = options.Select(o =>
             {
                 string text = type.Display(o);
-                return new MenuItem(text, () => { editedItem = null; if (text != now) CommitCell(item, column, text, o); Redraw(); }) { IsChecked = text == now };
+                bool on = isChosen(o);
+                return new MenuItem(text, () => { editedItem = null; if (!on) CommitCell(item, column, text, o); Redraw(); }) { IsChecked = on };
             }).ToList();
+            // an empty option where the cell can be empty: none chosen
+            if (type.AcceptsEmpty(item.DataItem))
+            {
+                bool empty = fromSource ? chosen == null : now.Length == 0;
+                items.Insert(0, new MenuItem(Localization.Get("(none)"), () => { editedItem = null; if (!empty) CommitCell(item, column, ""); Redraw(); }) { IsChecked = empty });
+            }
             MenuStyle look = MenuStyle.Light().Clone();
             look.MinWidth = cell.Width;
             var menu = new ContextMenu(items, look)
@@ -221,11 +244,25 @@ namespace AtlasPlot.Controls
             return true;
         }
 
-        private static bool CommitOption(ViewItem item, int column, string text, object option)
+        private bool CommitOption(ViewItem item, int column, string text, object option) { return WriteCell(item, column, text, option); }
+
+        // Enter in a cell's field: kept, or, refused, the field stays with the message of why (Escape: the object's value;
+        // Tab or a click elsewhere: the cell keeps its value and its error says so)
+        private void Submit()
         {
-            PutCell(item, column, text);
-            if (item.DataSource != null) item.DataSource.Write(item, column, option);
-            return true;
+            TextBox field = editor;
+            ViewItem item = editedItem;
+            int column = editedColumn;
+            if (field == null || item == null) { EndEdit(true); return; }
+            SetEditError(item, column, null);   // what an earlier try said is not what this one says
+            if (field.Text != editedText && !CommitCell(item, column, field.Text) && item.EditErrors != null && item.EditErrors.ContainsKey(column))
+            {
+                DataValidationErrors.SetErrors(field, new object[] { item.EditErrors[column] });
+                field.SelectAll();
+                return;
+            }
+            editedText = field.Text;   // kept: nothing more to write as it closes
+            EndEdit(true);
         }
 
         /// <summary>Ends the editing and keeps the text, unless <see cref="CellEditEnding"/> refuses it.</summary>
@@ -246,8 +283,9 @@ namespace AtlasPlot.Controls
             editedItem = null;
             if (field.IsFocused) { field.Unfocus(); Focus(); }   // Enter: the keyboard goes back to the grid
             if (field.Figure != null) field.Figure.Remove(field);
+            if (!keep && item != null) { SetEditError(item, column, null); return; }   // Escape: the object's value, no error
             if (!keep || item == null || field.Text == editedText) return;
-            CommitCell(item, column, field.Text);   // refused (not a number): the cell keeps what it had
+            CommitCell(item, column, field.Text);   // refused (not a number): the cell keeps what it had, and its error says so
         }
 
         /// <inheritdoc/>

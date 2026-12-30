@@ -59,6 +59,17 @@ namespace AtlasPlot.Controls
             return Binding != null && PathReader.TryValue(Binding, item, out value) ? value : null;
         }
 
+        /// <summary>
+        /// True when the cell of <paramref name="item"/> can be empty: a row of your own, or a property that takes null (a class,
+        /// a <c>double?</c>...). A property of a value type (a <c>double</c>) refuses an empty cell.
+        /// </summary>
+        internal bool AcceptsEmpty(object item)
+        {
+            if (item == null) return true;
+            Type type = PropertyType(item);
+            return type == null || !type.IsValueType || Nullable.GetUnderlyingType(type) != null;
+        }
+
         /// <summary>The declared type of the bound property of <paramref name="item"/>, or null.</summary>
         internal Type PropertyType(object item)
         {
@@ -205,7 +216,14 @@ namespace AtlasPlot.Controls
         internal double Limit(double number)
         {
             number = Math.Max(Minimum, Math.Min(Maximum, number));
-            return DecimalPlaces >= 0 ? Math.Round(number, Math.Min(15, DecimalPlaces), MidpointRounding.AwayFromZero) : number;
+            if (DecimalPlaces < 0) return number;
+            int places = Math.Min(15, DecimalPlaces);
+            double rounded = Math.Round(number, places, MidpointRounding.AwayFromZero);
+            // rounded, it stays within the range: the nearest number of those places inside it (a maximum of 2.55 with one place: 2.5)
+            double scale = Math.Pow(10, places);
+            if (rounded > Maximum) rounded = Math.Floor(Maximum * scale) / scale;
+            if (rounded < Minimum) rounded = Math.Ceiling(Minimum * scale) / scale;
+            return Math.Max(Minimum, Math.Min(Maximum, rounded));
         }
 
         /// <summary>The number to edit: all its digits, without the unit.</summary>
@@ -247,6 +265,7 @@ namespace AtlasPlot.Controls
             double number;
             value = null;
             text = null;
+            if (string.IsNullOrWhiteSpace(typed)) { text = ""; return true; }   // empty: no number (a property that takes none, or a row of your own)
             if (!TryNumber(typed, out number)) return false;
             number = Limit(number);
             value = number;
@@ -318,6 +337,7 @@ namespace AtlasPlot.Controls
             DateTime date;
             value = null;
             text = null;
+            if (string.IsNullOrWhiteSpace(typed)) { text = ""; return true; }   // empty: no date
             if (!TryDate(typed, out date)) return false;
             if (!ShowTime) date = date.Date;
             value = date;
@@ -405,6 +425,7 @@ namespace AtlasPlot.Controls
 
         internal override bool TryRead(string typed, out object value, out string text)
         {
+            if (string.IsNullOrEmpty(typed)) { value = null; text = ""; return true; }   // the empty option: none chosen
             object found = ItemsSource == null ? null : ItemsSource.Cast<object>().FirstOrDefault(o => Display(o) == typed);
             value = found ?? typed;
             text = found != null ? Display(found) : typed;

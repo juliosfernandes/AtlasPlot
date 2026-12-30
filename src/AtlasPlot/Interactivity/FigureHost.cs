@@ -420,6 +420,7 @@ namespace AtlasPlot.Interactivity
         internal bool Tick()
         {
             figure.ShownByHost();   // this is the thread that shows the figure
+            figure.CheckErrorTip();  // the keyboard or a list moved off an error, or onto one: its tip
             if (IsExporting) return false;
             Automation.Watch();
             bool redraw = false;

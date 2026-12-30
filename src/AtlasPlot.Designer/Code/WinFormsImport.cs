@@ -404,7 +404,7 @@ namespace AtlasPlot.Designer.Code
                 "Location", "Size", "Name", "Text", "Dock", "Anchor", "TabIndex", "TabStop", "Enabled", "Visible", "AutoSize", "AutoScroll",
                 "Checked", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "ContextMenuStrip", "UseVisualStyleBackColor", "FormattingEnabled",
                 "ColumnCount", "RowCount", "FlowDirection", "Orientation", "SplitterDistance", "Margin", "Padding", "ToolTipText", "ScrollBars",
-                "TabStop", "SelectedIndex", "PlaceholderText", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image", "WrapContents",
+                "TabStop", "SelectedIndex", "PlaceholderText", "Mask", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image", "WrapContents",
             };
 
             // a control that holds nothing: its equivalent, its text, values and events
@@ -441,6 +441,7 @@ namespace AtlasPlot.Designer.Code
                     case "TextBlock": case "TextArea": Text(n, "Text", c); break;
                     case "TextBox": if (!Password(n, c)) Text(n, "Text", c); break;
                 }
+                if (c.Type == "MaskedTextBox") Mask(n, c);
                 if (type == "Image") Picture(n, c);
                 if (Prop(c, "Checked") == "true") n.Set("IsChecked", "true");
                 if (Prop(c, "ReadOnly") == "true") n.Set("IsReadOnly", "true");
@@ -519,6 +520,82 @@ namespace AtlasPlot.Designer.Code
             }
 
             private static string Unquoted(string code) { return code == null ? null : CSharpText.Unquote(code); }
+
+            // the Mask of a MaskedTextBox: a Pattern of the same form, with its message and the characters it lets in
+            private void Mask(DesignNode n, W c)
+            {
+                string mask = Unquoted(Prop(c, "Mask"));
+                if (string.IsNullOrEmpty(mask)) return;
+                List<string> lost;
+                string message, allowed;
+                string pattern = MaskToPattern(mask, out message, out allowed, out lost);
+                if (pattern == null)
+                {
+                    Result.Report.Add(c.Field + ": its Mask " + mask + " has no pattern of the same form: left out");
+                    return;
+                }
+                n.Set("Pattern", CSharpText.Quote(pattern));
+                n.Set("PatternMessage", CSharpText.Quote(message));
+                if (allowed != null) n.Set("AllowedCharacters", CSharpText.Quote(allowed));
+                foreach (string l in lost) Result.Report.Add(c.Field + ": its Mask " + mask + ": " + l);
+            }
+
+            // a mask of Windows Forms as a regular expression ("00000-000" is \d{5}-\d{3}), a message showing its form, and the
+            // characters it lets in when it takes digits only; null when it cannot be one
+            internal static string MaskToPattern(string mask, out string message, out string allowed, out List<string> lost)
+            {
+                lost = new List<string>();
+                var pattern = new System.Text.StringBuilder();
+                var shown = new System.Text.StringBuilder();
+                var literals = new HashSet<char>();
+                bool digitsOnly = true, caseLost = false, cultureLost = false;
+                for (int i = 0; i < mask.Length; i++)
+                {
+                    char ch = mask[i];
+                    switch (ch)
+                    {
+                        case '0': pattern.Append(@"\d"); shown.Append('0'); break;
+                        case '9': pattern.Append(@"\d?"); shown.Append('0'); break;
+                        case '#': pattern.Append(@"[\d+\- ]?"); shown.Append('0'); break;
+                        case 'L': pattern.Append(@"\p{L}"); shown.Append('A'); digitsOnly = false; break;
+                        case '?': pattern.Append(@"\p{L}?"); shown.Append('A'); digitsOnly = false; break;
+                        case 'A': pattern.Append(@"[\p{L}\d]"); shown.Append('A'); digitsOnly = false; break;
+                        case 'a': pattern.Append(@"[\p{L}\d]?"); shown.Append('A'); digitsOnly = false; break;
+                        case '&': pattern.Append("."); shown.Append('x'); digitsOnly = false; break;
+                        case 'C': pattern.Append(".?"); shown.Append('x'); digitsOnly = false; break;
+                        case '<': case '>': case '|': caseLost = true; break;
+                        case '\\':
+                            if (i + 1 >= mask.Length) return Fail(out message, out allowed);
+                            i++;
+                            pattern.Append(System.Text.RegularExpressions.Regex.Escape(mask[i].ToString()));
+                            shown.Append(mask[i]);
+                            literals.Add(mask[i]);
+                            break;
+                        case '.': case ',': case ':': case '/': case '$':
+                            cultureLost = true;   // the culture's separator in a MaskedTextBox: here the character itself
+                            goto default;
+                        default:
+                            pattern.Append(System.Text.RegularExpressions.Regex.Escape(ch.ToString()));
+                            shown.Append(ch);
+                            literals.Add(ch);
+                            break;
+                    }
+                }
+                if (pattern.Length == 0) return Fail(out message, out allowed);
+                if (caseLost) lost.Add("the change to capitals or small letters (<, >) is left out");
+                if (cultureLost) lost.Add("the separators of the culture (. , : / $) are taken as written");
+                message = "Write it as " + shown;
+                // digits and the literals of the mask: the others cannot be typed, as in a MaskedTextBox ("-" last, itself)
+                if (digitsOnly)
+                {
+                    string signs = new string(literals.Where(x => x != '-').OrderBy(x => x).ToArray()) + (literals.Contains('-') || mask.Contains('#') ? "-" : "");
+                    allowed = "0-9" + (mask.Contains('#') ? "+ " : "") + signs;
+                }
+                else allowed = null;
+                return pattern.ToString();
+            }
+
+            private static string Fail(out string message, out string allowed) { message = null; allowed = null; return null; }
 
             // a TextBox with PasswordChar or UseSystemPasswordChar: a password field, with no text written in the view
             private bool Password(DesignNode n, W c)

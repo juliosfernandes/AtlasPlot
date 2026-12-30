@@ -67,6 +67,8 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected internal override bool ShowsChildren { get { return !collapsed; } }
 
+        internal override void Reveal(FigureElement child) { IsCollapsed = false; }
+
         /// <inheritdoc/>
         protected override bool CanScroll { get { return true; } }
 

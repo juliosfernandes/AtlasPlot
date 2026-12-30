@@ -341,6 +341,8 @@ namespace AtlasPlot.Controls
 
         private string ValueText { get { return value.ToString(ValueFormat, System.Globalization.CultureInfo.CurrentCulture); } }
 
+        internal override float ErrorLabelRoom { get { return IsVertical ? 0 : LabelRoom(Label, Style.FontName, Style.FontSize); } }
+
         /// <summary>Places the track in <paramref name="rect"/>, after the label and before the value.</summary>
         private void Layout(PixelRect rect)
         {

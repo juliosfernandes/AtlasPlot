@@ -2200,6 +2200,14 @@ namespace AtlasPlot.Designer.Code
                     else if (i.Left >= v.Right - 0.5 || i.Top >= v.Bottom - 0.5 || i.Right <= v.Left + 0.5 || i.Bottom <= v.Top + 0.5)
                         list.Add(new DesignProblem(n.Field, n.Field + " is drawn outside the view: it cannot be seen"));
                 }
+                // a pattern that is no regular expression: the field would throw when it is made
+                string patternCode = n.Get("Pattern");
+                string pattern = patternCode != null ? CSharpText.Unquote(patternCode) : null;
+                if (!string.IsNullOrEmpty(pattern))
+                {
+                    try { AtlasPlot.Controls.TextBox.MakePattern(pattern); }
+                    catch (ArgumentException x) { list.Add(new DesignProblem(n.Field, n.Field + ".Pattern is not a regular expression: " + (x.InnerException ?? x).Message)); }
+                }
                 // a binding to a property the type of data of the view does not have
                 if (Doc.DataType != null)
                 {

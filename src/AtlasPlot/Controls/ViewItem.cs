@@ -42,6 +42,40 @@ namespace AtlasPlot.Controls
         internal bool CellsStale;
         internal bool ChildrenPending;
 
+        // the errors of its cells, by column: those of an edit the user made (a text refused, a rule of the property broken),
+        // and those its object tells itself (INotifyDataErrorInfo), read with its texts
+        internal Dictionary<int, string> EditErrors;
+        internal Dictionary<int, string> SourceErrors;
+
+        /// <summary>The message of the error of a cell (both kinds), or null.</summary>
+        internal string CellError(int column)
+        {
+            string a = null, b = null;
+            if (EditErrors != null) EditErrors.TryGetValue(column, out a);
+            if (SourceErrors != null) SourceErrors.TryGetValue(column, out b);
+            return a == null ? b : b == null || b == a ? a : a + "\n" + b;
+        }
+
+        internal bool HasCellErrors { get { return (EditErrors != null && EditErrors.Count > 0) || (SourceErrors != null && SourceErrors.Count > 0); } }
+
+        // the columns whose edit error only tells of a text refused: the cell went back to its object's value, so nothing
+        // is wrong there; shown until the next edit of the cell or Validate, never counted
+        internal HashSet<int> EditNotices;
+
+        internal bool IsNotice(int column) { return EditNotices != null && EditNotices.Contains(column); }
+
+        /// <summary>True when one of its cells has an error that counts: a rule broken, or one its object tells.</summary>
+        internal bool HasCountedCellErrors
+        {
+            get
+            {
+                if (SourceErrors != null && SourceErrors.Count > 0) return true;
+                if (EditErrors == null) return false;
+                foreach (int c in EditErrors.Keys) if (!IsNotice(c)) return true;
+                return false;
+            }
+        }
+
         /// <summary>True when it has children, or may have (an object whose children are read when it opens).</summary>
         internal bool HasChildren { get { return Items.Count > 0 || ChildrenPending; } }
 

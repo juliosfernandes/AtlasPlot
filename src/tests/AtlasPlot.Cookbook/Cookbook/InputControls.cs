@@ -97,6 +97,56 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(input, Center(show.LastRect));
         }
 
+        /// <summary>The data of the form of a recipe: the rules of its values are attributes, which the fields check.</summary>
+        public class SignUp
+        {
+            /// <summary>The name, which cannot be empty.</summary>
+            [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "A name is needed")]
+            public string Name { get; set; } = "Ana";
+
+            /// <summary>The age, from 1 to 120.</summary>
+            [System.ComponentModel.DataAnnotations.Range(1, 120, ErrorMessage = "An age from 1 to 120")]
+            public int Age { get; set; } = 30;
+
+            /// <summary>The postal code, written as 12345-678.</summary>
+            public string PostalCode { get; set; } = "";
+        }
+
+        [Recipe("A form that checks its values", "The errors of a value come from its binding (a text that does not convert, a setter that throws: the field keeps the text, the data keeps its value and the message says so), from the data annotations of the property (Required, Range, RegularExpression, StringLength, your own), or from the INotifyDataErrorInfo of its class; a TextBox checks itself too: Pattern (with PatternMessage) for a text written in a form, IsRequired, and AllowedCharacters, which leaves out the other characters as they are typed. A field shows its error with a red border and the message below it, which takes room; ErrorDisplay.Tip puts it in a tip with an icon instead. The panel's HasErrors keeps OK disabled while there is one; Validate() checks every field and goes to the first wrong one. Here the age broke its Range, and the postal code its pattern.")]
+        public static void ValidatedFormRecipe(Figure figure)
+        {
+            var data = new SignUp();
+            var name = new TextBox("Name");
+            name.Bind("Text", new Binding("Name") { Source = data });
+            var age = new TextBox("Age") { AllowedCharacters = "0-9" };
+            age.Bind("Text", new Binding("Age") { Source = data });
+            var postal = new TextBox("Postal code") { Pattern = @"\d{5}-\d{3}", PatternMessage = "Write it as 12345-678", IsRequired = true, AllowedCharacters = "0-9-" };
+            postal.Bind("Text", new Binding("PostalCode") { Source = data });
+            var ok = new Button("OK");
+            var status = new TextBlock("");
+            var form = new StackPanel { Spacing = 8, Margin = new Thickness(16), Width = 300, HorizontalAlignment = HorizontalAlignment.Left };
+            form.Add(name);
+            form.Add(age);
+            form.Add(postal);
+            form.Add(ok);
+            form.Add(status);
+            // OK waits for a form without errors; a click checks it all once more
+            form.HasErrorsChanged += (s, e) => ok.IsEnabled = !form.HasErrors;
+            ok.IsEnabled = !form.HasErrors;
+            ok.Click += (s, e) => status.Text = form.Validate() ? "Sent: " + data.Name + ", " + data.Age + ", " + data.PostalCode : "Look at the fields in red";
+            figure.Content = form;
+
+            var input = figure.Input;
+            figure.Layout(640, 480);
+            Simulate.Click(input, Center(age.LastRect));
+            age.SelectAll();
+            foreach (char c in "200") input.Process(new TextInput(c.ToString()));
+            figure.Layout(640, 480);   // the message of the age took room: the fields below moved
+            Simulate.Click(input, Center(postal.LastRect));
+            foreach (char c in "1234-56") input.Process(new TextInput(c.ToString()));
+            Simulate.Click(input, Center(name.LastRect));   // the postal code was left: its pattern is checked
+        }
+
         [Recipe("Chips", "ChipGroup shows chips (tags, filters) that flow in rows: a click selects or unselects one (SelectionMode), the × of a removable one removes it; SelectionChanged and ChipRemoved tell what happened. Here filters with colored dots select which series show, and removable tags below.")]
         public static void ChipsRecipe(Figure figure)
         {

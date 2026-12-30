@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading;
@@ -251,6 +253,24 @@ namespace AtlasPlot.Controls
         private PathObserver path;
         private bool busy, dirty, disposed, removed;
         private Timer delay;
+        private readonly Control control;   // the control whose errors its errors are (null: the target is no control)
+        private INotifyDataErrorInfo errorSource;   // the owner of the property, when it tells its errors itself
+        private readonly ErrorsRelay errorsRelay;     // heard through it: a source that lives long does not keep the window
+
+        // passes the errors of a source on to a binding that may be gone (then lets go of the source at its next event)
+        private sealed class ErrorsRelay
+        {
+            private readonly WeakReference<BindingExpression> to;
+            public ErrorsRelay(BindingExpression b) { to = new WeakReference<BindingExpression>(b); }
+            public void On(object sender, DataErrorsChangedEventArgs e)
+            {
+                BindingExpression b;
+                if (to.TryGetTarget(out b)) b.OnSourceErrorsChanged(sender, e);
+                else { var source = sender as INotifyDataErrorInfo; if (source != null) source.ErrorsChanged -= On; }
+            }
+        }
+        private readonly object refusedSlot = new object();   // a text that did not convert, a setter that threw
+        private readonly object rulesSlot = new object();     // the data annotations, or the INotifyDataErrorInfo, of the property
 
         internal BindingExpression(FigureElement target, Binding binding, Type targetType, Func<object> readTarget, Action<object> writeTarget,
                                    Func<Action, Action> listenTarget, Func<object, object> toTarget = null, Func<object, object> toSource = null)
@@ -272,6 +292,9 @@ namespace AtlasPlot.Controls
                 target.DataContextChanged += OnRootChanged;
                 target.AttachedChanged += OnAttachedChanged;
             }
+            control = target as Control;
+            if (control != null) control.Bindings.Add(this);
+            errorsRelay = new ErrorsRelay(this);
             Rebind();
             if (mode == BindingMode.OneWayToSource) UpdateSource();
         }
@@ -293,6 +316,8 @@ namespace AtlasPlot.Controls
             if (path != null) path.Dispose();
             path = new PathObserver(root, binding.Path, OnSourceChanged, target != null, !removed);
             if (mode != BindingMode.OneWayToSource) UpdateTarget();
+            // the rules of the new source counted at once (an empty field shows them once it is touched)
+            if (mode == BindingMode.TwoWay || mode == BindingMode.OneWayToSource) CheckRules();
         }
 
         private object FindRoot()
@@ -320,6 +345,7 @@ namespace AtlasPlot.Controls
             if (disposed) return;
             removed = target.Figure == null;
             if (path != null) path.Listen(!removed);
+            if (removed && errorSource != null) { errorSource.ErrorsChanged -= errorsRelay.On; errorSource = null; }   // listened to again when back
             if (!removed) Rebind();
         }
 
@@ -333,6 +359,8 @@ namespace AtlasPlot.Controls
         public void UpdateTarget()
         {
             if (disposed || path == null || mode == BindingMode.OneWayToSource) return;
+            FollowErrors();
+            if (!busy && control != null && control.ValidationOrNull != null) control.ValidationOrNull.Set(refusedSlot, null);   // the source's own value: what was refused is gone
             object value;
             if (!path.TryGetValue(out value))
             {
@@ -398,12 +426,124 @@ namespace AtlasPlot.Controls
             else if (toSource != null) value = toSource(value);
             if (value == BindingOperations.DoNothing) return;
             object converted;
-            if (!BindingOperations.TryConvert(value, sourceType, Culture, out converted)) return;
+            if (!BindingOperations.TryConvert(value, sourceType, Culture, out converted))
+            {
+                // the text stays in the field, the source keeps its last value: an error that says so
+                Refused(DataValidationErrors.NotA(sourceType));
+                return;
+            }
             busy = true;   // what the source says back is not news
             try { path.TrySetValue(converted); }
+            catch (TargetInvocationException e)
+            {
+                Refused((e.InnerException ?? e).Message);   // the setter refused it
+                return;
+            }
+            catch (ArgumentException e) { Refused(e.Message); return; }
             finally { busy = false; }
+            if (control != null) control.Validation.Set(refusedSlot, null);
+            CheckRules();
             // the source may have kept another value (a limit of its own): the control shows that one
             if (mode == BindingMode.TwoWay) UpdateTarget();
+        }
+
+        // a value refused: the message says why and what the source keeps
+        private void Refused(string why)
+        {
+            if (control == null) return;
+            control.Validation.Set(refusedSlot, new object[] { DataValidationErrors.Kept(why, ShownValue()) });
+        }
+
+        // the source's value as the control would show it
+        private string ShownValue()
+        {
+            object value;
+            if (path == null || !path.TryGetValue(out value) || value == null) return "";
+            try
+            {
+                if (toTarget != null) value = toTarget(value);
+                if (binding.Converter != null) value = binding.Converter.Convert(value, targetType, binding.ConverterParameter, Culture);
+                if (value == null || value == BindingOperations.DoNothing) return "";
+                if (!string.IsNullOrEmpty(binding.StringFormat)) return Format(value);
+                var formattable = value as IFormattable;
+                return formattable != null ? formattable.ToString(null, Culture) : value.ToString();
+            }
+            catch (Exception) { return ""; }
+        }
+
+        /// <summary>
+        /// The rules of the source's property checked (the check of a whole form): what the control holds is written first if
+        /// it waits (a trigger on leaving the field), then the data annotations, or the source's INotifyDataErrorInfo.
+        /// </summary>
+        internal void Validate()
+        {
+            if (disposed || path == null) return;
+            if (dirty) { dirty = false; UpdateSource(); }
+            CheckRules();
+        }
+
+        // the errors of the property: the source's own (INotifyDataErrorInfo) when it has them, else its data annotations
+        private void CheckRules()
+        {
+            if (control == null || path == null) return;
+            FollowErrors();
+            PropertyInfo property = path.Property;
+            object owner = path.Owner;
+            if (owner == null || property == null) { control.Validation.Set(rulesSlot, null); return; }
+            if (errorSource != null) { ReadSourceErrors(); return; }
+            object value;
+            if (!path.TryGetValue(out value)) return;
+            var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+            try
+            {
+                var context = new System.ComponentModel.DataAnnotations.ValidationContext(owner, null, null) { MemberName = property.Name };
+                System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(value, context, results);
+            }
+            catch (ArgumentException) { }          // a property the validator does not know (an indexer, a value of another type)
+            catch (InvalidOperationException) { }
+            control.Validation.Set(rulesSlot, results.Where(r => r != System.ComponentModel.DataAnnotations.ValidationResult.Success).Select(r => (object)r.ErrorMessage));
+        }
+
+        // the owner of the property, when it tells its errors itself: listened to (a change of the path: the new owner)
+        private void FollowErrors()
+        {
+            if (path == null) return;
+            var now = path.Owner as INotifyDataErrorInfo;
+            if (ReferenceEquals(now, errorSource)) return;
+            if (errorSource != null) errorSource.ErrorsChanged -= errorsRelay.On;
+            errorSource = now;
+            if (errorSource != null && !removed) errorSource.ErrorsChanged += errorsRelay.On;
+            if (control != null) ReadSourceErrors();
+        }
+
+        internal void OnSourceErrorsChanged(object sender, DataErrorsChangedEventArgs e)
+        {
+            if (disposed || control == null) return;
+            PropertyInfo property = path == null ? null : path.Property;
+            if (property != null && !string.IsNullOrEmpty(e.PropertyName) && e.PropertyName != property.Name) return;
+            // from another thread (a check on a server): applied on the thread that shows the figure
+            Figure figure = control.Figure;
+            if (figure != null && !figure.OnShowingThread)
+            {
+                SynchronizationContext c = figure.ShowingContext;
+                Action apply = () => { if (!disposed) ReadSourceErrors(); };
+                if (c != null) c.Post(_ => { if (control.Figure != null && control.Figure.OnShowingThread) apply(); else if (control.Figure != null) control.Figure.PostToShowingThread(apply); }, null);
+                else figure.PostToShowingThread(apply);
+                return;
+            }
+            ReadSourceErrors();
+        }
+
+        private void ReadSourceErrors()
+        {
+            if (control == null) return;
+            PropertyInfo property = path == null ? null : path.Property;
+            INotifyDataErrorInfo source = errorSource;
+            if (source == null || property == null) { control.Validation.Set(rulesSlot, null); return; }
+            IEnumerable errors = null;
+            try { errors = source.GetErrors(property.Name); }
+            catch (Exception) { }
+            control.Validation.Set(rulesSlot, errors == null ? null : errors.Cast<object>());
         }
 
         /// <summary>Unties them: the control keeps the value it shows.</summary>
@@ -411,6 +551,12 @@ namespace AtlasPlot.Controls
         {
             if (disposed) return;
             disposed = true;
+            if (control != null)
+            {
+                control.Bindings.Remove(this);
+                if (control.ValidationOrNull != null) { control.ValidationOrNull.Set(refusedSlot, null); control.ValidationOrNull.Set(rulesSlot, null); }
+            }
+            if (errorSource != null) { errorSource.ErrorsChanged -= errorsRelay.On; errorSource = null; }
             if (path != null) path.Dispose();
             if (stopTarget != null) stopTarget();
             if (delay != null) delay.Dispose();
@@ -493,6 +639,20 @@ namespace AtlasPlot.Controls
             if (level < names.Length - 1) Follow(level + 1, properties[level].GetValue(objects[level], null));
             changed();
         }
+
+        /// <summary>The object that owns the last property of the path (the one written), or null.</summary>
+        public object Owner
+        {
+            get
+            {
+                if (names.Length == 0) return null;
+                if (!listening) Follow(0, Root);
+                return objects[names.Length - 1];
+            }
+        }
+
+        /// <summary>The last property of the path, or null.</summary>
+        public PropertyInfo Property { get { return names.Length == 0 ? null : properties[names.Length - 1]; } }
 
         /// <summary>The type of the last property (or of the root, for an empty path); null when the path cannot be followed.</summary>
         public Type ValueType

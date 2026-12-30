@@ -62,6 +62,14 @@ namespace AtlasPlot.Controls
         /// <summary>Writes <paramref name="value"/> (converted to the property's type) at <paramref name="path"/>; false when it cannot.</summary>
         public static bool TryWrite(object source, string path, object value, CultureInfo culture)
         {
+            string why;
+            return TryWrite(source, path, value, culture, out why);
+        }
+
+        /// <summary>The same, with why it was refused (the message of the setter's exception; null: no setter, or no such path).</summary>
+        public static bool TryWrite(object source, string path, object value, CultureInfo culture, out string why)
+        {
+            why = null;
             if (source == null || string.IsNullOrEmpty(path)) return false;
             int dot = path.LastIndexOf('.');
             object owner = source;
@@ -70,10 +78,10 @@ namespace AtlasPlot.Controls
             PropertyInfo[] chain = Chain(owner.GetType(), path.Substring(dot + 1));
             if (chain == null || !chain[0].CanWrite || chain[0].GetSetMethod() == null) return false;
             object converted;
-            if (!BindingOperations.TryConvert(value, chain[0].PropertyType, culture, out converted)) return false;
+            if (!BindingOperations.TryConvert(value, chain[0].PropertyType, culture, out converted)) { why = DataValidationErrors.NotA(chain[0].PropertyType); return false; }
             try { chain[0].SetValue(owner, converted, null); return true; }
-            catch (TargetInvocationException) { return false; }
-            catch (ArgumentException) { return false; }
+            catch (TargetInvocationException e) { why = (e.InnerException ?? e).Message; return false; }
+            catch (ArgumentException e) { why = e.Message; return false; }
         }
 
         /// <summary>The property at the end of <paramref name="path"/> of <paramref name="type"/>, or null.</summary>
@@ -162,12 +170,20 @@ namespace AtlasPlot.Controls
             if (target.TryGetTarget(out t)) t.PropertyChanged(sender, e);
             else { var n = sender as INotifyPropertyChanged; if (n != null) n.PropertyChanged -= OnPropertyChanged; }
         }
+
+        public void OnErrorsChanged(object sender, DataErrorsChangedEventArgs e)
+        {
+            IItemsSourceListener t;
+            if (target.TryGetTarget(out t)) t.ErrorsChanged(sender, e);
+            else { var n = sender as INotifyDataErrorInfo; if (n != null) n.ErrorsChanged -= OnErrorsChanged; }
+        }
     }
 
     internal interface IItemsSourceListener
     {
         void CollectionChanged(object sender, NotifyCollectionChangedEventArgs e);
         void PropertyChanged(object sender, PropertyChangedEventArgs e);
+        void ErrorsChanged(object sender, DataErrorsChangedEventArgs e);
     }
 
     /// <summary>
@@ -255,7 +271,7 @@ namespace AtlasPlot.Controls
             attached = false;
             foreach (INotifyCollectionChanged c in collections.Keys) c.CollectionChanged -= relay.OnCollectionChanged;
             collections.Clear();
-            foreach (object o in watched.Keys) { var n = o as INotifyPropertyChanged; if (n != null) n.PropertyChanged -= relay.OnPropertyChanged; }
+            foreach (object o in watched.Keys) Subscribe(o, false);
             watched.Clear();
             Tuple<object, string> ignored;
             while (changedElsewhere.TryDequeue(out ignored)) { }
@@ -336,7 +352,8 @@ namespace AtlasPlot.Controls
             // each column's text as its type writes it (a number with its unit, a date, the option chosen, a check box's state)
             string text = columns.Count > 0 && columns[0].Binding != null ? columns[0].CellText(o) : PathReader.Text(owner.DisplayMemberBinding, o) ?? "";
             item.SetCells(text, columns.Skip(1).Select(c => c.Binding == null ? "" : c.CellText(o) ?? "").ToArray());
-            item.CellsStale = false;
+            item.CellsStale = false;   // read: what the errors below look at reads it no more
+            if (o is INotifyDataErrorInfo || item.SourceErrors != null) ReadSourceErrors(item);
             if (Claim()) { Watch(item); WatchEmptyChildren(item); return; }
             // drawn on a thread that only draws (a render thread, an export): its object listened to on the thread that shows it
             Figure f = figure;
@@ -345,15 +362,24 @@ namespace AtlasPlot.Controls
 
         private void Watch(ViewItem item)
         {
-            var n = item.DataItem as INotifyPropertyChanged;
-            if (n == null || !attached) return;
+            object o = item.DataItem;
+            if (!(o is INotifyPropertyChanged || o is INotifyDataErrorInfo) || !attached) return;
             List<ViewItem> items;
-            if (!watched.TryGetValue(n, out items))
+            if (!watched.TryGetValue(o, out items))
             {
-                watched[n] = items = new List<ViewItem>(1);
-                n.PropertyChanged += relay.OnPropertyChanged;
+                watched[o] = items = new List<ViewItem>(1);
+                Subscribe(o, true);
             }
             if (!items.Contains(item)) items.Add(item);
+        }
+
+        // an object's changes (INotifyPropertyChanged) and errors (INotifyDataErrorInfo), listened to or let go
+        private void Subscribe(object o, bool on)
+        {
+            var n = o as INotifyPropertyChanged;
+            if (n != null) { if (on) n.PropertyChanged += relay.OnPropertyChanged; else n.PropertyChanged -= relay.OnPropertyChanged; }
+            var e = o as INotifyDataErrorInfo;
+            if (e != null) { if (on) e.ErrorsChanged += relay.OnErrorsChanged; else e.ErrorsChanged -= relay.OnErrorsChanged; }
         }
 
         // a node with no children yet whose collection says when it gets some: listened to as it is drawn
@@ -378,7 +404,7 @@ namespace AtlasPlot.Controls
                 items.Remove(i);
                 if (items.Count > 0) continue;
                 watched.Remove(i.DataItem);
-                ((INotifyPropertyChanged)i.DataItem).PropertyChanged -= relay.OnPropertyChanged;
+                Subscribe(i.DataItem, false);
             }
             foreach (INotifyCollectionChanged c in collections.Where(c => c.Value != null && gone.Contains(c.Value)).Select(c => c.Key).ToList()) Unlisten(c);
         }
@@ -405,12 +431,113 @@ namespace AtlasPlot.Controls
         /// <summary>A cell edited (a text, or the value its column read): written to the object through its column's binding; false when it cannot be.</summary>
         public bool Write(ViewItem item, int column, object text)
         {
+            string why;
+            return Write(item, column, text, out why);
+        }
+
+        /// <summary>The same, with why it was refused (null: nothing could be written there, no message).</summary>
+        public bool Write(ViewItem item, int column, object text, out string why)
+        {
+            why = null;
             List<DataGridColumn> columns = owner.Columns;
             Binding binding = column < columns.Count ? columns[column].Binding : null;
             item.CellsStale = true;   // shown again as the object has it (formatted, or refused)
             if (binding == null || binding.Mode == BindingMode.OneWay || binding.Mode == BindingMode.OneTime || binding.Converter != null) return false;
             CultureInfo culture = binding.ConverterCulture ?? CultureInfo.CurrentCulture;
-            return PathReader.TryWrite(binding.Source ?? item.DataItem, binding.Path, text, culture);
+            return PathReader.TryWrite(binding.Source ?? item.DataItem, binding.Path, text, culture, out why);
+        }
+
+        /// <summary>
+        /// The rules of a cell's property after an edit: those the object tells itself (INotifyDataErrorInfo, read with its
+        /// texts), else its data annotations; the message of the first broken, or null.
+        /// </summary>
+        public string RuleError(ViewItem item, int column)
+        {
+            List<DataGridColumn> columns = owner.Columns;
+            Binding binding = column < columns.Count ? columns[column].Binding : null;
+            object target = binding == null ? null : binding.Source ?? item.DataItem;
+            if (target == null || string.IsNullOrEmpty(binding.Path) || target is INotifyDataErrorInfo) return null;
+            int dot = binding.Path.LastIndexOf('.');
+            object owner2 = target;
+            if (dot > 0 && !PathReader.TryRead(target, binding.Path.Substring(0, dot), out owner2)) return null;
+            if (owner2 == null) return null;
+            PropertyInfo p = PathReader.Property(owner2.GetType(), binding.Path.Substring(dot + 1));
+            if (p == null || !p.CanRead) return null;
+            var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+            try
+            {
+                var context = new System.ComponentModel.DataAnnotations.ValidationContext(owner2, null, null) { MemberName = p.Name };
+                System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(p.GetValue(owner2, null), context, results);
+            }
+            catch (ArgumentException) { return null; }
+            catch (InvalidOperationException) { return null; }
+            return results.Select(r => r.ErrorMessage).FirstOrDefault(m => !string.IsNullOrEmpty(m));
+        }
+
+        /// <summary>
+        /// Checks a row in <paramref name="columns"/>, for Validate: what its object tells (INotifyDataErrorInfo), else the data
+        /// annotations of each property, as errors of its cells. A property with no rule costs nothing.
+        /// </summary>
+        internal void CheckRow(ViewItem item, List<int> columns)
+        {
+            if (item.DataItem is INotifyDataErrorInfo) { ReadSourceErrors(item); return; }
+            foreach (int c in columns)
+            {
+                if (!HasRules(item, c)) continue;
+                string message = RuleError(item, c);
+                if (!string.IsNullOrEmpty(message)) owner.SetEditError(item, c, message);
+                else if (item.EditErrors != null && item.EditErrors.ContainsKey(c)) owner.SetEditError(item, c, null);   // put right since
+            }
+        }
+
+        private readonly Dictionary<KeyValuePair<Type, string>, bool> withRules = new Dictionary<KeyValuePair<Type, string>, bool>();
+
+        // whether the property of a cell has a data annotation, known once for each type
+        private bool HasRules(ViewItem item, int column)
+        {
+            Binding binding = column < owner.Columns.Count ? owner.Columns[column].Binding : null;
+            object target = binding == null ? null : binding.Source ?? item.DataItem;
+            if (target == null) return false;
+            var key = new KeyValuePair<Type, string>(target.GetType(), binding.Path);
+            bool has;
+            if (withRules.TryGetValue(key, out has)) return has;
+            has = true;   // a path through other objects: checked each time
+            if (binding.Path.IndexOf('.') < 0)
+            {
+                PropertyInfo p = PathReader.Property(target.GetType(), binding.Path);
+                has = p != null && (p.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.ValidationAttribute), true).Length > 0
+                    || System.ComponentModel.TypeDescriptor.GetProperties(target.GetType())[p.Name] is System.ComponentModel.PropertyDescriptor d
+                       && d.Attributes.OfType<System.ComponentModel.DataAnnotations.ValidationAttribute>().Any());
+            }
+            withRules[key] = has;
+            return has;
+        }
+
+        // the errors its object tells of its cells' properties (INotifyDataErrorInfo), read with its texts
+        private void ReadSourceErrors(ViewItem item)
+        {
+            var errors = item.DataItem as INotifyDataErrorInfo;
+            if (errors == null) { item.SourceErrors = null; return; }
+            List<DataGridColumn> columns = owner.Columns;
+            Dictionary<int, string> found = null;
+            for (int c = 0; c < columns.Count; c++)
+            {
+                Binding b = columns[c].Binding;
+                if (b == null || string.IsNullOrEmpty(b.Path) || b.Source != null) continue;
+                string name = b.Path.Substring(b.Path.LastIndexOf('.') + 1);
+                if (b.Path.IndexOf('.') >= 0) continue;   // a property of the object itself only
+                IEnumerable list = null;
+                try { list = errors.HasErrors ? errors.GetErrors(name) : null; }
+                catch (Exception) { }
+                string message = list == null ? null : string.Join("\n", list.Cast<object>().Select(DataValidationErrors.MessageOf).Where(m => !string.IsNullOrEmpty(m)));
+                if (string.IsNullOrEmpty(message)) continue;
+                if (found == null) found = new Dictionary<int, string>();
+                found[c] = message;
+            }
+            Dictionary<int, string> before = item.SourceErrors;
+            bool same = (before == null || before.Count == 0) ? found == null : found != null && before.Count == found.Count && before.All(kv => { string v; return found.TryGetValue(kv.Key, out v) && v == kv.Value; });
+            item.SourceErrors = found;
+            if (!same) owner.CellErrorsChanged(item);   // told only when they changed
         }
 
         /// <summary>The children of a node, read from its object when it opens (or when a filter looks into it).</summary>
@@ -435,7 +562,8 @@ namespace AtlasPlot.Controls
             Tuple<object, string> p;
             while (changedElsewhere.TryDequeue(out p)) objects.Add(p);
             Resync();
-            foreach (Tuple<object, string> o in objects) ObjectChanged(o.Item1, o.Item2);
+            foreach (Tuple<object, string> o in objects)
+                if (ReferenceEquals(o.Item2, ErrorsOnly)) ObjectChanged(o.Item1, null, false); else ObjectChanged(o.Item1, o.Item2);
         }
 
         /// <summary>Everything read again: the collections (a list that changed without saying so) and the texts.</summary>
@@ -522,6 +650,8 @@ namespace AtlasPlot.Controls
 
         // another thread: the change waits for the thread that shows the figure (posted to its context; without one, the host
         // is asked for a frame at its next tick, and the rows follow as it is drawn). Nothing that draws is called from here.
+        private static readonly string ErrorsOnly = new string('\0', 1);   // a change of errors from another thread, not of a value
+
         private bool Elsewhere(object changedObject, string property)
         {
             if (OnOwnThread) return false;
@@ -616,11 +746,22 @@ namespace AtlasPlot.Controls
             ObjectChanged(sender, e.PropertyName);
         }
 
+        // an object's errors changed (from any thread: read again on the list's own, with its texts)
+        void IItemsSourceListener.ErrorsChanged(object sender, DataErrorsChangedEventArgs e)
+        {
+            if (!attached || Elsewhere(sender, ErrorsOnly)) return;
+            ObjectChanged(sender, null, false);
+        }
+
         // an object said a property changed: its rows read again when drawn; in a tree, its children followed if they are another collection
-        private void ObjectChanged(object sender, string property)
+        private void ObjectChanged(object sender, string property) { ObjectChanged(sender, property, true); }
+
+        private void ObjectChanged(object sender, string property, bool valueChanged)
         {
             List<ViewItem> items;
             if (sender == null || !watched.TryGetValue(sender, out items)) return;
+            // a value changed: the message of an edit refused ("it stays 1200") is no longer true
+            if (valueChanged) foreach (ViewItem item in items) owner.ForgetEditErrors(item, property);
             string children = owner.ChildrenPathOrNull;
             bool aboutChildren = !string.IsNullOrEmpty(children) && (string.IsNullOrEmpty(property) || children.Split('.')[0] == property);
             foreach (ViewItem item in items.ToList())
@@ -770,5 +911,7 @@ namespace AtlasPlot.Controls
         void IItemsSourceListener.CollectionChanged(object sender, NotifyCollectionChangedEventArgs e) { if (attached) Later(); }
 
         void IItemsSourceListener.PropertyChanged(object sender, PropertyChangedEventArgs e) { if (attached) Later(); }
+
+        void IItemsSourceListener.ErrorsChanged(object sender, DataErrorsChangedEventArgs e) { }
     }
 }
