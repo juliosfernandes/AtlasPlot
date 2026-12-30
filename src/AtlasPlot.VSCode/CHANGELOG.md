@@ -4,7 +4,7 @@ The extension runs the AtlasPlot Designer it carries: each version has the desig
 
 ## 0.2.0
 
-The designer with the controls that came to AtlasPlot since 0.1.10, checked inside VS Code:
+The icon of AtlasPlot, and the designer with the controls that came to AtlasPlot since 0.1.10, checked inside VS Code:
 
 - Lists, trees, grids and choices filled from an `ItemsSource`, with what each row shows (`DisplayMemberBinding`).
 - Columns of a type in a `DataGrid`, `ListBox` or `TreeView` (text, check box, list, number, date), edited in the editor
