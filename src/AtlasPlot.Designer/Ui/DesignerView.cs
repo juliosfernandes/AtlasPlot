@@ -1986,10 +1986,14 @@ namespace AtlasPlot.Designer.Ui
             bool ctrl = modifiers == KeyModifiers.Control, alt = modifiers == KeyModifiers.Alt, none = modifiers == KeyModifiers.None;
             // Escape cancels the dialog on top of the page even when one of its fields has the keyboard (as Windows' dialogs
             // do); a list opened over it closes first
-            if (none && key.Equals(Key.Escape) && Figure != null && Figure.Elements.Count > 0)
+            if (none && key.Equals(Key.Escape) && Figure != null)
             {
-                var top = Figure.Elements[Figure.Elements.Count - 1] as Dialog;
-                if (top != null && top.IsOpen) { top.Close(null); return true; }
+                IReadOnlyList<FigureElement> all = Figure.Elements;
+                int at = -1;
+                for (int i = all.Count - 1; i >= 0 && at < 0; i--) if (all[i] is Dialog && ((Dialog)all[i]).IsOpen) at = i;
+                bool listOver = false;   // a menu or a list open over the dialog (its tips do not count)
+                for (int i = at + 1; at >= 0 && i < all.Count; i++) if (all[i] is IPopup && !(all[i] is Tooltips)) listOver = true;
+                if (at >= 0 && !listOver) { ((Dialog)all[at]).Close(null); return true; }
             }
             Func<char, bool> letter = c => key.Equals(Key.Character(c));
             // files and the build: whatever has the keyboard

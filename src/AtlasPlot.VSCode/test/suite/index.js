@@ -535,9 +535,11 @@ async function run() {
   const stagesText = readText(stagesFile);
   const extensionPath = vscode.extensions.getExtension('juliosfernandes.atlasplot-designer').extensionPath;
   // a picture of the whole screen (VS Code with the designer's tab), when the run asks for them
-  const shot = (name) => {
+  const shot = async (name) => {
     const dir = process.env.ATLASPLOT_SHOTS;
     if (!dir) return;
+    try { await vscode.commands.executeCommand('notifications.clearAll'); } catch (e) { /* none */ }
+    await sleep(300);
     fs.mkdirSync(dir, { recursive: true });
     const out = path.join(dir, name + '.png').replace(/'/g, "''");
     const ps = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "
@@ -625,7 +627,7 @@ async function run() {
     await sleep(1500);
     assert.strictEqual(vscode.languages.getDiagnostics(stagesUri).length, 0, 'no problem: ' + vscode.languages.getDiagnostics(stagesUri).map((x) => x.message).join('; '));
     for (const name of ['runsList', 'stepsGrid', 'codeBox', 'methodsBox', 'helpLink', 'runButton', 'notes']) await select(name);
-    shot('stages-view');
+    await shot('stages-view');
   });
 
   await test('the editor of the columns with their types, from the palette', async () => {
@@ -634,7 +636,7 @@ async function run() {
     await select('stepsGrid');
     await palette('Edit columns');
     await dialogOpen(/column/i);
-    shot('columns-editor');
+    await shot('columns-editor');
     key('Escape');
     await dialogClosed();
     assert.strictEqual(await text(), before, 'cancelled: the view unchanged');
@@ -646,7 +648,7 @@ async function run() {
     await select('notes');
     await palette('Edit formatted text');
     await dialogOpen(/formatted text/i);
-    shot('pieces-editor');
+    await shot('pieces-editor');
     key('Enter');   // OK: the pieces as they were
     await dialogClosed();
     await sleep(500);
@@ -673,19 +675,20 @@ async function run() {
     await vscode.commands.executeCommand('workbench.actions.view.problems');
     await activateStages();
     await sleep(800);
-    shot('problems');
-    // the pattern again, and a text tested against it (the field under the row)
-    await findProperty('Pattern');
-    key('a', { ctrl: true });
-    send({ type: 'text', text: '^[A-Z]{3}-\\d{3}$' });
-    key('Enter');
+    await shot('problems');
+    await vscode.commands.executeCommand('workbench.action.closePanel');
+    await activateStages();
+    // undone: the pattern of the file back, the problem gone; then a text tested against it (the field under the row)
+    await undoTo(before, 'undone: the pattern of the file');
     await waitFor(() => !vscode.languages.getDiagnostics(stagesUri).some((x) => x.code === 'codeBox'), 10000,
       () => 'the problem gone (still: ' + vscode.languages.getDiagnostics(stagesUri).map((x) => x.code + ': ' + x.message).join('; ') + ')');
+    await findProperty('Pattern');
+    await waitFor(() => d.state.typing, 5000, 'the keyboard in the row Pattern');
     for (let i = 0; i < 3; i++) { key('Tab'); await text(); if (d.state.typing) break; }   // the field to test a text (after Ready, if Tab stops there)
     send({ type: 'text', text: 'AB-12' });
     await text();
     await sleep(800);
-    shot('pattern-test');
+    await shot('pattern-test');
     key('Escape');
     await undoTo(before, 'undone: the view as it was');
   });
@@ -698,13 +701,13 @@ async function run() {
     key('ArrowUp');   // (none)
     await waitFor(async () => !(await text()).includes('this.runButton.Command ='), 5000, 'the command taken off the button');
     await sleep(500);
-    shot('command-row');
+    await shot('command-row');
     await undoTo(before, 'undone');
     await selectView();
     await palette('Add command');
     await waitFor(async () => ((await text()).match(/ = new FigureCommand\(\);/g) || []).length === 2, 5000, 'a second command in the view');
     await sleep(500);
-    shot('commands-list');
+    await shot('commands-list');
     await undoTo(before, 'undone');
   });
 
