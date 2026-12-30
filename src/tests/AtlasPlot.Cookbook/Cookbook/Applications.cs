@@ -11,7 +11,7 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(110, "applications", "Applications", "A figure as the whole window of an application: the keyboard, a theme for everything, data binding and text of many lines.", Section = "Applications")]
     public static class Applications
     {
-        [Recipe("A whole application", "A figure can be the whole window of a tool: a ribbon docked along the top, a status bar along the bottom, a panel of settings on the left, and the plot in what is left. The settings are bound to an object of the application, and each command is written once for its button and its shortcut. Show the figure in a FigureForm (AtlasPlot.Native), a FigureControl (WinForms) or a FigureView (Avalonia, Blazor): the code is the same.")]
+        [Recipe("A whole application", "A figure can be the whole window of a tool: a ribbon docked along the top, a status bar along the bottom, a panel of settings on the left, and the plot in what is left. The settings are bound to an object of the application, and each command is written once for its button and its shortcut: a FigureCommand gives its text, icon and shortcut to the ribbon, to a Button or a MenuItem that has none of its own (the button Fit of the panel), and its Shortcut runs it anywhere in the figure, from a ribbon, a button or a menu bar. In the designer, the commands of a view are listed in the outline and chosen in the row Command of a button, a menu item or a ribbon button. Show the figure in a FigureForm (AtlasPlot.Native), a FigureControl (WinForms) or a FigureView (Avalonia, Blazor): the code is the same.")]
         public static void WholeApplication(Figure figure)
         {
             var settings = new SampleSettings();
@@ -39,7 +39,9 @@ namespace AtlasPlot.Cookbook.Pages
             RibbonGroup file = home.AddGroup("File");
             file.AddLarge(new FigureCommand("Save", () => figure.SavePng("signal.png", 1280, 720), Icon("icon-save.svg")) { Shortcut = "Ctrl+S" });
             RibbonGroup view = home.AddGroup("View");
-            view.AddLarge(new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); }, FitIcon) { Shortcut = "Ctrl+0" });
+            var fit = new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); }, FitIcon) { Shortcut = "Ctrl+0" };
+            view.AddLarge(fit);
+            side.Add(new Button { Command = fit });   // its text and icon are the command's
         }
 
         private static readonly AtlasPlot.Icons.IconSource FitIcon = AtlasPlot.Icons.IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5'/></svg>");

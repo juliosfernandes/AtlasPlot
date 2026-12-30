@@ -24,7 +24,7 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## A whole application
 
-A figure can be the whole window of a tool: a ribbon docked along the top, a status bar along the bottom, a panel of settings on the left, and the plot in what is left. The settings are bound to an object of the application, and each command is written once for its button and its shortcut. Show the figure in a FigureForm (AtlasPlot.Native), a FigureControl (WinForms) or a FigureView (Avalonia, Blazor): the code is the same.
+A figure can be the whole window of a tool: a ribbon docked along the top, a status bar along the bottom, a panel of settings on the left, and the plot in what is left. The settings are bound to an object of the application, and each command is written once for its button and its shortcut: a FigureCommand gives its text, icon and shortcut to the ribbon, to a Button or a MenuItem that has none of its own (the button Fit of the panel), and its Shortcut runs it anywhere in the figure, from a ribbon, a button or a menu bar. In the designer, the commands of a view are listed in the outline and chosen in the row Command of a button, a menu item or a ribbon button. Show the figure in a FigureForm (AtlasPlot.Native), a FigureControl (WinForms) or a FigureView (Avalonia, Blazor): the code is the same.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-whole-application.png" alt="A whole application">
 
@@ -56,7 +56,9 @@ RibbonTab home = ribbon.AddTab("Home");
 RibbonGroup file = home.AddGroup("File");
 file.AddLarge(new FigureCommand("Save", () => figure.SavePng("signal.png", 1280, 720), Icon("icon-save.svg")) { Shortcut = "Ctrl+S" });
 RibbonGroup view = home.AddGroup("View");
-view.AddLarge(new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); }, FitIcon) { Shortcut = "Ctrl+0" });
+var fit = new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); }, FitIcon) { Shortcut = "Ctrl+0" };
+view.AddLarge(fit);
+side.Add(new Button { Command = fit });   // its text and icon are the command's
 ```
 
 <a id="applications-keyboard-focus"></a>

@@ -395,6 +395,7 @@ new view goes, and makes it:
 | `MenuStrip`, `ToolStripMenuItem` | a `Menu` and its `MenuItem`s |
 | `ToolStrip`, `StatusStrip` | a `StackPanel` of buttons and texts, docked |
 | `Label`, `Button`, `TextBox`, `CheckBox`, `RadioButton`, `ComboBox`, `ListBox`, `NumericUpDown`, `TrackBar`, `ProgressBar`, `DateTimePicker`, `TreeView`, `DataGridView`, `GroupBox`, `Panel` | their equivalents, with their texts (the `&` left out), values, items and tab order |
+| a `LinkLabel` | a `HyperlinkButton`: its text, `LinkVisited` as `IsVisited`, `LinkClicked` as `Click` |
 | a `MaskedTextBox` | a `TextBox` whose `Pattern` has the form of its `Mask` (`00000-000`: `\d\d\d\d\d-\d\d\d`), with a `PatternMessage` that shows it and, for a mask of digits, the `AllowedCharacters`; what has no equivalent (the change to capitals, the separators of the culture) is reported |
 | the columns of a `DataGridView` | columns of their type: text, check box (`ThreeState`), list (its `Items`, `DisplayMember`), a number or a date where the cell style formats one (`N2`, `d`), with the header, `DataPropertyName`, width, filling, read-only, resizable and visible; a button, link or image column becomes a text column |
 
@@ -422,6 +423,19 @@ control holds, since it takes no place in the layout. While the menu or one of i
 below its control: its items are selected, renamed and dropped on there as those of a `Menu`, and **Add item** adds one. The
 task **Edit context menu** of the control selects it. A copy, a paste or a deletion of the control takes its menu along (a
 pasted control gets a menu of its own), undo brings both back, and a ContextMenuStrip of an imported form becomes one.
+
+## Commands
+
+A view has a list of commands, each a `FigureCommand` it makes (`this.command1 = new FigureCommand();`): the task **Add
+command** of the view adds one, and the outline lists them under **Commands**, each with its text, shortcut, method and how
+many controls run it. Selected, a command is edited in the inspector as any component: `Text`, `Icon`, `Shortcut`,
+`Description`, `IsChecked`, and among its events **Execute**, the method of the code-behind that runs it (written
+`this.command1.Execute += this.OnSave;`, a method with no parameters). A button, a menu item (of a menu bar or a context
+menu) and a ribbon button choose the command they run in their row **Command**, among those of the view, or make a new one
+there with their text; each of text, icon and shortcut they have not of their own is the command's. The shortcut of a
+command of a button, a menu bar or a ribbon runs it anywhere in the figure, also from a field being typed in (see
+[Shortcuts while typing](controls.md#shortcuts-while-typing)); a context menu shows it beside its item. Renaming a command renames it where it is run; a command deleted while in use, and a shortcut two
+commands share, are in **Problems**. The code written reads back as it was.
 
 ## Plots
 
@@ -457,7 +471,8 @@ code-behind, another control.
 The tab **Problems** beside the toolbox lists, after every change, what may be wrong: what the preview could not do,
 controls in the same cell of a grid, a handler not in the code-behind, a group of a ribbon with nothing in it, a button
 with no text nor icon, an image from outside the project, a control drawn outside the view or larger than it, a binding to
-a property the data does not have, a Pattern that is no regular expression. A click on one selects its control.
+a property the data does not have, a Pattern that is no regular expression, two commands with one shortcut, a command
+deleted that a control still runs. A click on one selects its control.
 
 ## Tabs and preview sizes
 

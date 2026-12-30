@@ -47,6 +47,12 @@ namespace AtlasPlot.Designer.Code
                 return "new " + name + "(" + string.Join(", ", new[] { t.Left, t.Top, t.Right, t.Bottom }.Select(v => Real(v, "f", "R"))) + ")";
             }
             if (value is GridLength) return GridLengthCode((GridLength)value, names);
+            if (value is Uri)
+            {
+                var uri = (Uri)value;
+                string made = "new " + names.NameOf(typeof(Uri)) + "(" + CSharpText.Quote(uri.OriginalString);
+                return made + (uri.IsAbsoluteUri ? ")" : ", " + names.NameOf(typeof(UriKind)) + ".Relative)");
+            }
             if (value is RowDefinitions) return "new " + names.NameOf(typeof(RowDefinitions)) + "(\"" + string.Join(",", ((RowDefinitions)value).Select(r => GridText(r.Height))) + "\")";
             if (value is ColumnDefinitions) return "new " + names.NameOf(typeof(ColumnDefinitions)) + "(\"" + string.Join(",", ((ColumnDefinitions)value).Select(c => GridText(c.Width))) + "\")";
             if (bare.IsValueType) return StructCode(value, bare, names);

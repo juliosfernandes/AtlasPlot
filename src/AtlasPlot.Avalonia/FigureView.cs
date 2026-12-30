@@ -93,6 +93,7 @@ namespace AtlasPlot.Avalonia
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
             HookDragDrop();
             host.SetClipboard(text => { var task = CopyTextAsync(text); }, received => { var task = PasteTextAsync(received); });
+            host.SetLauncher(uri => { var task = LaunchAsync(uri); return true; });
             host.ExportProgressChanged += (s, e) => ShowExportProgress();
             host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
             host.MenuItems.Add(new AtlasPlot.Controls.MenuItem(Localization.Get("Save image…"), () => { var task = SaveImageWithDialogAsync(); }));
@@ -376,6 +377,11 @@ namespace AtlasPlot.Avalonia
             box.KeyDown += (s, e) =>
             {
                 if (e.Key == global::Avalonia.Input.Key.Enter) { session.Submit(); e.Handled = true; }
+                else if (((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0 || (e.Key >= global::Avalonia.Input.Key.F1 && e.Key <= global::Avalonia.Input.Key.F12))
+                    && session.Shortcut(ToKey(e.Key), ((e.KeyModifiers & KeyModifiers.Control) != 0 ? AtlasPlot.Interactivity.Modifiers.Control : AtlasPlot.Interactivity.Modifiers.None)
+                        | ((e.KeyModifiers & KeyModifiers.Alt) != 0 ? AtlasPlot.Interactivity.Modifiers.Alt : AtlasPlot.Interactivity.Modifiers.None)
+                        | ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? AtlasPlot.Interactivity.Modifiers.Shift : AtlasPlot.Interactivity.Modifiers.None)))
+                    e.Handled = true;   // a command of the figure (Ctrl+S), what was typed written first
                 else if (e.Key == global::Avalonia.Input.Key.Up && session.SendKey(AtlasPlot.Interactivity.Key.Up)) e.Handled = true;
                 else if (e.Key == global::Avalonia.Input.Key.Down && session.SendKey(AtlasPlot.Interactivity.Key.Down)) e.Handled = true;
                 else if (e.Key == global::Avalonia.Input.Key.Escape) { if (!session.SendKey(AtlasPlot.Interactivity.Key.Escape)) session.End(); e.Handled = true; }
@@ -391,6 +397,16 @@ namespace AtlasPlot.Avalonia
             int start = Math.Min(session.SelectionStart, (session.Text ?? "").Length);
             box.SelectionStart = start;
             box.SelectionEnd = start + session.SelectionLength;
+        }
+
+        // a link of the figure, opened by the window's launcher (the browser, the mail program) on the thread of the view
+        private async System.Threading.Tasks.Task LaunchAsync(Uri uri)
+        {
+            await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                TopLevel top = TopLevel.GetTopLevel(this);
+                if (top != null && top.Launcher != null) await top.Launcher.LaunchUriAsync(uri);
+            });
         }
 
         private async System.Threading.Tasks.Task CopyTextAsync(string text)

@@ -97,6 +97,11 @@ namespace AtlasPlot.Controls
         /// <summary>True while it shows a message that is not an error (a cell's text refused, back to its value).</summary>
         internal virtual bool HasNotices { get { return false; } }
 
+        internal override void CommitTyped()
+        {
+            foreach (BindingExpression b in Bindings.ToList()) b.WritePending();
+        }
+
         internal virtual void ValidateNow()
         {
             foreach (BindingExpression b in Bindings.ToList()) if (b.Mode == BindingMode.TwoWay || b.Mode == BindingMode.OneWayToSource) b.Validate();

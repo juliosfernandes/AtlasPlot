@@ -9,6 +9,22 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `ComboBox` with several choices: `SelectionMode` Multiple (one, as before, by default) gives its list a check box per
+  option that leaves it open, `ShowsSelectAll` an item that checks them all; the box shows the texts chosen, or how many.
+  `SelectedValues` holds the objects chosen (the texts without an `ItemsSource`), in a collection of yours that it follows
+  both ways, on any thread (a value whose option is gone stays there, chosen again when it comes back); `SelectedItems` their
+  texts. `MenuItem.StaysOpenOnClick`, as in Avalonia.
+- Commands lent to their controls: a `Button` or a `MenuItem` shows the text and the icon of its `FigureCommand`, each
+  where it has none of its own, and the `Shortcut` of a command of a button or a menu bar runs it anywhere in the figure, as a ribbon's
+  did. `FigureCommand` can be made with no arguments. While a field is typed in, it keeps its keys (Ctrl+C, the arrows…),
+  other keys with Ctrl or Alt and F1 to F12 run the commands once what was typed is written (`TextEditSession.Shortcut` for
+  the system's text box). In the designer, a view has a list of commands (in the outline), each
+  with its text, icon, shortcut and method (`Execute += this.OnSave`); buttons, menu items, context menus and ribbon
+  buttons choose one in their row Command. A shortcut two commands share, or a command deleted while in use, is in Problems.
+- `HyperlinkButton`, as in Avalonia (`NavigateUri`, `IsVisited`): underlined text in the theme's new `Link` color; a click,
+  Enter, Space or a screen reader opens an http, https or mailto address with the launcher of the control that shows the
+  figure (Avalonia's, a new tab in Blazor, the system's program elsewhere), any other only raises `Click`. `Button` has
+  Avalonia's `OnClick`. In the designer its address is edited as an address; a `LinkLabel` of Windows Forms imports as one.
 - Errors of a value, as Avalonia's `DataValidationErrors` (`GetErrors`, `GetHasErrors`, `SetError`, `SetErrors`,
   `ClearErrors`): a text that does not convert and a setter that throws (the text stays, the source keeps its value and the
   message says so), the data annotations of the property or its class's `INotifyDataErrorInfo` (from any thread),

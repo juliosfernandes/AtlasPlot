@@ -60,6 +60,8 @@ namespace AtlasPlot.Automation
         Tree,
         /// <summary>A dialog.</summary>
         Window,
+        /// <summary>A link: opens an address.</summary>
+        Hyperlink,
     }
 
     /// <summary>
@@ -112,6 +114,7 @@ namespace AtlasPlot.Automation
             FigureElement e = Owner;
             if (e is CheckBox || e is ToggleSwitch) return AutomationControlType.CheckBox;
             if (e is ComboBox) return AutomationControlType.ComboBox;
+            if (e is HyperlinkButton) return AutomationControlType.Hyperlink;
             if (e is CalendarDatePicker || e is Controls.Calendar) return AutomationControlType.Calendar;
             if (e is Button || e is ColorPicker || e is Expander || e is HoverPanel) return AutomationControlType.Button;
             if (e is RadioButton) return AutomationControlType.RadioButton;
@@ -156,7 +159,7 @@ namespace AtlasPlot.Automation
             var combo = e as ComboBox;
             if (combo != null) return combo.ToolTip ?? combo.PlaceholderText;
             var button = e as Button;
-            if (button != null) return button.Content;
+            if (button != null) return button.ShownContent;
             var toggle = e as ToggleSwitch;
             if (toggle != null) return toggle.Content;
             var radio = e as RadioButton;
@@ -240,7 +243,7 @@ namespace AtlasPlot.Automation
             var calendar = e as Controls.Calendar;
             if (calendar != null) return calendar.SelectedDate.HasValue ? calendar.SelectedDate.Value.ToString(calendar.ShowTime ? "g" : "D", CultureInfo.CurrentCulture) : "";
             var combo = e as ComboBox;
-            if (combo != null) return combo.SelectedItem ?? "";
+            if (combo != null) return combo.ShownChoice ?? "";
             var slider = e as Slider;
             if (slider != null) return Text(slider.Value, slider.ValueFormat);
             var knob = e as Knob;
@@ -365,6 +368,7 @@ namespace AtlasPlot.Automation
             if (on.HasValue) return Localization.Get(Owner is RadioButton ? "Select" : on.Value ? "Uncheck" : "Check");
             var player = Owner as PlayerOverlay;
             if (player != null) return Localization.Get(player.Player.IsPlaying ? "Pause" : "Play");
+            if (Owner is HyperlinkButton) return Localization.Get("Open link");
             return Owner is Button ? Localization.Get("Press") : null;
         }
 

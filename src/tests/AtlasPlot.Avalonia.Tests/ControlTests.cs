@@ -74,6 +74,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("gallery tooltips", GalleryTooltips);
             Run("suggestion clicked", SuggestionClicked);
             Run("a drop from the system", SystemDrop);
+            Run("a link clicked", LinkClicked);
             return failed;
         }
 
@@ -1485,6 +1486,27 @@ namespace AtlasPlot.Avalonia.Tests
             run();
             Check(box.Text == "apricot" && chosen == "apricot", "a click on a suggestion takes it (" + box.Text + ", " + chosen + ")");
             Check(!box.IsDropDownOpen && !box.IsFocused, "and closes the list");
+            window.Close();
+        }
+
+        // a link clicked in a view: Click, visited, opened by the window's launcher (headless: it opens nothing, and nothing throws)
+        private static void LinkClicked()
+        {
+            var figure = new Figure();
+            var link = figure.Add(new HyperlinkButton("Docs", new Uri("https://example.org/")), new FigureRect(0.1, 0.1, 0.3, 0.08));
+            int clicks = 0;
+            link.Click += (sender, e) => clicks++;
+            var view = new FigureView(FigureRendering.Skia) { Figure = figure };
+            var window = new global::Avalonia.Controls.Window { Width = 640, Height = 480, Content = view };
+            window.Show();
+            Action run = () => { for (int i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs(); window.CaptureRenderedFrame(); };
+            run();
+            var at = new global::Avalonia.Point(link.LastRect.Center.X, link.LastRect.Center.Y);
+            window.MouseMove(at, RawInputModifiers.None);
+            window.MouseDown(at, global::Avalonia.Input.MouseButton.Left, RawInputModifiers.None);
+            window.MouseUp(at, global::Avalonia.Input.MouseButton.Left, RawInputModifiers.None);
+            run();
+            Check(clicks == 1 && link.IsVisited, "a link clicked in a view raises Click and is visited (" + clicks + ")");
             window.Close();
         }
 

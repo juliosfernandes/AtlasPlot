@@ -1230,6 +1230,91 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Deletes a node and what is in it (not the root).</summary>
         public void Delete(DesignNode node) { Delete(new[] { node }); }
 
+        #region Commands
+
+        /// <summary>True for a command of the view: a <see cref="AtlasPlot.Interactivity.FigureCommand"/> it makes.</summary>
+        public static bool IsCommand(DesignNode n)
+        {
+            if (n == null) return false;
+            if (n.Type != null) return typeof(AtlasPlot.Interactivity.FigureCommand).IsAssignableFrom(n.Type);
+            return n.TypeName == "FigureCommand" || n.TypeName.EndsWith(".FigureCommand", StringComparison.Ordinal);
+        }
+
+        // the commands deleted in this session: a control that still names one runs nothing (a property of the code-behind
+        // that is no field of the view, an MVVM command, is not one of them)
+        private readonly HashSet<string> deletedCommands = new HashSet<string>();
+
+        /// <summary>The keys of a shortcut in one spelling: the modifiers in a fixed order ("Shift+Ctrl+s" and "Ctrl+Shift+S" are one).</summary>
+        public static string NormalShortcut(string keys)
+        {
+            string[] parts = keys.Split('+').Select(k => k.Trim()).Where(k => k.Length > 0).ToArray();
+            if (parts.Length == 0) return "";
+            var mods = new List<string>();
+            foreach (string p in parts.Take(parts.Length - 1))
+            {
+                string m = p.ToLowerInvariant();
+                if (m == "control") m = "ctrl";
+                if (!mods.Contains(m)) mods.Add(m);
+            }
+            mods.Sort(StringComparer.Ordinal);
+            mods.Add(parts[parts.Length - 1].ToLowerInvariant());
+            return string.Join("+", mods);
+        }
+
+        /// <summary>The commands of the view, in the order of the file.</summary>
+        public List<DesignNode> Commands()
+        {
+            return Doc == null ? new List<DesignNode>() : Doc.Components.Where(IsCommand).ToList();
+        }
+
+        /// <summary>The command a node runs (its Command is one of the view's), or null.</summary>
+        public DesignNode CommandOf(DesignNode n)
+        {
+            string code = n == null ? null : n.Get("Command");
+            if (code == null || !code.StartsWith("this.", StringComparison.Ordinal)) return null;
+            DesignNode c = Doc.Find(code.Substring(5).Trim());
+            return IsCommand(c) ? c : null;
+        }
+
+        /// <summary>The nodes that run <paramref name="command"/>.</summary>
+        public List<DesignNode> UsersOf(DesignNode command)
+        {
+            return Doc.Nodes.Where(n => n.Get("Command") == "this." + command.Field).ToList();
+        }
+
+        /// <summary>
+        /// Adds a command to the view (<c>this.saveCommand = new FigureCommand()</c>) showing <paramref name="text"/>, selects it
+        /// and returns it. Its text, icon, shortcut and method are set as any property and handler (Execute).
+        /// </summary>
+        public DesignNode AddCommand(string text = null)
+        {
+            DesignNode command = null;
+            Edit("Added a command", () =>
+            {
+                command = new DesignNode { Field = Doc.NewFieldName("Command"), TypeName = "FigureCommand", Type = typeof(AtlasPlot.Interactivity.FigureCommand) };
+                command.Set("Text", CSharpText.Quote(string.IsNullOrEmpty(text) ? "Command " + (Commands().Count + 1) : text));
+                Doc.Components.Add(command);
+                AddUsings(new[] { "AtlasPlot.Interactivity" });
+                selected = command;
+                others.Clear();
+            });
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+            return command;
+        }
+
+        /// <summary>
+        /// Makes <paramref name="node"/> (a button, a menu item, a ribbon button) run <paramref name="command"/> (null: none). With
+        /// no text, icon or shortcut of its own, it shows the command's.
+        /// </summary>
+        public void UseCommand(DesignNode node, DesignNode command)
+        {
+            if (command != null && !IsCommand(command)) throw new ArgumentException(command.Field + " is not a command");
+            SetCode(node, "Command", command == null ? null : "this." + command.Field, node.Field + (command == null ? " runs no command" : " runs " + command.Field));
+        }
+
+        #endregion
+
         #region Context menus
 
         /// <summary>The menu (a component of the file) that <paramref name="n"/>'s ContextMenu is, or null.</summary>
@@ -1303,9 +1388,12 @@ namespace AtlasPlot.Designer.Code
                 }
                 // statements of others that named them would not compile: they go too
                 var gone = new HashSet<string>(tops.Concat(menus).SelectMany(t => t.SelfAndDescendants()).Select(n => n.Field));
+                // a command deleted stays named by those that ran it: Problems lists them, to choose another command
+                var goneCommands = new HashSet<string>(tops.Where(IsCommand).Select(t => t.Field));
+                deletedCommands.UnionWith(goneCommands);
                 foreach (DesignNode n in new[] { Doc.View }.Concat(Doc.Nodes))   // the view too (its ContextMenu)
                 {
-                    n.Properties.RemoveAll(p => gone.Any(g => Mentions(p.Code, g)));
+                    n.Properties.RemoveAll(p => gone.Any(g => Mentions(p.Code, g) && !(p.Name == "Command" && goneCommands.Contains(g))));
                     n.Extra.RemoveAll(x => gone.Any(g => Mentions(x, g)));
                 }
                 Doc.Extra.RemoveAll(x => gone.Any(g => Mentions(x, g)));
@@ -1598,9 +1686,10 @@ namespace AtlasPlot.Designer.Code
             var kept = new HashSet<string>(holder.SelfAndDescendants().Concat(copy.Components.SelectMany(c => c.SelfAndDescendants())).Select(n => n.Field));
             var all = new HashSet<string>(Doc.Nodes.Select(n => n.Field));
             all.ExceptWith(kept);
+            var commands = new HashSet<string>(Commands().Select(c => "this." + c.Field));   // kept: pasted here, they still run them
             foreach (DesignNode n in holder.SelfAndDescendants().Skip(1).Concat(copy.Components.SelectMany(c => c.SelfAndDescendants())))
             {
-                n.Properties.RemoveAll(p => all.Any(f => Mentions(p.Code, f)));
+                n.Properties.RemoveAll(p => all.Any(f => Mentions(p.Code, f)) && !(p.Name == "Command" && commands.Contains(p.Code)));
                 foreach (string x in n.Extra.Where(x => all.Any(f => Mentions(x, f))).ToList()) { n.Extra.Remove(x); n.ExtraOrder.Remove(x); }
             }
             string text = ClipboardMark + "\r\n" + DesignerFile.Write(copy);
@@ -2166,9 +2255,28 @@ namespace AtlasPlot.Designer.Code
                 behindText = TextFile.Read(Behind.Path);
                 methods = CodeBehind.MethodNames(behindText);
             }
+            // the shortcuts of the commands: one each
+            var shortcuts = new Dictionary<string, DesignNode>(StringComparer.OrdinalIgnoreCase);
+            foreach (DesignNode c in Commands())
+            {
+                string code = c.Get("Shortcut");
+                string keys = code == null || !code.StartsWith("\"", StringComparison.Ordinal) ? null : CSharpText.Unquote(code);
+                if (string.IsNullOrWhiteSpace(keys)) continue;
+                string normal = NormalShortcut(keys);
+                DesignNode first;
+                if (shortcuts.TryGetValue(normal, out first))
+                    list.Add(new DesignProblem(c.Field, c.Field + " has the shortcut " + keys + " of " + first.Field + ": only one of them would run; give it another"));
+                else shortcuts[normal] = c;
+            }
             foreach (DesignNode n in new[] { Doc.View }.Concat(Doc.Nodes))
             {
-                foreach (string p in n.Problems) list.Add(new DesignProblem(n.Field, p));
+                // a command deleted that it still runs
+                string runs = n.Get("Command");
+                string missing = runs != null && runs.StartsWith("this.", StringComparison.Ordinal) && Doc.Find(runs.Substring(5).Trim()) == null
+                    && deletedCommands.Contains(runs.Substring(5).Trim()) ? runs.Substring(5).Trim() : null;
+                if (missing != null) list.Add(new DesignProblem(n.Field, n.Field + " runs " + missing + ", which is not in the view any more: choose another command, or none, in its row Command"));
+                foreach (string p in n.Problems)
+                    if (missing == null || !p.Contains(missing)) list.Add(new DesignProblem(n.Field, p));
                 // made for an axes that is not in the view any more
                 if (n != Doc.View && LinkedType(n) != null && LinkedAxes(n) == null)
                     list.Add(new DesignProblem(n.Field, n.Field + " goes with an " + LinkedType(n).Substring(LinkedType(n).LastIndexOf('.') + 1) + " that is not in the view (" + (n.ConstructorArguments ?? "") + "): choose one in its row Axes of the inspector"));
@@ -2178,7 +2286,7 @@ namespace AtlasPlot.Designer.Code
                         list.Add(new DesignProblem(n.Field, n.Field + "." + e.Name + " → " + e.Handler + ": no such method in " + Path.GetFileName(Behind.Path)));
                 string kind = n.Info != null ? n.Info.Kind : null, type = n.TypeName.Substring(n.TypeName.LastIndexOf('.') + 1);
                 if (kind == "RibbonGroup" && n.Children.Count == 0) list.Add(new DesignProblem(n.Field, "the group " + n.Field + " has nothing in it: Office leaves it out"));
-                if ((type == "Button" || type == "ToggleButton") && n.Get("Content") == null && n.Get("Icon") == null)
+                if ((type == "Button" || type == "ToggleButton") && n.Get("Content") == null && n.Get("Icon") == null && CommandOf(n) == null)
                     list.Add(new DesignProblem(n.Field, n.Field + " has no text nor icon: nothing tells what it does, nor a screen reader"));
                 // a password written in the view: it would be in the code, and in the program built
                 string passwordChar = n.Get("PasswordChar"), passwordText = n.Get("Text");

@@ -383,6 +383,122 @@ namespace Demo
             Check(s.Doc.Nodes.Count(n => n.TypeName == "TextBox") == 1, "the paste undone");
         }
 
+        private void Links(string folder)
+        {
+            string file = DrawingView(folder, "LinkView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode link = s.Insert(typeof(AtlasPlot.Controls.HyperlinkButton), s.Doc.Root);
+            s.SetValue(link, "Content", "Docs");
+            s.SetValue(link, "NavigateUri", new Uri("https://example.org/docs"));
+            string code = link.Get("NavigateUri") ?? "";
+            Check(code.Contains("Uri(\"https://example.org/docs\")"), "the address written as a Uri: " + code);
+            PropertyDescription uri = s.Host.Describe(link.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "NavigateUri");
+            Check(uri != null && uri.Kind == PropertyKind.Uri && uri.ValueText == "https://example.org/docs", "the inspector edits it as an address: " + (uri == null ? "none" : uri.Kind + " " + uri.ValueText));
+            s.SetValue(link, "NavigateUri", new Uri("help/start.html", UriKind.Relative));
+            Check((link.Get("NavigateUri") ?? "").Contains("UriKind.Relative"), "a relative address keeps its kind: " + link.Get("NavigateUri"));
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
+        }
+
+        private void Commands(string folder)
+        {
+            string file = DrawingView(folder, "CommandView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode save = s.AddCommand("Save");
+            Check(DesignSession.IsCommand(save) && s.Commands().Count == 1 && s.Selected == save, "a command added to the view, selected");
+            s.SetValue(save, "Shortcut", "Ctrl+S");
+            s.SetHandler(save, "Execute", "OnSave");
+            string behind = File.ReadAllText(s.Behind.Path);
+            Check(behind.Contains("private void OnSave()"), "its method in the code-behind, with no parameters");
+            DesignNode button = s.Insert(typeof(AtlasPlot.Controls.Button), s.Doc.Root);
+            s.UseCommand(button, save);
+            DesignNode menu = s.AddContextMenu(button);
+            DesignNode item = menu.Children[0];
+            item.Set("Header", null);
+            s.UseCommand(item, save);
+            Check(s.CommandOf(button) == save && s.UsersOf(save).Count == 2, "a button and a menu item run it");
+            PropertyDescription row = s.Host.Describe(button.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Command");
+            Check(row != null && row.FileCode == "this." + save.Field, "the row Command of the button names it: " + (row == null ? "none" : row.FileCode));
+            Check(!s.FindProblems().Any(p => p.Field == button.Field), "a button with no text of its own that runs a command is no problem: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            string written = DesignerFile.Write(s.Doc);
+            Check(written.Contains("this." + button.Field + ".Command = this." + save.Field + ";") && written.Contains("this." + save.Field + ".Execute += this.OnSave;")
+                && written.Contains("this." + save.Field + ".Shortcut = \"Ctrl+S\";"), "written: the command, its shortcut and method, and who runs it");
+            Check(DesignerFile.Write(DesignerFile.Read(written)) == written, "the code read again writes the same");
+
+            DesignNode other = s.AddCommand("Save as");
+            s.SetValue(other, "Shortcut", "S + Control");
+            Check(!s.FindProblems().Any(p => p.Text.Contains("shortcut")), "no modifier, another key: none");
+            s.SetValue(other, "Shortcut", "control + s");
+            Check(s.FindProblems().Any(p => p.Field == other.Field && p.Text.Contains("shortcut")), "a shortcut twice: a problem");
+            s.SetValue(other, "Shortcut", "Ctrl+Shift+S");
+            Check(!s.FindProblems().Any(p => p.Text.Contains("shortcut")), "another: none");
+
+            List<DesignNode> copied = s.Paste(s.Copy(new[] { button }), s.Doc.Root);
+            Check(copied.Count == 1 && copied[0].Get("Command") == "this." + save.Field, "a copy of the button still runs the command: " + (copied.Count == 1 ? copied[0].Get("Command") : "none"));
+            s.Undo();
+            DesignNode mvvm = s.Insert(typeof(AtlasPlot.Controls.Button), s.Doc.Root);
+            s.SetCode(mvvm, "Command", "this.SaveCommand");
+            Check(!s.FindProblems().Any(p => p.Field == mvvm.Field && p.Text.Contains("not in the view")), "a command of the code-behind is no problem");
+            PropertyDescription own = s.Host.Describe(mvvm.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Command");
+            Check(own != null && own.FileCode == "this.SaveCommand", "and its code is kept as written");
+            s.Undo();
+            s.Undo();
+            save = s.Doc.Find(save.Field);   // an undo made the nodes again
+            button = s.Doc.Find(button.Field);
+            s.Rename(save, "saveCommand");
+            Check(button.Get("Command") == "this.saveCommand" && s.Doc.Find(item.Field).Get("Command") == "this.saveCommand", "renamed: those that run it follow");
+            s.Delete(new[] { save });
+            Check(button.Get("Command") == "this.saveCommand" && s.FindProblems().Any(p => p.Field == button.Field && p.Text.Contains("not in the view")),
+                "deleted while in use: those that ran it are in Problems: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            s.Undo();
+            Check(s.Doc.Find("saveCommand") != null && !s.FindProblems().Any(p => p.Text.Contains("not in the view")), "undone: back, no problem");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc) && again.Commands().Count == 2, "saved and read again unchanged, with its two commands");
+        }
+
+        private void CombosOfSeveral(string folder)
+        {
+            string file = DrawingView(folder, "SeveralView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode combo = s.Insert(typeof(AtlasPlot.Controls.ComboBox), s.Doc.Root);
+            PropertyDescription mode = s.Host.Describe(combo.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "SelectionMode");
+            PropertyDescription all = s.Host.Describe(combo.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "ShowsSelectAll");
+            Check(mode != null && mode.Kind == PropertyKind.Enum && all != null && all.Kind == PropertyKind.Bool, "SelectionMode and ShowsSelectAll in the inspector");
+            s.SetValue(combo, "SelectionMode", AtlasPlot.Controls.SelectionMode.Multiple);
+            s.SetValue(combo, "ShowsSelectAll", true);
+            string written = DesignerFile.Write(s.Doc);
+            Check(written.Contains(".SelectionMode = AtlasPlot.Controls.SelectionMode.Multiple;") || written.Contains(".SelectionMode = SelectionMode.Multiple;"), "written: several to choose");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
+        }
+
+        private void LinkLabelImported()
+        {
+            string form = NewControlsForm(
+                @"            this.help = new System.Windows.Forms.LinkLabel();",
+                @"        private System.Windows.Forms.LinkLabel help;",
+                @"            this.help.Location = new System.Drawing.Point(10, 10);
+            this.help.Name = ""help"";
+            this.help.Text = ""Help"";
+            this.help.LinkVisited = true;
+            this.help.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.help_LinkClicked);
+            this.Controls.Add(this.help);");
+            WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "LinkView");
+            DesignNode help = r.Document.Find("help");
+            Check(help != null && help.TypeName == "HyperlinkButton" && help.Get("Content") == "\"Help\"" && help.Get("IsVisited") == "true",
+                "a LinkLabel: a HyperlinkButton with its text, visited: " + (help == null ? "none" : help.TypeName + " " + help.Get("Content")));
+            Check(r.Events.Any(e => e[0] == "help" && e[1] == "Click" && e[2] == "help_LinkClicked"), "its LinkClicked: Click: " + string.Join(" | ", r.Events.Select(e => string.Join(",", e))));
+        }
+
         // a form with the controls of Windows Forms that became new controls
         private static string NewControlsForm(string controls, string fields, string settings)
         {

@@ -132,6 +132,21 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>
+        /// A key pressed in the native box with Ctrl or Alt (not both: AltGr types), or F1 to F12, that the box does not keep
+        /// (Ctrl+C, V, X, A, Z, Y, the arrows, Home, End, Delete and the like it keeps): the command of the figure whose shortcut
+        /// it is runs, after the field writes what was typed, as on leaving it. The box keeps the keyboard and the caret. True
+        /// when a command ran: the box ignores the key.
+        /// </summary>
+        public bool Shortcut(Key key, Modifiers modifiers)
+        {
+            if (!IsActive) return false;
+            bool ran;
+            lock (host.Sync) ran = host.Input.RunShortcutWhileTyping(key, modifiers);
+            if (ran) host.RequestRedraw();
+            return ran;
+        }
+
+        /// <summary>
         /// A key the native box does not need (↑ and ↓ in a one-line box, Escape before <see cref="End"/>): the field may use it
         /// (a search box moves through its suggestions, a cell of a grid takes back what was typed). Returns true when it did, so the box can ignore the key.
         /// </summary>

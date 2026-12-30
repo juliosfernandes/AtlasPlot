@@ -680,6 +680,9 @@ namespace AtlasPlot.WinForms
                     e.SuppressKeyPress = e.Handled = true;
                 }
                 else if (e.KeyCode == Keys.Enter) { session.Submit(); e.SuppressKeyPress = true; }
+                else if ((e.Control || e.Alt || (e.KeyCode >= Keys.F1 && e.KeyCode <= Keys.F12))
+                    && session.Shortcut(ToKey(e.KeyCode), (e.Control ? AtlasPlot.Interactivity.Modifiers.Control : AtlasPlot.Interactivity.Modifiers.None) | (e.Alt ? AtlasPlot.Interactivity.Modifiers.Alt : AtlasPlot.Interactivity.Modifiers.None) | (e.Shift ? AtlasPlot.Interactivity.Modifiers.Shift : AtlasPlot.Interactivity.Modifiers.None)))
+                    e.SuppressKeyPress = e.Handled = true;   // a command of the figure (Ctrl+S), what was typed written first
                 else if (e.KeyCode == Keys.Up && session.SendKey(Key.Up)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Down && session.SendKey(Key.Down)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Escape) { if (!session.SendKey(Key.Escape)) session.End(); e.SuppressKeyPress = true; }

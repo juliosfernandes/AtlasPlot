@@ -117,13 +117,14 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | Control | What it is | Main members | Events | In other libraries |
 |---|---|---|---|---|
 | `Button` | a push button (in the figure) | `Content`, `Icon`, `IconPlacement`, `Command`, `Style` | `Click` | Button |
+| `HyperlinkButton` | a link: underlined text in the theme's `Link` color | `NavigateUri`, `IsVisited`, `Content`, `Command` | `Click` | HyperlinkButton, LinkLabel, `<a>` |
 | `Button2D` | a button tied to a point of a 2D plot | `Text`, `Position`, `Alignment` | `Clicked` | — |
 | `DropDownButton` | a button that drops a menu | `MenuItems`, `IsDropDownOpen`, `MenuStyle` | (the items' `Click`) | DropDownButton, SplitButton |
 | `ToggleSwitch`, `CheckBox` | on/off: a switch or a check box | `IsChecked`, `Content`, `Style` (`Ios`, `Material`, `Fluent`, `Checkbox`...) | `IsCheckedChanged` | ToggleSwitch, CheckBox |
 | `RadioButton` | one choice of several, a control each | `IsChecked`, `GroupName`, `Content` | `IsCheckedChanged` | RadioButton |
 | `RadioGroup` | the choices in one control, one chosen | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex`, `Orientation` | `SelectionChanged` | RadioButton group |
 | `SegmentedControl` | a row of segments, one chosen | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex` | `SelectionChanged` | segmented control, ToggleButton group |
-| `ComboBox` | a drop-down choice | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex`, `SelectedItem`, `PlaceholderText` | `SelectionChanged` | ComboBox, `<select>` |
+| `ComboBox` | a drop-down choice, or several (`SelectionMode` Multiple: check boxes in a list that stays open, the texts chosen or how many in the box) | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex`, `SelectedItem`, `PlaceholderText`, `SelectionMode`, `SelectedValues`, `SelectedItems`, `ShowsSelectAll` | `SelectionChanged` | ComboBox, `<select multiple>`, CheckedComboBox |
 | `ColormapPicker` | a combo box of colormaps | `Colormaps`, `Colormap` | `SelectionChanged` | — |
 | `Slider` | a value on a track | `Minimum`, `Maximum`, `Value`, `TickFrequency`, `IsSnapToTickEnabled`, `TickPlacement`, `Orientation` | `ValueChanged` | Slider, TrackBar, `<input type=range>` |
 | `RangeSlider` | a range with two thumbs | `LowerValue`, `UpperValue`, `MinimumRange` | `RangeChanged` | RangeSlider |
@@ -146,7 +147,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
 | `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group: tiles or a list, items to choose or to run | `Command`, `Size`, `Kind`, `IsChecked`, `Items` (`OnClick`, `Category`, `ContextMenu`), `ItemLayout`, `PopupPlacement`, `SelectedIndex` | `Click`, `SelectionChanged`, `ItemMenuOpening` | RibbonButton, RibbonSplitButton, RibbonGallery |
 | `TitleBar` | a window's title bar drawn in the figure; replaces the form's (`TitleBarHost`, `ReplaceTitleBar()`) | `Title`, `Icon`, `ShowMinimize`, `ShowMaximize`, `ShowClose`, `CanMove`, `IsActive`, `Style` | `ButtonClicked` | custom title bar, WindowChrome |
-| `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
+| `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts (a button or an item shows the command's text and icon, each where it has none of its own; its `Shortcut` runs it anywhere in the figure, from a ribbon, a button or a menu bar, also from a field being typed in: [Shortcuts while typing](#shortcuts-while-typing)) | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
 | `TabControl` | pages one over the other, chosen by tabs; for documents, tabs that close, show a change and move (`TabStyle.Documents`) | `Items` (`TabItem`: `Header`, `Icon`, `Content`, `CanClose`, `IsModified`, `ToolTip`, `Description`), `SelectedIndex`, `SelectedItem`, `TabStripPlacement`, `UnderlinesTab`, `CanReorderTabs` | `SelectionChanged`, `TabClosing`, `TabClosed`, `TabMoved`, `TabMenuOpening` | TabControl |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
@@ -1157,6 +1158,19 @@ namespace AtlasPlot.Examples.DrawingExtensions
 <sub>source: [`src/examples/AtlasPlot.Examples.DrawingExtensions/Program.cs`](../src/examples/AtlasPlot.Examples.DrawingExtensions/Program.cs)</sub>
 <!-- /include -->
 
+## Shortcuts while typing
+
+The `Shortcut` of a command of a ribbon, a button or a menu bar runs it anywhere in the figure. While a field is typed in
+(a `TextBox`, a `TextArea`, a cell being edited, the system's text box that Windows Forms, Avalonia or Blazor puts over a
+field), the field keeps the keys it uses, even when they do nothing at that moment: the arrows, Home, End, Page Up and Down,
+Delete, Backspace, Insert, Enter, Tab, Escape, and Ctrl with C, V, X, A, Z or Y. Any other key with Ctrl or with Alt, and
+F1 to F12, reach the commands; Ctrl and Alt together (AltGr, which types a character) stay text, and a key with neither is
+always text. Before the command runs, the field writes what was typed as leaving it would (its binding, the object of its
+cell), so Ctrl+S saves what is on the screen; the field keeps the keyboard and the caret. In Blazor, a page served by
+WebAssembly stops the browser's own use of the key (saving the page); on a server the command runs and the browser may act
+too. With a field focused that does not type (a list, a slider), a key with Ctrl or Alt goes to it first (Ctrl+C copies
+the rows of a list), and to the commands when it does not use it.
+
 ## Moving to Avalonia
 
 The controls that Avalonia has too are called as there, so a user interface written here can move to Avalonia later (or the other way)
@@ -1177,6 +1191,8 @@ to change:
 | `slider.Bind(model, m => m.Amplitude)` | `slider.Bind(Slider.ValueProperty, new Binding("Amplitude") { Source = model })` or XAML |
 | `label.Bind(l => l.Text, new Binding("Name"))`, the property named in code | `label.Bind(TextBlock.TextProperty, new Binding("Name"))`; `Binding`, `DataContext`, `Mode` and the rest are the same (`Avalonia.Data`) |
 | the default mode: both ways for a property with a `…Changed` event | both ways for the properties declared so (`Text`, `Value`, `IsChecked`...) |
+| `HyperlinkButton` opens an http, https or mailto `NavigateUri` with the launcher of the control that shows the figure (Avalonia's, a new tab of the browser in Blazor, the system's program in Windows Forms) | the same; any other address only raises `Click` here |
+| `ComboBox.SelectionMode` Multiple, `SelectedValues`, `ShowsSelectAll` | a `ComboBox` holds one choice: a `ListBox` with `SelectionMode="Multiple"` in a `Flyout` of a `DropDownButton`, or a third-party CheckComboBox |
 | a `FigureCommand` (an `ICommand`) | works as it is in `Button.Command` and `MenuItem.Command` |
 | `Button.Icon`, `Label` on sliders and fields, `NumericUpDown.Unit` | a panel with an image or a `TextBlock` in it |
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |

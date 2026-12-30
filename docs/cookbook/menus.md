@@ -107,7 +107,7 @@ Simulate.RightClick(figure.Input, Center(side.Children[1].LastRect));
 
 ## A toolbar for any window
 
-A StackPanel lays out a combo box, a date picker, a color picker and a button in a row, each as large as it wants. Here it is docked at the top of a figure; in a Windows Forms window, form.Controls.Add(new ControlHost(toolbar)) puts the same panel among the other controls of a form, where the lists, the calendar and the colors open past its edges.
+A StackPanel lays out combo boxes, a date picker, a color picker and a button in a row, each as large as it wants. The second combo box chooses several (SelectionMode Multiple): its list has a check box per option and stays open as they are checked, ShowsSelectAll adds an item that checks them all, and the box shows the texts chosen, or how many where they do not fit; SelectedValues holds what is chosen (the objects of an ItemsSource), in a collection of yours if you give one, and follows it both ways. Here it is docked at the top of a figure, with two series checked; in a Windows Forms window, form.Controls.Add(new ControlHost(toolbar)) puts the same panel among the other controls of a form, where the lists, the calendar and the colors open past its edges.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-toolbar-for-any-window.png" alt="A toolbar for any window">
 
@@ -116,6 +116,8 @@ A StackPanel lays out a combo box, a date picker, a color picker and a button in
 ```cs
 var axes = new Axes2D();
 var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var cosine = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2, phase: Math.PI / 2));
+var slow = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 1, phase: 1));
 
 var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = 8 };
 var width = new ComboBox("Thin", "Medium", "Thick") { SelectedItem = "Medium" };
@@ -128,13 +130,27 @@ var date = new CalendarDatePicker(new DateTime(2026, 3, 14)) { CustomDateFormatS
 date.SelectedDateChanged += (sender, e) => { axes.Plot.Title(string.Format("Measured on {0:yyyy-MM-dd}", date.SelectedDate)); axes.Invalidate(); };
 var fit = new Button("Fit");
 fit.Click += (sender, e) => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); };
+var series = new ComboBox("Sine", "Cosine", "Shifted") { SelectionMode = SelectionMode.Multiple, ShowsSelectAll = true, PlaceholderText = "Series" };
+Action showSeries = () =>
+{
+    line.IsVisible = series.SelectedItems.Contains("Sine");
+    cosine.IsVisible = series.SelectedItems.Contains("Cosine");
+    slow.IsVisible = series.SelectedItems.Contains("Shifted");
+    axes.Invalidate();
+};
+series.SelectionChanged += (sender, e) => showSeries();
+series.SelectedValues.Add("Sine");
+series.SelectedValues.Add("Cosine");
 toolbar.Children.Add(width);
+toolbar.Children.Add(series);
 toolbar.Children.Add(date);
 toolbar.Children.Add(color);
 toolbar.Children.Add(fit);
 
 figure.Add(toolbar, DockPlacement.Top);
 figure.Add(axes);
+figure.Layout(640, 480);
+series.Open();   // the list of several, open
 ```
 
 <a id="controls-menu-bar-and-dropdown"></a>

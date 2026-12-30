@@ -47,6 +47,8 @@ namespace AtlasPlot
                 // the controls
                 { "Search…", "Pesquisar…" },
                 { "Choose…", "Escolher…" },
+                { "Select all", "Selecionar tudo" },
+                { "{0} chosen", "{0} escolhidos" },
                 { "Select a date", "Selecione uma data" },
                 { "File", "Arquivo" },
                 { "More", "Mais" },
@@ -145,6 +147,8 @@ namespace AtlasPlot
                 { "Check", "Marcar" },
                 { "Uncheck", "Desmarcar" },
                 { "Press", "Pressionar" },
+                { "Open link", "Abrir link" },
+                { "link", "link" },
                 { "Play", "Reproduzir" },
                 { "Pause", "Pausar" },
                 { "on", "ligado" },

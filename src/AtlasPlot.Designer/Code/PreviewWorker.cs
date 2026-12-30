@@ -681,6 +681,9 @@ namespace AtlasPlot.Designer.Code
                 string parameters = DesignTypes.HandlerParameters(ev, behind);
                 return new EventDescription { Name = ev.Name, HandlerParameters = parameters, Usings = behind.Added.ToArray(), Description = DesignTypes.DescriptionOf(ev) };
             }).ToArray();
+            // a command: the method it runs, written as a handler (Execute += this.OnSave), a method with no parameters
+            if (typeof(AtlasPlot.Interactivity.FigureCommand).IsAssignableFrom(t))
+                result.Events = result.Events.Concat(new[] { new EventDescription { Name = "Execute", HandlerParameters = "", Usings = new string[0], Description = "The method of the code-behind that runs the command" } }).ToArray();
 
             var element = n.Live as FigureElement;
             Type panel = n.Parent != null ? n.Parent.Type : null;
@@ -824,6 +827,7 @@ namespace AtlasPlot.Designer.Code
             if (t == typeof(RowDefinitions)) return PropertyKind.Rows;
             if (t == typeof(ColumnDefinitions)) return PropertyKind.Columns;
             if (typeof(IconSource).IsAssignableFrom(t)) return PropertyKind.Icon;
+            if (t == typeof(Uri)) return PropertyKind.Uri;
             return PropertyKind.Code;
         }
 
@@ -846,6 +850,7 @@ namespace AtlasPlot.Designer.Code
                 case PropertyKind.Rows: return string.Join(",", ((RowDefinitions)value).Select(r => CodeValues.GridText(r.Height)));
                 case PropertyKind.Columns: return string.Join(",", ((ColumnDefinitions)value).Select(r => CodeValues.GridText(r.Width)));
                 case PropertyKind.Icon: return "(icon)";
+                case PropertyKind.Uri: return ((Uri)value).OriginalString;
                 default: return Convert.ToString(value, inv);
             }
         }

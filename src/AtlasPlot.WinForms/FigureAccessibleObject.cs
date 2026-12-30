@@ -162,6 +162,7 @@ namespace AtlasPlot.WinForms
                     switch (Ask(peer.GetAutomationControlType))
                     {
                         case AutomationControlType.Button: return AccessibleRole.PushButton;
+                        case AutomationControlType.Hyperlink: return AccessibleRole.Link;
                         case AutomationControlType.Calendar: case AutomationControlType.ComboBox: return AccessibleRole.DropList;
                         case AutomationControlType.CheckBox: return AccessibleRole.CheckButton;
                         case AutomationControlType.Edit: return AccessibleRole.Text;

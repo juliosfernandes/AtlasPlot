@@ -357,6 +357,9 @@ namespace AtlasPlot.Interactivity
             }
             // a drag belongs to what it started on until the button is up, also while it crosses a ribbon
             bool held = action is IMouseAction && (captured != null || primary != null || gestures.IsDragging);
+            // typing: the field keeps its keys; another key with Ctrl or Alt (not both: AltGr types), or F1 to F12, runs a
+            // command of the figure once what was typed is written, the field keeping the keyboard and the caret
+            if (down != null && typing && !modal && !menuOpen && RunShortcutWhileTyping(down.Key, Keys.Modifiers)) { Keys.Process(action); return true; }
             if (!typing && !modal && !held)
                 foreach (FigureElement e in new List<FigureElement>(Figure.Elements))
                 {
@@ -366,9 +369,107 @@ namespace AtlasPlot.Interactivity
                     if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
                     if (own.NeedsRedraw) e.Invalidate();   // it let the action go on, but looks different
                 }
+            // the shortcut of a command of a button or a menu bar of the figure (a ribbon runs its own, as a filter)
+            if (down != null && !typing && !modal && !menuOpen && !down.Key.IsModifier)
+            {
+                // a focused control keeps the keys it uses with Ctrl or Alt (Ctrl+C in a list) before a command takes them
+                if (focused != null && (Keys.Modifiers & (Modifiers.Control | Modifiers.Alt)) != 0)
+                {
+                    InputResult own = SendToFocused(down);
+                    if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
+                }
+                Action run = FindShortcut(down.Key, Keys.Modifiers);
+                if (run != null) { run(); Keys.Process(action); return true; }
+            }
             bool changed = ProcessAction(action);
             if (watched) ChangedViewsOnly = false;
             return changed | watched;
+        }
+
+        /// <summary>
+        /// True for the keys a field that is typed in keeps, with any modifier, even when they do nothing there now: the
+        /// arrows, Home, End, Page Up and Down, Delete, Backspace, Insert, Enter, Tab, Escape, and Ctrl with C, V, X, A, Z or Y.
+        /// </summary>
+        internal static bool IsTypingKey(Key key, Modifiers modifiers)
+        {
+            switch (key.Name)
+            {
+                case "Left": case "Right": case "Up": case "Down": case "Home": case "End": case "PageUp": case "PageDown":
+                case "Delete": case "Back": case "Insert": case "Enter": case "Tab": case "Escape":
+                    return true;
+                case "C": case "V": case "X": case "A": case "Z": case "Y":
+                    return (modifiers & Modifiers.Control) != 0;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// True for keys that may be a shortcut while a field is typed in: F1 to F12, or Ctrl or Alt (not both: AltGr, which
+        /// types a character) with a key the field does not keep. A key with neither is always text.
+        /// </summary>
+        internal static bool IsShortcutWhileTyping(Key key, Modifiers modifiers)
+        {
+            if (key.IsModifier || IsTypingKey(key, modifiers)) return false;
+            string n = key.Name;
+            int f;
+            if (n.Length >= 2 && n[0] == 'F' && int.TryParse(n.Substring(1), out f) && f >= 1 && f <= 12) return true;
+            bool ctrl = (modifiers & Modifiers.Control) != 0, alt = (modifiers & Modifiers.Alt) != 0;
+            return ctrl != alt;
+        }
+
+        /// <summary>
+        /// While a field is typed in (this figure's, or the system's box over it): runs the command whose shortcut these keys
+        /// are, after the field writes what was typed (to its binding, its cell), the field keeping the keyboard. True when one ran.
+        /// </summary>
+        internal bool RunShortcutWhileTyping(Key key, Modifiers modifiers)
+        {
+            if (ModalDialog != null || OpenMenu != null || !IsShortcutWhileTyping(key, modifiers)) return false;
+            Action run = FindShortcut(key, modifiers);
+            if (run == null) return false;
+            var field = KeyboardFocus as FigureElement;
+            if (field != null) field.CommitTyped();
+            run();
+            return true;
+        }
+
+        // what runs the command whose Shortcut is these keys: of a ribbon, a button or a menu bar shown and enabled; or null
+        private Action FindShortcut(Key key, Modifiers modifiers)
+        {
+            if (key.IsModifier) return null;
+            foreach (FigureElement e in new List<FigureElement>(Figure.Elements))
+            {
+                if (!e.IsVisible) continue;
+                var ribbon = e as Controls.Ribbon;
+                if (ribbon != null)
+                {
+                    if (!ribbon.BindsShortcuts) continue;
+                    foreach (FigureCommand c in ribbon.Commands())
+                        if (c.Matches(key, modifiers)) { FigureCommand found = c; return () => found.Run(); }
+                    continue;
+                }
+                var button = e as Controls.Button;
+                var command = button != null ? button.Command as FigureCommand : null;
+                if (command != null && button.IsEnabled && command.Matches(key, modifiers) && button.IsCheckedForErrors) return button.PerformClick;
+                var bar = e as Controls.Menu;
+                if (bar == null || !bar.IsCheckedForErrors) continue;
+                Controls.MenuItem item = FindShortcut(bar.Items, key, modifiers);
+                if (item != null) return item.Invoke;   // as a click on it: its OnClick, else its command
+            }
+            return null;
+        }
+
+        private static Controls.MenuItem FindShortcut(IEnumerable<Controls.MenuItem> items, Key key, Modifiers modifiers)
+        {
+            foreach (Controls.MenuItem item in items)
+            {
+                if (item.Command != null && item.IsEnabled && item.Command.Matches(key, modifiers)) return item;
+                if (item.HasSubMenu)
+                {
+                    Controls.MenuItem inner = FindShortcut(item.Items, key, modifiers);
+                    if (inner != null) return inner;
+                }
+            }
+            return null;
         }
 
         /// <summary>

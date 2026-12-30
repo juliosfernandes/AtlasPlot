@@ -223,6 +223,7 @@ namespace AtlasPlot.Automation
                 case AutomationControlType.ToolBar: return "toolbar";
                 case AutomationControlType.ToolTip: return "message";
                 case AutomationControlType.Window: return "dialog";
+                case AutomationControlType.Hyperlink: return "link";
                 default: return type.ToString().ToLowerInvariant();
             }
         }

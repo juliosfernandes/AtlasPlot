@@ -143,6 +143,8 @@ namespace AtlasPlot.Designer.Code
         Columns,
         /// <summary>An icon.</summary>
         Icon,
+        /// <summary>An address (a link's NavigateUri).</summary>
+        Uri,
     }
 
     /// <summary>A property of the node selected, as the inspector shows it.</summary>

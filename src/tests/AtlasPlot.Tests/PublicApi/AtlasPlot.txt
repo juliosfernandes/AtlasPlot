@@ -176,6 +176,7 @@ AtlasPlot.Automation.AutomationControlType.ComboBox = 4
 AtlasPlot.Automation.AutomationControlType.Custom = 5
 AtlasPlot.Automation.AutomationControlType.Edit = 6
 AtlasPlot.Automation.AutomationControlType.Group = 7
+AtlasPlot.Automation.AutomationControlType.Hyperlink = 24
 AtlasPlot.Automation.AutomationControlType.Image = 8
 AtlasPlot.Automation.AutomationControlType.List = 9
 AtlasPlot.Automation.AutomationControlType.Menu = 10
@@ -510,6 +511,7 @@ AtlasPlot.Controls.Button.InkOverflow : protected override Single { get; }
 AtlasPlot.Controls.Button.IsEnabledCore : protected override Boolean { get; }
 AtlasPlot.Controls.Button.IsPointerOver : Boolean { get; }
 AtlasPlot.Controls.Button.IsPressed : Boolean { get; }
+AtlasPlot.Controls.Button.OnClick() : protected virtual Void
 AtlasPlot.Controls.Button.OnKey(AtlasPlot.Interactivity.Key key) : protected virtual AtlasPlot.Interactivity.InputResult
 AtlasPlot.Controls.Button.PerformClick() : Void
 AtlasPlot.Controls.Button.PressedFillColor : ScottPlot.Color { get; set; }
@@ -692,8 +694,12 @@ AtlasPlot.Controls.ComboBox.PlaceholderText : String { get; set; }
 AtlasPlot.Controls.ComboBox.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : override Void
 AtlasPlot.Controls.ComboBox.SelectedIndex : Int32 { get; set; }
 AtlasPlot.Controls.ComboBox.SelectedItem : String { get; set; }
+AtlasPlot.Controls.ComboBox.SelectedItems : System.Collections.Generic.IReadOnlyList<String> { get; }
 AtlasPlot.Controls.ComboBox.SelectedValue : Object { get; set; }
+AtlasPlot.Controls.ComboBox.SelectedValues : System.Collections.IList { get; set; }
 AtlasPlot.Controls.ComboBox.SelectionChanged : event EventHandler
+AtlasPlot.Controls.ComboBox.SelectionMode : AtlasPlot.Controls.SelectionMode { get; set; }
+AtlasPlot.Controls.ComboBox.ShowsSelectAll : Boolean { get; set; }
 AtlasPlot.Controls.ComboBox.TextIndent : protected virtual Single { get; }
 AtlasPlot.Controls.ComboBox.new(params String[] options)
 AtlasPlot.Controls.ContextMenu : class AtlasPlot.FigureElement, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
@@ -1086,6 +1092,14 @@ AtlasPlot.Controls.HoverPanel.TabChanged : event EventHandler
 AtlasPlot.Controls.HoverPanel.Tabs : System.Collections.Generic.List<String> { get; }
 AtlasPlot.Controls.HoverPanel.Title : String { get; set; }
 AtlasPlot.Controls.HoverPanel.new(String title = null, AtlasPlot.Controls.PanelIcon icon = 0)
+AtlasPlot.Controls.HyperlinkButton : class AtlasPlot.Controls.Button
+AtlasPlot.Controls.HyperlinkButton.IsVisited : Boolean { get; set; }
+AtlasPlot.Controls.HyperlinkButton.NavigateUri : Uri { get; set; }
+AtlasPlot.Controls.HyperlinkButton.OnClick() : protected override Void
+AtlasPlot.Controls.HyperlinkButton.Opens(Uri uri) : static Boolean
+AtlasPlot.Controls.HyperlinkButton.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : override Void
+AtlasPlot.Controls.HyperlinkButton.new()
+AtlasPlot.Controls.HyperlinkButton.new(String text, Uri navigateUri = null)
 AtlasPlot.Controls.IValueConverter : interface
 AtlasPlot.Controls.IValueConverter.Convert(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
 AtlasPlot.Controls.IValueConverter.ConvertBack(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
@@ -1303,6 +1317,7 @@ AtlasPlot.Controls.MenuItem.Items : System.Collections.Generic.List<AtlasPlot.Co
 AtlasPlot.Controls.MenuItem.OnClick : Action { get; set; }
 AtlasPlot.Controls.MenuItem.Separator() : static AtlasPlot.Controls.MenuItem
 AtlasPlot.Controls.MenuItem.SetIcon(AtlasPlot.Icons.IconSource icon, ScottPlot.Color? color = null) : AtlasPlot.Controls.MenuItem
+AtlasPlot.Controls.MenuItem.StaysOpenOnClick : Boolean { get; set; }
 AtlasPlot.Controls.MenuItem.Submenu(String text, params AtlasPlot.Controls.MenuItem[] items) : static AtlasPlot.Controls.MenuItem
 AtlasPlot.Controls.MenuItem.new()
 AtlasPlot.Controls.MenuItem.new(AtlasPlot.Interactivity.FigureCommand command)
@@ -2134,6 +2149,7 @@ AtlasPlot.Controls.TextEditSession.SelectionLength : Int32 { get; }
 AtlasPlot.Controls.TextEditSession.SelectionStart : Int32 { get; }
 AtlasPlot.Controls.TextEditSession.SendKey(AtlasPlot.Interactivity.Key key) : Boolean
 AtlasPlot.Controls.TextEditSession.SetText(String text) : Void
+AtlasPlot.Controls.TextEditSession.Shortcut(AtlasPlot.Interactivity.Key key, AtlasPlot.Interactivity.Modifiers modifiers) : Boolean
 AtlasPlot.Controls.TextEditSession.Submit() : Void
 AtlasPlot.Controls.TextEditSession.Text : String { get; }
 AtlasPlot.Controls.TextEditSession.TextColor : ScottPlot.Color { get; }
@@ -2826,6 +2842,7 @@ AtlasPlot.Interactivity.FigureCommand.Run(Boolean alreadyFlipped = False) : Bool
 AtlasPlot.Interactivity.FigureCommand.Shortcut : String { get; set; }
 AtlasPlot.Interactivity.FigureCommand.Text : String { get; set; }
 AtlasPlot.Interactivity.FigureCommand.Toggle(String text, Boolean isChecked, Action<Boolean> toggled, AtlasPlot.Icons.IconSource icon = null) : static AtlasPlot.Interactivity.FigureCommand
+AtlasPlot.Interactivity.FigureCommand.new()
 AtlasPlot.Interactivity.FigureCommand.new(String text, Action execute = null, AtlasPlot.Icons.IconSource icon = null)
 AtlasPlot.Interactivity.FigureCursor : enum
 AtlasPlot.Interactivity.FigureCursor.Cross = 1
@@ -4902,6 +4919,7 @@ AtlasPlot.Theme.FontName : String { get; set; }
 AtlasPlot.Theme.FontSize : Single { get; set; }
 AtlasPlot.Theme.IsDark : Boolean { get; }
 AtlasPlot.Theme.Light() : static AtlasPlot.Theme
+AtlasPlot.Theme.Link : ScottPlot.Color { get; set; }
 AtlasPlot.Theme.MutedText : ScottPlot.Color { get; set; }
 AtlasPlot.Theme.StylesAxes : Boolean { get; set; }
 AtlasPlot.Theme.Surface : ScottPlot.Color { get; set; }

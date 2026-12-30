@@ -281,6 +281,20 @@ namespace AtlasPlot.Designer.Ui
                 EditItems(n, items);
             };
             inspector.IconRequested = p => { if (session.Selected != null) ShowIconPicker(session.Selected, p.Name); };
+            inspector.Commands = () => session.Commands().Select(c => c.Field).ToArray();
+            inspector.NewCommandRequested = p =>
+            {
+                DesignNode user = session.Selected;
+                if (user == null) return;
+                // the new command takes the text the control shows, which then comes from it
+                string own = user.Get("Content") ?? user.Get("Header") ?? user.Get("Text");
+                string text = own != null && own.StartsWith("\"", StringComparison.Ordinal) ? CSharpText.Unquote(own) : null;
+                Run(() =>
+                {
+                    DesignNode command = session.AddCommand(text);
+                    session.UseCommand(user, command);
+                });
+            };
             inspector.Problem = Say;
             inspector.CopyText = text => ToClipboard(text);
             inspector.FileRequested = (p, use) =>
@@ -1448,6 +1462,7 @@ namespace AtlasPlot.Designer.Ui
                 items.Add(MenuItem.Submenu("Events", events.ToArray()));
             }
             if ((isView || n == session.Doc.Root) && !session.HasTitleBar) items.Add(new MenuItem("Add title bar", () => Run(() => session.AddTitleBar())));
+            if (isView) items.Add(new MenuItem("Add command", () => Run(() => session.AddCommand())));
             // the menu of a right click on it: added, or chosen to edit (shown open on the page)
             if (n.Info != null && n.Info.Kind == "Element" && !session.Doc.Components.Contains(n))
             {
@@ -2662,6 +2677,7 @@ namespace AtlasPlot.Designer.Ui
                     var n = i.Tag as DesignNode;
                     var t = i as TreeViewItem;
                     if (n != null && t != null && i.Items.Count > 0 && !t.IsExpanded) state.Folded.Add(n.Field);
+                    else if (n == null && t != null && t.Text == "Commands" && !t.IsExpanded) state.Folded.Add("(commands)");
                     walk(i.Items);
                 }
             };
@@ -2723,8 +2739,15 @@ namespace AtlasPlot.Designer.Ui
             DesignNode viewMenu = session.ContextMenuOf(session.Doc.View);
             if (viewMenu != null && session.OwnerOfMenu(viewMenu) == session.Doc.View) view.Items.Add(OutlineItem(viewMenu, state.Folded));   // the view's own
             outline.Items.Add(view);
-            // the components at the end; a context menu inside its control instead
-            foreach (DesignNode c in session.Doc.Components.Where(c => session.OwnerOfMenu(c) == null)) outline.Items.Add(OutlineItem(c, state.Folded));
+            // the components at the end; a context menu inside its control instead; the commands in a list of their own
+            foreach (DesignNode c in session.Doc.Components.Where(c => session.OwnerOfMenu(c) == null && !DesignSession.IsCommand(c))) outline.Items.Add(OutlineItem(c, state.Folded));
+            List<DesignNode> commands = session.Commands();
+            if (commands.Count > 0)
+            {
+                var list = new TreeViewItem("Commands", commands.Count + (commands.Count == 1 ? " command" : " commands")) { IsExpanded = !state.Folded.Contains("(commands)"), Icon = Fluent.Command };
+                foreach (DesignNode c in commands) list.Items.Add(CommandItem(c));
+                outline.Items.Add(list);
+            }
             outlineOf = session.FilePath;
             outline.ScrollOffset = state.Scroll;
             // the selection as it was, its lines selected where they are: a branch folded over one stays folded, and the
@@ -2734,6 +2757,23 @@ namespace AtlasPlot.Designer.Ui
             try { outline.SelectedItems = session.Selection.Select(n => Find(outline.Items, n)).Where(i => i != null).ToList(); }
             finally { updating = was; }
             outline.Invalidate();
+        }
+
+        // a command in the list: its name, then its text, shortcut, method and how many run it
+        private ViewItem CommandItem(DesignNode c)
+        {
+            Func<string, string> text = name => { string code = c.Get(name); return code != null && code.StartsWith("\"", StringComparison.Ordinal) ? CSharpText.Unquote(code) : null; };
+            var parts = new List<string>();
+            if (text("Text") != null) parts.Add(text("Text"));
+            if (text("Shortcut") != null) parts.Add(text("Shortcut"));
+            DesignEvent run = c.Events.FirstOrDefault(e => e.Name == "Execute");
+            parts.Add(run != null ? "→ " + run.Handler : "→ no method");
+            int users = session.UsersOf(c).Count;
+            parts.Add(users == 0 ? "not used" : users == 1 ? "1 use" : users + " uses");
+            var item = new TreeViewItem(c.Field + "   " + string.Join(" · ", parts), string.Join(" · ", parts)) { Tag = c };
+            if (c.Type != null) item.Icon = icons.For(c.Type);
+            if (c.Problems.Count > 0) item.Text += "  ⚠";
+            return item;
         }
 
         private ViewItem OutlineItem(DesignNode n, HashSet<string> folded)

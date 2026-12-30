@@ -408,6 +408,14 @@ namespace AtlasPlot.Controls
             UpdateSource();
         }
 
+        /// <summary>What was typed and waits for the field to be left: written now (a shortcut runs a command meanwhile).</summary>
+        internal void WritePending()
+        {
+            if (!dirty) return;
+            dirty = false;
+            UpdateSource();
+        }
+
         private void OnLostFocus(object sender, EventArgs e)
         {
             if (!dirty) return;

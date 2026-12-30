@@ -22,7 +22,6 @@ namespace AtlasPlot.Controls
         public MenuItem(FigureCommand command)
         {
             Command = command;
-            if (command != null && command.Icon != null) SetIcon(command.Icon);
         }
 
         private string text, shortcut;
@@ -33,13 +32,43 @@ namespace AtlasPlot.Controls
         /// The command this item shows and runs, or null. Its text, shortcut, enabled and checked state are used where
         /// the item's own are not set, and choosing the item runs it.
         /// </summary>
-        public FigureCommand Command { get; set; }
+        public FigureCommand Command
+        {
+            get { return command; }
+            set { command = value; }
+        }
+        private FigureCommand command;
+
+        // the picture of the command, for an item with none of its own: drawn as it is when the menu is drawn
+        private Icons.IconSource commandIcon;
+        private Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> commandDrawing;
+
+        private Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> CommandDrawing
+        {
+            get
+            {
+                Icons.IconSource now = command != null ? command.Icon : null;
+                if (now == null) return null;
+                if (!ReferenceEquals(now, commandIcon)) { commandIcon = now; commandDrawing = now.ToDrawing(new ScottPlot.Color(64, 64, 64)); }
+                return commandDrawing;
+            }
+        }
 
         /// <summary>The text shown.</summary>
         public string Header { get { return text ?? (Command != null ? Command.Text : null); } set { text = value; } }
 
         /// <summary>What the item does when chosen (with a <see cref="Command"/> and no action, the command runs).</summary>
         public Action OnClick { get; set; }
+
+        /// <summary>
+        /// True: choosing it leaves its menu open, as Avalonia's StaysOpenOnClick (a check box of a list of several choices);
+        /// its <see cref="IsChecked"/> flips and its action runs at once.
+        /// </summary>
+        public bool StaysOpenOnClick { get; set; }
+
+        // drawn as a check box (empty when not checked), and as one half checked (a dash): the choices of a combo box of several
+        internal bool ShowsCheckBox;
+        internal bool IsIndeterminate;
 
         /// <summary>Raised when the item is chosen, before <see cref="OnClick"/> or the command runs.</summary>
         public event EventHandler Click;
@@ -96,7 +125,8 @@ namespace AtlasPlot.Controls
         /// A picture drawn before the text in drawn menus (a colormap's gradient, a color, an icon): the canvas and the
         /// square to fill. Null: none. Native menus show no picture.
         /// </summary>
-        public Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> Icon { get; set; }
+        public Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> Icon { get { return ownIcon ?? CommandDrawing; } set { ownIcon = value; } }
+        private Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> ownIcon;
 
         /// <summary>Width of the <see cref="Icon"/> in drawn menus, in pixels (0: a square).</summary>
         public float IconWidth { get; set; }
@@ -116,7 +146,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The icon given to <see cref="SetIcon"/>, or null when <see cref="Icon"/> is another drawing.</summary>
-        internal Icons.IconSource IconSource { get { return Icon != null && Icon == sourceDrawing ? source : null; } }
+        internal Icons.IconSource IconSource { get { return ownIcon != null ? (ownIcon == sourceDrawing ? source : null) : CommandDrawing != null ? commandIcon : null; } }
         private Icons.IconSource source;
         private Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> sourceDrawing;
 

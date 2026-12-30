@@ -312,6 +312,12 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Called when the editor of an icon is clicked.</summary>
         public Action<PropertyDescription> IconRequested { get; set; }
 
+        /// <summary>The commands of the view (their fields), offered by the row Command of a button, a menu item or a ribbon button.</summary>
+        public Func<string[]> Commands { get; set; }
+
+        /// <summary>Asks for a new command of the view, which the row Command of <see cref="PropertyDescription"/> then runs.</summary>
+        public Action<PropertyDescription> NewCommandRequested { get; set; }
+
         /// <summary>Called when the button of a file path is clicked, with what to do with the path chosen.</summary>
         public Action<PropertyDescription, Action<string>> FileRequested { get; set; }
 
@@ -850,6 +856,10 @@ namespace AtlasPlot.Designer.Ui
             // code the designer would not write itself (a field, a call, a style): kept and edited as code
             bool ownCode = p.IsOwnCode;
             if (p.Editor == "Code") ownCode = true;
+            // the commands of the view to choose from: unless it holds code of another kind (a command of the code-behind)
+            if (p.Name == "Command" && Commands != null && (p.TypeName == "ICommand" || p.TypeName == "FigureCommand") && p.Editor != "Code"
+                && (p.FileCode == null || (p.FileCode.StartsWith("this.", StringComparison.Ordinal) && Commands().Contains(p.FileCode.Substring(5)))))
+                return CommandEditor(p);
             if (!ownCode && p.Kind == PropertyKind.Text && p.Editor == "MultilineText") return MultilineEditor(p);
             if (!ownCode && p.Kind == PropertyKind.Text && p.Editor == "FilePath") return FileEditor(p);
             switch (ownCode ? PropertyKind.Code : p.Kind)
@@ -904,6 +914,14 @@ namespace AtlasPlot.Designer.Ui
                     return ColorEditor(p);
                 case PropertyKind.Thickness:
                     return ThicknessEditor(p);
+                case PropertyKind.Uri:
+                    return TextEditor(p, p.ValueText ?? "", "https://", text =>
+                    {
+                        if (text.Length == 0) return "null";
+                        Uri uri;
+                        if (!Uri.TryCreate(text, UriKind.RelativeOrAbsolute, out uri)) throw new FormatException("an address, as https://example.org");
+                        return CodeValues.ToCode(uri, typeof(Uri), Resolver());
+                    });
                 case PropertyKind.Rows:
                     return SizesEditor(p, "rows", text => CodeValues.ToCode(new RowDefinitions(text), typeof(RowDefinitions), Resolver()));
                 case PropertyKind.Columns:
@@ -1138,6 +1156,28 @@ namespace AtlasPlot.Designer.Ui
             browse.Margin = new Thickness(4, 0, 0, 0);
             row.Children.AddRange(new FigureElement[] { browse, box });
             return row;
+        }
+
+        // the commands of the view to choose from, none, or a new one
+        private FigureElement CommandEditor(PropertyDescription p)
+        {
+            string[] commands = Commands();
+            string now = p.FileCode != null && p.FileCode.StartsWith("this.", StringComparison.Ordinal) ? p.FileCode.Substring(5) : null;
+            var choices = new List<string> { "(none)" };
+            choices.AddRange(commands);
+            if (now != null && !commands.Contains(now)) choices.Add(now + " (not in the view)");
+            choices.Add("New command…");
+            int at = now == null ? 0 : Array.IndexOf(commands, now) >= 0 ? Array.IndexOf(commands, now) + 1 : choices.Count - 2;
+            var box = new ComboBox(choices.ToArray()) { SelectedIndex = at, ToolTip = "The command it runs: its text, icon and shortcut, where it has none of its own" };
+            box.SelectionChanged += (s, e) =>
+            {
+                int i = box.SelectedIndex;
+                if (filling || i < 0 || i == at) return;
+                if (i == 0) Send(p, p.DefaultCode ?? "null");
+                else if (i == choices.Count - 1) { if (NewCommandRequested != null) NewCommandRequested(p); }
+                else if (i <= commands.Length) Send(p, "this." + commands[i - 1]);
+            };
+            return box;
         }
 
         private void Send(PropertyDescription p, string code)

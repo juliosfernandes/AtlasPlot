@@ -335,6 +335,7 @@ namespace AtlasPlot.Designer.Code
         public static bool IsShown(string name, Type type)
         {
             if (HiddenProperties.Contains(name)) return false;
+            if (type != null && typeof(Delegate).IsAssignableFrom(type)) return false;   // a command's Execute: written as a handler
             return !((name == "Content" || name == "Child") && type != null && typeof(FigureElement).IsAssignableFrom(type));
         }
 

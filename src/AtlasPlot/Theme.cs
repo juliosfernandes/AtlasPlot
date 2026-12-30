@@ -25,6 +25,7 @@ namespace AtlasPlot
             Border = DefaultBorder;
             Accent = DefaultAccent;
             Error = isDark ? new Color(255, 153, 164) : new Color(196, 43, 28);
+            Link = HyperlinkButton.DefaultLink(isDark);
         }
 
         /// <summary>The default look: white, with dark gray text and blue accents.</summary>
@@ -56,6 +57,9 @@ namespace AtlasPlot
 
         /// <summary>The color of errors: the border of a field whose value is wrong, its message, the icon of a cell.</summary>
         public Color Error { get; set; }
+
+        /// <summary>The text of a link (<see cref="HyperlinkButton"/>); one already visited is drawn toward purple.</summary>
+        public Color Link { get; set; }
 
         /// <summary>The font family of the controls (null: the default font).</summary>
         public string FontName { get; set; }
@@ -250,7 +254,9 @@ namespace AtlasPlot
             Color face = new Color(41, 41, 41), white = new Color(255, 255, 255);
 
             var button = e as Button;
-            if (button != null) yield return Of("Style", () => button.Style, v => button.Style = v, ControlStyle.Light, t => t.Control());
+            var link = e as HyperlinkButton;
+            if (link != null) yield return Of("Style", () => link.Style, v => link.Style = v, () => HyperlinkButton.LinkStyle(false, null), t => t.Styled(HyperlinkButton.LinkStyle(t.IsDark, t.Link)));
+            else if (button != null) yield return Of("Style", () => button.Style, v => button.Style = v, ControlStyle.Light, t => t.Control());
             var menuButton = e as DropDownButton;
             if (menuButton != null) yield return Of("MenuStyle", () => menuButton.MenuStyle, v => menuButton.MenuStyle = v, MenuStyle.Light, t => t.Menu());
             var date = e as CalendarDatePicker;

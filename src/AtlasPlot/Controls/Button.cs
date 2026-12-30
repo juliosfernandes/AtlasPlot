@@ -26,7 +26,7 @@ namespace AtlasPlot.Controls
         {
             get
             {
-                SKSize s = ControlPainter.Measure(Content, Style, Icon, IconSize, IconPlacement);
+                SKSize s = ControlPainter.Measure(ShownContent, Style, ShownIcon, IconSize, IconPlacement);
                 return new ScottPlot.PixelSize((float)Math.Ceiling(s.Width), (float)Math.Ceiling(s.Height));
             }
         }
@@ -50,6 +50,26 @@ namespace AtlasPlot.Controls
         /// <summary>The text on the button.</summary>
         public string Content { get { return textValue; } set { SetProperty(ref textValue, value); } }
         private string textValue = "";
+
+        /// <summary>The text drawn: its own, else that of its <see cref="FigureCommand"/>.</summary>
+        internal string ShownContent
+        {
+            get
+            {
+                var c = command as FigureCommand;
+                return string.IsNullOrEmpty(textValue) && c != null ? c.Text ?? "" : textValue;
+            }
+        }
+
+        /// <summary>The picture drawn: its own, else that of its <see cref="FigureCommand"/>.</summary>
+        internal IconSource ShownIcon
+        {
+            get
+            {
+                var c = command as FigureCommand;
+                return iconValue ?? (c != null ? c.Icon : null);
+            }
+        }
 
         /// <summary>
         /// A picture on the button, beside or instead of its text: an SVG (<see cref="IconSource.FromSvg"/>, a file or an
@@ -131,8 +151,16 @@ namespace AtlasPlot.Controls
         public void PerformClick()
         {
             if (!IsEnabled) return;
-            EventHandler<ItemPointerEventArgs> handler = Click;
-            if (handler != null) handler(this, new ItemPointerEventArgs(LastRect.Center, null, Modifiers.None, true));
+            clickArgs = new ItemPointerEventArgs(LastRect.Center, null, Modifiers.None, true);
+            OnClick();
+        }
+
+        private ItemPointerEventArgs clickArgs;
+
+        /// <summary>A click (of the mouse, a finger, Enter, Space or <see cref="PerformClick"/>): raises <see cref="Click"/>, then runs the <see cref="Command"/>.</summary>
+        protected virtual void OnClick()
+        {
+            Raise(Click, clickArgs ?? new ItemPointerEventArgs(LastRect.Center, null, Modifiers.None, true));
             RunCommand();
         }
 
@@ -154,7 +182,7 @@ namespace AtlasPlot.Controls
                 IsPressed = false;
                 bool over = LastRect.Contains(button.Pixel);
                 var e = new ItemPointerEventArgs(button.Pixel, null, keys, over);
-                if (over) { Raise(Click, e); RunCommand(); }
+                if (over) { clickArgs = e; OnClick(); }
                 return InputResult.Done;
             }
             // while held, the button keeps the mouse; elsewhere it lets the gestures have it
@@ -188,8 +216,8 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            ControlPainter.Draw(canvas, rect, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector), Content,
-                Icon, IconSize, IconPlacement);
+            ControlPainter.Draw(canvas, rect, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector), ShownContent,
+                ShownIcon, IconSize, IconPlacement);
         }
     }
 }

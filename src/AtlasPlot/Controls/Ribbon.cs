@@ -1487,7 +1487,7 @@ namespace AtlasPlot.Controls
             if (popup != PopupKind.None) RedrawPopup();
         }
 
-        private IEnumerable<FigureCommand> Commands()
+        internal IEnumerable<FigureCommand> Commands()
         {
             foreach (FigureCommand c in QuickAccess) yield return c;
             foreach (MenuItem m in ApplicationMenu) if (m.Command != null) yield return m.Command;
