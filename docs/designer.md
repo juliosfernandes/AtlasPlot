@@ -342,7 +342,10 @@ left). The line between the names and the values moves. A value the designer fil
 selects its row; a double click on the name of a choice (true or false, an enum) gives its next value; a right click
 offers **Reset** (back to the default: no longer written), Copy the value and Copy the name. The buttons at the top show
 the properties by group (Categorized) or by name (Alphabetical), the properties (the wrench) or the events (the
-lightning), or only the properties the file sets; the box beside them shows those whose name has the text typed. The
+lightning), or only the properties the file sets; the box beside them shows those whose name has the text typed, and
+Enter there gives the keyboard to the editor of the property named so (else of the first row shown); the palette's
+**Find a property** goes to that box. Escape cancels a dialog of the designer even when one of its fields has the keyboard
+(a list open over it closes first). The
 events are in the same table, by group (Mouse, Keyboard, Focus, Property changed, Action): the name of a handler is typed
 in its cell, a double click on the name of an event writes its handler or goes to it. The values the panel of the control keeps
 (Grid.Row, DockPanel.Dock, the edges of a canvas: the distance in pixels, empty when it is not held by that edge) are the
@@ -419,7 +422,8 @@ the data will be, each value of the type of its property: they are never written
 
 ## Formatted text
 
-The **Inlines** of a `TextBlock` are edited piece by piece: **...** beside it in the inspector opens the pieces in a list
+The **Inlines** of a `TextBlock` are edited piece by piece: **...** beside it in the inspector, or the task **Edit formatted
+text…** (in the palette too), opens the pieces in a list
 (add, line break, remove, up, down), and the one selected below it: its text, **Bold**, **Italic**, **Underlined**, a
 **Color**, a **Link** and its address. The text as it will look is beside them, and changes as they do. The file gets
 `Inlines = new InlineCollection { new Run("Read the "), new Hyperlink(new Run("guide")) { NavigateUri = … } }`: written
@@ -439,7 +443,7 @@ pasted control gets a menu of its own), undo brings both back, and a ContextMenu
 ## Commands
 
 A view has a list of commands, each a `FigureCommand` it makes (`this.command1 = new FigureCommand();`): the task **Add
-command** of the view adds one, and the outline lists them under **Commands**, each with its text, shortcut, method and how
+command** of the view (or of its root panel) adds one, and the outline lists them under **Commands**, each with its text, shortcut, method and how
 many controls run it. Selected, a command is edited in the inspector as any component: `Text`, `Icon`, `Shortcut`,
 `Description`, `IsChecked`, and among its events **Execute**, the method of the code-behind that runs it (written
 `this.command1.Execute += this.OnSave;`, a method with no parameters). A button, a menu item (of a menu bar or a context
@@ -526,7 +530,8 @@ this.nameBox.Bind("Text", new Binding("Name"));
 
 **Save in the toolbox…** keeps the controls selected, with their properties, in the group **Mine** of the toolbox: dragged,
 double clicked or placed by a click, they are pasted there. A right click on one takes it out. The box over the outline
-(Ctrl+F) shows the controls whose name or type has the text typed, with the panels above them. The outline of each view
+(Ctrl+F) shows the controls whose name or type has the text typed, with the panels above them; Enter selects the control
+named so (else the first that has the text). The outline of each view
 keeps its branches folded and how far it is scrolled through edits, renames, undo and redo, and when another view is shown
 and back; the zoom draws only the page again. The arrows of **Undo** and
 **Redo** list what each step did: a pick undoes, or does again, up to there. With no field typed in, Tab and Shift+Tab
@@ -879,8 +884,11 @@ opens a view in a tab of VS Code. Install it with **Extensions > ... > Install f
 of Windows Forms keeps opening as text. Each tab runs its own `AtlasPlot.Designer.exe` (the one in the extension, or
 `atlasplot.designerPath`). Undo, redo, save, revert and hot exit are VS Code's; Ctrl+S, Ctrl+Z, Ctrl+Y, the editing keys
 and F2 and F5 stay with the designer, every other key goes on to VS Code. **AtlasPlot: Designer Commands** opens the
-designer's palette. A double click on a control opens its handler in the code beside, saving that file first if it has
-changes. The extension works only in a trusted workspace: the designer runs code of the project to draw the view.
+designer's palette, with the tasks of the control selected (**Edit columns…**, **Edit formatted text…**, **Add command**)
+and **Find a property**. A double click on a control opens its handler in the code beside, saving that file first if it
+has changes. What the tab **Problems** lists is in VS Code's **Problems** too, each on the line where its control is made.
+The extension works only in a trusted workspace: the designer runs code of the project to draw the view. Its changes are
+in `src/AtlasPlot.VSCode/CHANGELOG.md`.
 
 The designer takes the colors of VS Code's theme, light or dark (a high contrast theme: the light or dark one it is), and
 changes with it while the tab is open. The setting **AtlasPlot Designer: Designer Theme** (`atlasplot.designerTheme`) fixes

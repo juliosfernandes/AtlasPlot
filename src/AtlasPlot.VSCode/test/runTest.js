@@ -50,7 +50,8 @@ async function suite(version) {
     extensionDevelopmentPath: root,
     extensionTestsPath: path.join(__dirname, 'suite', 'index.js'),
     launchArgs: [p.workspace, '--user-data-dir', p.user, '--extensions-dir', p.extensions, '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-gpu'],
-    extensionTestsEnv: { ATLASPLOT_TEST_WORKSPACE: p.workspace, ATLASPLOT_BEFOREWRITE_TIMES: process.env.ATLASPLOT_BEFOREWRITE_TIMES || '' },
+    // ATLASPLOT_CSC: the compiler that checks the code the designer writes (C# 7.3); ATLASPLOT_SHOTS: a folder for pictures of the window
+    extensionTestsEnv: { ATLASPLOT_TEST_WORKSPACE: p.workspace, ATLASPLOT_BEFOREWRITE_TIMES: process.env.ATLASPLOT_BEFOREWRITE_TIMES || '', ATLASPLOT_CSC: process.env.ATLASPLOT_CSC || '', ATLASPLOT_SHOTS: process.env.ATLASPLOT_SHOTS ? path.join(process.env.ATLASPLOT_SHOTS, version) : '' },
   });
 }
 

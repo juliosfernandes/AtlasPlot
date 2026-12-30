@@ -55,8 +55,13 @@
 //                                                 with DeflateStream (raw deflate, fastest). One frame at a time: the next
 //                                                 is drawn after its ack. A frame is sent only when pixels changed; the
 //                                                 first, that of refresh and that of resize are complete.
-//   state {cursor, typing, status, dirty}         when one of them changes: the mouse cursor (a FigureCursor name),
-//                                                 whether a field has the keyboard, the status bar, changes not saved
+//   state {cursor, typing, status, dirty, dialog} when one of them changes: the mouse cursor (a FigureCursor name),
+//                                                 whether a field has the keyboard, the status bar, changes not saved, the
+//                                                 title of the designer's dialog open on the page (null: none)
+//   problems {path, problems: [{field, text, line}]}
+//                                                 what the tab Problems lists, when it changes (once the view is open):
+//                                                 each with its control and the line (from 1) of the designer file where
+//                                                 the control is made
 //   edited {what}                                 a change was made (as the history names it)
 //   command {command, count}                      undo, redo or save asked by the designer (its ribbon, palette, shortcuts
 //                                                 or the lists of undo and redo; count: the steps): the editor does it

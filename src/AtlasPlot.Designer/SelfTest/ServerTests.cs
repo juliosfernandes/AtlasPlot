@@ -130,6 +130,12 @@ namespace AtlasPlot.Designer.SelfTest
             Dictionary<string, object> first = peer.Pump(20000, m => Json.Str(m, "type") == "frame");
             Check(first != null && Json.Num(first, "x") == 0 && Json.Num(first, "y") == 0 && Json.Num(first, "width") == W && Json.Num(first, "height") == H && Json.Num(first, "figureWidth") == W,
                 "the first frame is complete: " + (first != null ? Json.Write(first) : "none"));
+            // the problems of the tab Problems, sent once the view is open (none here), and the state saying no dialog is open
+            Dictionary<string, object> problems = peer.Events.FirstOrDefault(m => Json.Str(m, "type") == "problems") ?? peer.Pump(5000, m => Json.Str(m, "type") == "problems");
+            Check(problems != null && string.Equals(Json.Str(problems, "path"), file, StringComparison.OrdinalIgnoreCase) && problems["problems"] is List<object>,
+                "problems: the list of the tab Problems sent with the path (" + (problems != null ? Json.Write(problems) : "none") + ")");
+            if (!peer.State.ContainsKey("dialog")) peer.Pump(5000, m => Json.Str(m, "type") == "state");
+            Check(peer.State != null && peer.State.ContainsKey("dialog") && peer.State["dialog"] == null, "the state says no dialog is open (" + Json.Write(peer.State) + ")");
 
             // the controls found by the status bar, under the mouse; the frames put together from their rectangles
             Dictionary<string, List<ScottPlot.Pixel>> found = peer.Scan(W, H);

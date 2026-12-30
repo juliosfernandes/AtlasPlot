@@ -143,6 +143,7 @@ namespace AtlasPlot.Designer.Ui
             session.Changed += (s, e) => { OnChanged(); FillBreadcrumbs(); };
             session.Redrawn += (s, e) => canvas.Refresh();   // the page alone: the outline, the inspector and the code are as they were
             session.Renamed += (s, e) => RenameInOutline(e.OldName, e.NewName);
+            outlineFilter.Submitted += (s, e) => SelectFound();
             session.SelectionChanged += (s, e) => { OnSelection(); FillBreadcrumbs(); };
             canvas.NodeActivated += (s, e) => GoToMainEvent(e.Node);
             canvas.MenuRequested += (s, e) => ShowMenu(e.Node, e.At, true);
@@ -687,6 +688,7 @@ namespace AtlasPlot.Designer.Ui
             if (shownDocument >= 0 && !singleDocument) commands.Add(new PaletteCommand { Category = "View", Name = "Close", Shortcut = "Ctrl+F4", Run = () => CloseView(shownDocument) });
             commands.Add(new PaletteCommand { Category = "View", Name = "Close the windows tried", Shortcut = "Shift+F5", Run = () => session.Host.CloseRunWindows() });
             commands.Add(new PaletteCommand { Category = "View", Name = "Find a control", Shortcut = "Ctrl+F", Run = () => { if (!IsRightPanelVisible) SetRightPanel(true); outlineFilter.Focus(); } });
+            commands.Add(new PaletteCommand { Category = "View", Name = "Find a property", Run = () => { if (!IsRightPanelVisible) SetRightPanel(true); inspector.FocusSearch(); } });
             return commands;
         }
 
@@ -1129,6 +1131,34 @@ namespace AtlasPlot.Designer.Ui
             return editor;
         }
 
+        // the row Inlines of the control selected (a TextBlock), null: none, or code the editor does not edit
+        private PropertyDescription InlinesOf()
+        {
+            PropertyDescription p = session.Last != null && session.Last.Properties != null ? session.Last.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Inlines) : null;
+            return p != null && !p.IsOwnCode ? p : null;
+        }
+
+        /// <summary>The editor of the pieces of the formatted text of <paramref name="node"/> (selected), or null.</summary>
+        public InlineEditor EditInlines(DesignNode node)
+        {
+            PropertyDescription p = InlinesOf();
+            if (Figure == null || node == null || p == null) return null;
+            DesignDocument opened = session.Doc;
+            return InlineEditor.Show(Figure, p.Pieces ?? new InlinePiece[0], p.PiecesBeyondEditor, pieces =>
+            {
+                // the view it was opened for, still shown (not closed nor another one shown meanwhile)
+                if (session.Doc == null || session.Doc != opened || session.Doc.Find(node.Field) == null) { Say(node.Field + ".Inlines is not changed: the view is no longer shown"); return; }
+                Run(() =>
+                {
+                    TypeResolver names = session.Doc.Resolver();
+                    string made;
+                    try { made = InlineCode.Write(pieces, names) ?? p.DefaultCode ?? "null"; }
+                    catch (Exception x) { Say(node.Field + ".Inlines is not changed: " + x.Message); return; }
+                    session.SetProperty(session.Doc.Find(node.Field), p, made, names.Added.ToArray());
+                });
+            });
+        }
+
         /// <summary>Raised when the designer turns dark or light: a window of its own follows (its title bar).</summary>
         public event EventHandler LookChanged;
 
@@ -1453,6 +1483,8 @@ namespace AtlasPlot.Designer.Ui
                 items.Add(new MenuItem("Edit items…", () => EditItems(n, list)));
             }
             if (DesignSession.HasColumns(n)) items.Add(new MenuItem("Edit columns…", () => EditColumns(n)));
+            // formatted text: the editor of its pieces, as the row Inlines of the inspector opens it
+            if (n == session.Selected && InlinesOf() != null) items.Add(new MenuItem("Edit formatted text…", () => EditInlines(n)));
             // its events: the usual ones first, those handled checked; a click writes the handler or goes to it
             if (n == session.Selected && session.Last.Events.Length > 0)
             {
@@ -1462,7 +1494,7 @@ namespace AtlasPlot.Designer.Ui
                 items.Add(MenuItem.Submenu("Events", events.ToArray()));
             }
             if ((isView || n == session.Doc.Root) && !session.HasTitleBar) items.Add(new MenuItem("Add title bar", () => Run(() => session.AddTitleBar())));
-            if (isView) items.Add(new MenuItem("Add command", () => Run(() => session.AddCommand())));
+            if (isView || n == session.Doc.Root) items.Add(new MenuItem("Add command", () => Run(() => session.AddCommand())));
             // the menu of a right click on it: added, or chosen to edit (shown open on the page)
             if (n.Info != null && n.Info.Kind == "Element" && !session.Doc.Components.Contains(n))
             {
@@ -1957,6 +1989,21 @@ namespace AtlasPlot.Designer.Ui
         {
             if (key == null) return false;
             bool ctrl = modifiers == KeyModifiers.Control, alt = modifiers == KeyModifiers.Alt, none = modifiers == KeyModifiers.None;
+            // Escape cancels the dialog on top of the page even when one of its fields has the keyboard (as Windows' dialogs
+            // do); a list opened over it closes first
+            if (none && key.Equals(Key.Escape) && Figure != null)
+            {
+                IReadOnlyList<FigureElement> all = Figure.Elements;
+                int at = -1;
+                for (int i = all.Count - 1; i >= 0 && at < 0; i--) if (all[i] is Dialog && ((Dialog)all[i]).IsOpen) at = i;
+                bool listOver = false;   // a menu or a list open over the dialog (its tips do not count)
+                for (int i = at + 1; at >= 0 && i < all.Count; i++)
+                {
+                    var popup = all[i] as IPopup;   // a list kept in the figure while closed shows nothing
+                    if (popup != null && popup.IsPopup && !(all[i] is Tooltips) && !popup.PopupBounds.IsEmpty) listOver = true;
+                }
+                if (at >= 0 && !listOver) { ((Dialog)all[at]).Close(null); return true; }
+            }
             Func<char, bool> letter = c => key.Equals(Key.Character(c));
             // files and the build: whatever has the keyboard
             // the palette of commands: Ctrl+Shift+P or F1 opens it; while it is open, Up, Down, Enter and Escape are its
@@ -2644,6 +2691,21 @@ namespace AtlasPlot.Designer.Ui
         }
 
         private void outlineFilter_TextChanged(object sender, EventArgs e) { FillOutline(); }
+
+        // Enter in Find a control: the control named so selected (else the first whose name has the text), the page given
+        // the keyboard
+        private void SelectFound()
+        {
+            string wanted = (outlineFilter.Text ?? "").Trim();
+            if (wanted.Length == 0 || session.Doc == null) return;
+            DesignNode n = session.Doc.Nodes.FirstOrDefault(x => string.Equals(x.Field, wanted, StringComparison.OrdinalIgnoreCase))
+                ?? session.Doc.Nodes.FirstOrDefault(x => x.Field != null && x.Field.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0)
+                ?? session.Doc.Nodes.FirstOrDefault(x => x.Field != null && x.TypeName != null && x.TypeName.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0);   // as the filter: by type too
+            if (n == null) { Say("No control named " + wanted); return; }
+            session.Selected = n;
+            canvas.Focus();
+            Say("Selected " + n.Field);
+        }
 
         // what the outline of each view open shows, by its designer file: the branches folded (by name) and how far it is
         // scrolled; kept when the outline is made again (an edit, undo, another view shown and back)
