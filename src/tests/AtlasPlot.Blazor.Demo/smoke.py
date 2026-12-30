@@ -22,6 +22,13 @@ with sync_playwright() as p:
     page.goto(url)
     page.wait_for_function("document.querySelector('#frames') && +document.querySelector('#frames').textContent > 0",
                            timeout=180000)
+    # the icons the page names are published with it (they come from assets/icon)
+    for link in page.query_selector_all('link[rel="icon"], link[rel="apple-touch-icon"]'):
+        address = link.evaluate('e => e.href')
+        reply = page.request.get(address)
+        size = Image.open(io.BytesIO(reply.body())).size if reply.ok else None
+        print('icon %s: %d, %s' % (address, reply.status, size))
+        failed = failed or not reply.ok
     page.wait_for_timeout(1500)
     page.wait_for_timeout(1000)
     renderer = page.text_content('#renderer')
@@ -52,7 +59,7 @@ with sync_playwright() as p:
     print('screen reader: "%s": %s' % (told[0], described[:200]))
     unread = not told[0] or 'chart' not in described
     print('frames: %d, then %d after a wheel step; canvas ink: %.1f%%; error: %s' % (frames, after, 100 * ink, error or 'none'))
-    failed = frames < 1 or after <= frames or ink < 0.05 or bool(error) or not renderer.startswith('WebGL2')
+    failed = failed or frames < 1 or after <= frames or ink < 0.05 or bool(error) or not renderer.startswith('WebGL2')
 
     # speed in the browser: frames per second while an animation plays and while a mouse drag turns a 3D view
     def fps(seconds, action=None):

@@ -47,6 +47,9 @@ namespace AtlasPlot.Designer
         public DesignerForm()
         {
             Text = "AtlasPlot Designer";
+            // the file has a drawing for each size: Windows takes the small one for the window, the large for the taskbar
+            using (Stream icon = typeof(DesignerForm).Assembly.GetManifestResourceStream("AtlasPlot.Designer.atlasplot.ico")) Icon = new Icon(icon);
+            bar.TitleBar.Icon = AtlasPlot.Icons.IconSource.FromResource(typeof(DesignerForm).Assembly, "AtlasPlot.Designer.atlasplot-icon-16.svg");   // sharp at any DPI
             Width = 1400;
             Height = 900;
             StartPosition = FormStartPosition.CenterScreen;

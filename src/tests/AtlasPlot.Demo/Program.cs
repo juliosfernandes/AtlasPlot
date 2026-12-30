@@ -195,6 +195,8 @@ namespace AtlasPlot.Demo
         {
             this.rendering = rendering;
             Text = "AtlasPlot Demo";
+            // the file has a drawing for each size: Windows takes the small one for the window, the large for the taskbar
+            using (System.IO.Stream icon = typeof(DemoForm).Assembly.GetManifestResourceStream("AtlasPlot.Demo.atlasplot.ico")) Icon = new Icon(icon);
             Width = 1300;
             Height = 850;
             StartPosition = FormStartPosition.CenterScreen;
