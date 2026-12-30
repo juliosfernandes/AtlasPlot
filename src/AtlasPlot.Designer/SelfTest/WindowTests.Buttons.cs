@@ -382,7 +382,16 @@ namespace AtlasPlot.Designer.SelfTest
             }, new ButtonCheck
             {
                 Before = () => { s.Selected = s.Doc.Find(patternField.Field); grid.SearchText = "Pattern"; },
-                Verify = () => s.Doc.Find(patternField.Field).Get("Pattern") != null && s.Doc.Find(patternField.Field).Get("PatternMessage") != null ? null : "no pattern and message written",
+                Verify = () =>
+                {
+                    if (s.Doc.Find(patternField.Field).Get("Pattern") == null || s.Doc.Find(patternField.Field).Get("PatternMessage") == null) return "no pattern and message written";
+                    // the field that tests a text is in the row of Pattern, not over the row under it
+                    layout();
+                    FigureElement test = inRow("Pattern", e => e is TextBox && ((TextBox)e).PlaceholderText == "Test a text");
+                    FigureElement message = inRow("PatternMessage", e => e is TextBox);
+                    if (test == null || message == null) return "the test field or the row PatternMessage not found";
+                    return test.LastRect.Height > 0 && test.LastRect.Bottom <= message.LastRect.Top + 1 ? null : "the test field " + test.LastRect + " over the row PatternMessage " + message.LastRect;
+                },
             });
             tryClick("the inspector's ... of formatted text", () => clickInRow("Inlines", e => e is Button && ((Button)e).Content as string == "..."), new ButtonCheck
             {
