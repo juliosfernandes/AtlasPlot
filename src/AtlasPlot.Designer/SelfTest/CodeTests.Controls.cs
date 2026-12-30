@@ -481,6 +481,57 @@ namespace Demo
             Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
         }
 
+        private static string Probe(DesignSession s, string field)
+        {
+            PreviewResult r = s.Host.Describe(field, s.FilePath);
+            NodeInfo node = r.Nodes.FirstOrDefault(x => x.Field == field);
+            DesignNode d = s.Doc.Nodes.FirstOrDefault(x => x.Field == field);
+            return (s.Last == null ? "" : s.Last.Error) + " " + (d == null ? "no node" : string.Join(" | ", d.Problems));
+        }
+
+        private void FormattedText(string folder)
+        {
+            string file = DrawingView(folder, "TextView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode block = s.Insert(typeof(AtlasPlot.Controls.TextBlock), s.Doc.Root);
+            var pieces = new List<InlinePiece>
+            {
+                new InlinePiece { Text = "Read the " },
+                new InlinePiece { Text = "guide", Bold = true, Link = "https://example.org/guide" },
+                new InlinePiece { Text = " now", Link = "https://example.org/guide", Color = new byte[] { 200, 0, 0, 255 } },
+                new InlinePiece { IsBreak = true },
+                new InlinePiece { Text = "or not", Italic = true, Underline = true },
+            };
+            string code = InlineCode.Write(pieces, s.Doc.Resolver());
+            s.SetCode(block, "Inlines", code, "the text");
+            PropertyDescription row = s.Host.Describe(block.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Inlines");
+            if (WithNativeSkia) Check(row != null && row.Kind == PropertyKind.Inlines && !row.IsOwnCode && !row.PiecesBeyondEditor, "the inspector edits the pieces: " + (row == null ? "none" : row.Kind + " own " + row.IsOwnCode) + " " + Probe(s, block.Field));
+            if (WithNativeSkia) Check(row != null && row.Pieces != null && row.Pieces.Length == pieces.Count && row.Pieces.Zip(pieces, (a, b) => a.SameAs(b)).All(x => x),
+                "the pieces read back as written: " + (row == null || row.Pieces == null ? "none" : string.Join(" | ", row.Pieces.Select(p => p.Text + (p.Bold ? " b" : "") + (p.Link != null ? " @" + p.Link : "")))));
+            if (WithNativeSkia) Check(row != null && row.ValueText == "Read the guide now\nor not", "its text: " + (row == null ? "" : row.ValueText));
+            Check(code.Contains("Hyperlink(new Run(\"guide\")") && code.Split(new[] { "Hyperlink(" }, StringSplitOptions.None).Length == 2, "one link of two pieces: " + code);
+            string written = DesignerFile.Write(s.Doc);
+            Check(DesignerFile.Write(DesignerFile.Read(written)) == written, "the code read again writes the same");
+            Check(!s.FindProblems().Any(p => p.Field == block.Field), "no problem: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            pieces[1].Link = pieces[2].Link = "example.org/guide";
+            s.SetCode(block, "Inlines", InlineCode.Write(pieces, s.Doc.Resolver()), "the text");
+            Check(s.FindProblems().Any(p => p.Field == block.Field && p.Text.Contains("no address")), "an address that is none: in Problems");
+            s.SetCode(block, "Inlines", code, "the text");
+            // the editor: the pieces it shows, the text as it will look
+            InlineEditor editor = InlineEditor.Make(pieces);
+            Check(editor.Pieces.Count == pieces.Count && editor.Result.PlainText == "Read the guide now\nor not", "the editor of pieces and its preview: " + editor.Result.PlainText);
+            // formatting the editor does not edit: kept as code
+            s.SetCode(block, "Inlines", "new AtlasPlot.Controls.Documents.InlineCollection { new AtlasPlot.Controls.Documents.Run(\"big\") { FontSize = 30f } }", "the text");
+            row = s.Host.Describe(block.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Inlines");
+            if (WithNativeSkia) Check(row != null && row.PiecesBeyondEditor && row.IsOwnCode, "a size the editor does not edit: the code is kept as written");
+            s.Undo();
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
+        }
+
         private void LinkLabelImported()
         {
             string form = NewControlsForm(

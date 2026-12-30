@@ -94,6 +94,7 @@
     <Compile Include="Code\DesignSession.cs" />
     <Compile Include="Code\DesignTypes.cs" />
     <Compile Include="Code\DesignerFile.cs" />
+    <Compile Include="Code\InlineCode.cs" />
     <Compile Include="Code\LiveTree.cs" />
     <Compile Include="Code\PreviewHost.cs" />
     <Compile Include="Code\PreviewWorker.cs" />
@@ -135,6 +136,7 @@
       <DependentUpon>IconPickerView.cs</DependentUpon>
     </Compile>
     <Compile Include="Ui\IconPickerView.cs" />
+    <Compile Include="Ui\InlineEditor.cs" />
     <Compile Include="Ui\ListEditor.cs" />
     <Compile Include="Ui\ListEditorView.Designer.cs">
       <DependentUpon>ListEditorView.cs</DependentUpon>

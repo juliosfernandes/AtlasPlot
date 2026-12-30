@@ -145,6 +145,8 @@ namespace AtlasPlot.Designer.Code
         Icon,
         /// <summary>An address (a link's NavigateUri).</summary>
         Uri,
+        /// <summary>The formatted text of a TextBlock (its Inlines).</summary>
+        Inlines,
     }
 
     /// <summary>A property of the node selected, as the inspector shows it.</summary>
@@ -195,6 +197,12 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>The filter of the dialog of a file path.</summary>
         public string Filter;
+
+        /// <summary>The pieces of formatted text (<see cref="PropertyKind.Inlines"/>).</summary>
+        public InlinePiece[] Pieces;
+
+        /// <summary>True when the formatted text has more than the editor of pieces edits (a size, a background…).</summary>
+        public bool PiecesBeyondEditor;
     }
 
     /// <summary>An event of the node selected.</summary>

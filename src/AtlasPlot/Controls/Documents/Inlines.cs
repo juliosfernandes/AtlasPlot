@@ -119,6 +119,9 @@ namespace AtlasPlot.Controls.Documents
         /// <summary>An empty span.</summary>
         public Span() { Inlines = new InlineCollection(this); }
 
+        /// <summary>A span of <paramref name="inline"/>, as WPF's.</summary>
+        public Span(Inline inline) : this(new[] { inline }) { }
+
         /// <summary>A span of <paramref name="inlines"/>.</summary>
         public Span(params Inline[] inlines) : this() { foreach (Inline i in inlines) Inlines.Add(i); }
 
@@ -131,6 +134,9 @@ namespace AtlasPlot.Controls.Documents
     /// <summary>Bold text (Avalonia's Bold).</summary>
     public class Bold : Span
     {
+        /// <summary>Bold <paramref name="inline"/>, as WPF's.</summary>
+        public Bold(Inline inline) : this(new[] { inline }) { }
+
         /// <summary>Bold <paramref name="inlines"/>.</summary>
         public Bold(params Inline[] inlines) : base(inlines) { FontWeight = Controls.FontWeight.Bold; }
     }
@@ -138,6 +144,9 @@ namespace AtlasPlot.Controls.Documents
     /// <summary>Italic text (Avalonia's Italic).</summary>
     public class Italic : Span
     {
+        /// <summary>Italic <paramref name="inline"/>, as WPF's.</summary>
+        public Italic(Inline inline) : this(new[] { inline }) { }
+
         /// <summary>Italic <paramref name="inlines"/>.</summary>
         public Italic(params Inline[] inlines) : base(inlines) { FontStyle = Controls.FontStyle.Italic; }
     }
@@ -145,6 +154,9 @@ namespace AtlasPlot.Controls.Documents
     /// <summary>Underlined text (Avalonia's Underline).</summary>
     public class Underline : Span
     {
+        /// <summary>Underlined <paramref name="inline"/>, as WPF's.</summary>
+        public Underline(Inline inline) : this(new[] { inline }) { }
+
         /// <summary>Underlined <paramref name="inlines"/>.</summary>
         public Underline(params Inline[] inlines) : base(inlines) { TextDecorations = Controls.TextDecorations.Underline; }
     }
@@ -159,6 +171,9 @@ namespace AtlasPlot.Controls.Documents
     {
         private Uri navigateUri;
         private bool isVisited;
+
+        /// <summary>A link of <paramref name="inline"/>, opening nothing yet, as WPF's.</summary>
+        public Hyperlink(Inline inline) : this(new[] { inline }) { }
 
         /// <summary>A link of <paramref name="inlines"/>, opening nothing yet.</summary>
         public Hyperlink(params Inline[] inlines) : base(inlines) { }

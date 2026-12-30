@@ -415,6 +415,16 @@ row or option shows (`DisplayMemberBinding = new Binding("Name")`). The page sho
 the data will be, each value of the type of its property: they are never written. A column, a `ChildrenPath` or an
 **Items show** that names a property the objects do not have is a problem of the tab **Problems**.
 
+## Formatted text
+
+The **Inlines** of a `TextBlock` are edited piece by piece: **...** beside it in the inspector opens the pieces in a list
+(add, line break, remove, up, down), and the one selected below it: its text, **Bold**, **Italic**, **Underlined**, a
+**Color**, a **Link** and its address. The text as it will look is beside them, and changes as they do. The file gets
+`Inlines = new InlineCollection { new Run("Read the "), new Hyperlink(new Run("guide")) { NavigateUri = … } }`: written
+again, and read again, unchanged. Pieces next to each other with the same address are one link. Inlines whose code says
+more than the editor edits (a size, a font, a background) keep their code, and the inspector edits it as code. An address
+that is not one is a problem of the tab **Problems**.
+
 ## Context menus
 
 The task **Add context menu** of a control (or a panel, an axes, the view) gives it a `ContextMenu` with one item: a
@@ -472,7 +482,8 @@ The tab **Problems** beside the toolbox lists, after every change, what may be w
 controls in the same cell of a grid, a handler not in the code-behind, a group of a ribbon with nothing in it, a button
 with no text nor icon, an image from outside the project, a control drawn outside the view or larger than it, a binding to
 a property the data does not have, a Pattern that is no regular expression, two commands with one shortcut, a command
-deleted that a control still runs. A click on one selects its control.
+deleted that a control still runs, a link (`NavigateUri` or a `Hyperlink` of formatted text) to no http, https or mailto
+address. A click on one selects its control.
 
 ## Tabs and preview sizes
 
