@@ -47,6 +47,12 @@ namespace AtlasPlot.Designer.Code
                 return "new " + name + "(" + string.Join(", ", new[] { t.Left, t.Top, t.Right, t.Bottom }.Select(v => Real(v, "f", "R"))) + ")";
             }
             if (value is GridLength) return GridLengthCode((GridLength)value, names);
+            var inlines = value as AtlasPlot.Controls.Documents.InlineCollection;
+            if (inlines != null)
+            {
+                bool beyond;
+                return InlineCode.Write(InlineCode.Read(inlines, out beyond), names) ?? "null";
+            }
             if (value is Uri)
             {
                 var uri = (Uri)value;

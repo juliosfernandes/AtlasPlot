@@ -177,7 +177,7 @@ namespace AtlasPlot.Automation
             var area = e as TextArea;
             if (area != null) return area.PlaceholderText;
             var text = e as TextBlock;
-            if (text != null) return text.Text;
+            if (text != null) return text.PlainText;
             var progress = e as ProgressBar;
             if (progress != null) return progress.Label;
             var gauge = e as Gauge;

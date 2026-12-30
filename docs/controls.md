@@ -141,7 +141,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | `LegendView` | an axes' legend as a list | `Axes` | `PlottableHovered` | — |
 | `ProgressBar` | progress, a bar or a ring | `Minimum`, `Maximum`, `Value`, `IsIndeterminate`, `ShowProgressText` | — | ProgressBar |
 | `Gauge` | a value on a dial | `Value`, `Zones`, `ShowNeedle` | — | gauge |
-| `TextBlock` | a line of text | `Text`, `TextAlignment`, `FontWeight`, `Foreground` | — | Label |
+| `TextBlock` | a line of text, or formatted text that may wrap, with links ([Formatted text](#formatted-text)) | `Text`, `Inlines`, `TextWrapping`, `TextTrimming`, `LineHeight`, `TextAlignment`, `FontWeight`, `Foreground` | `LinkClicked` | Label, LinkLabel, `<p>` |
 | `Image` | a picture: SVG, PNG, a resource or a drawing ([recipe](cookbook/icons.md#icons-pictures)) | `Source`, `Stretch`, `StretchDirection` | — | Image, PictureBox, `<img>` |
 | `ContextMenu`, `Menu` | drawn menus; the context menu is one, and any element's `ContextMenu` | `Items` (`MenuItem`, `Separator`; `DataContext`, `CommandParameter`, `Bind`) | `Closed` | ContextMenu, MenuStrip, ContextMenuStrip |
 | `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
@@ -1158,6 +1158,25 @@ namespace AtlasPlot.Examples.DrawingExtensions
 <sub>source: [`src/examples/AtlasPlot.Examples.DrawingExtensions/Program.cs`](../src/examples/AtlasPlot.Examples.DrawingExtensions/Program.cs)</sub>
 <!-- /include -->
 
+## Formatted text
+
+`TextBlock.Inlines` holds formatted text, read only, with Avalonia's names (namespace `AtlasPlot.Controls.Documents`): a
+`Run` of text, a `Span` of other pieces, `Bold`, `Italic` and `Underline` (spans that set those), a `LineBreak`. Each piece
+may set `Foreground`, `Background`, `FontSize`, `FontFamily`, `FontWeight`, `FontStyle` and `TextDecorations` (`Underline`,
+`Strikethrough`); what it does not set comes from its span and, at the top, from the `TextBlock`, which follows the theme.
+`Text` stays as it was: with `Inlines` filled, they are shown in its place; a `TextBlock` with only `Text`, on one line, is
+drawn as before. `TextWrapping` breaks between words (inside a word longer than the line, by characters), `TextAlignment`,
+`TextTrimming` (an ellipsis where a line has no room, or on the last line that fits when it wraps) and `LineHeight` work
+with sizes mixed on one baseline. Each part is drawn in a font that has its characters (the system's for an emoji or a
+script the font lacks) and shaped by HarfBuzz; a stretch right to left among others, or the other way round, is put in
+the order it is read, numbers left to right.
+
+A `Hyperlink` is a link in the text, with the rules, the color (`Theme.Link`) and `IsVisited` of `HyperlinkButton`: only an
+http, https or mailto `NavigateUri` opens, any other only raises its `Click` and `TextBlock.LinkClicked`. It may break
+across lines. Tab goes through each link of the text, Enter or a click opens it. `run.Bind("Text", new Binding("Name"))`
+ties a run to the data context of its `TextBlock`. A screen reader hears the whole text, and each link as a link; SVG and
+PDF keep it as text ([recipe](cookbook/applications.md#applications-formatted-text)).
+
 ## Shortcuts while typing
 
 The `Shortcut` of a command of a ribbon, a button or a menu bar runs it anywhere in the figure. While a field is typed in
@@ -1194,6 +1213,7 @@ to change:
 | `HyperlinkButton` opens an http, https or mailto `NavigateUri` with the launcher of the control that shows the figure (Avalonia's, a new tab of the browser in Blazor, the system's program in Windows Forms) | the same; any other address only raises `Click` here |
 | `ComboBox.SelectionMode` Multiple, `SelectedValues`, `ShowsSelectAll` | a `ComboBox` holds one choice: a `ListBox` with `SelectionMode="Multiple"` in a `Flyout` of a `DropDownButton`, or a third-party CheckComboBox |
 | a `FigureCommand` (an `ICommand`) | works as it is in `Button.Command` and `MenuItem.Command` |
+| `Hyperlink` in `TextBlock.Inlines` (as WPF's) | Avalonia has no link in a `TextBlock`: a `HyperlinkButton` beside it, or `InlineUIContainer`; `TextBlock.LinkClicked` is AtlasPlot's |
 | `Button.Icon`, `Label` on sliders and fields, `NumericUpDown.Unit` | a panel with an image or a `TextBlock` in it |
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |
 | `DataGridNumericColumn`, `DataGridDateColumn`, and the typed columns in a `ListBox` or a `TreeView` | a `DataGridTemplateColumn` with a `NumericUpDown` or a `CalendarDatePicker`; a `TreeDataGrid` for a tree with columns |

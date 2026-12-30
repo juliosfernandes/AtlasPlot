@@ -914,6 +914,8 @@ namespace AtlasPlot.Designer.Ui
                     return ColorEditor(p);
                 case PropertyKind.Thickness:
                     return ThicknessEditor(p);
+                case PropertyKind.Inlines:
+                    return InlinesEditor(p);
                 case PropertyKind.Uri:
                     return TextEditor(p, p.ValueText ?? "", "https://", text =>
                     {
@@ -1155,6 +1157,34 @@ namespace AtlasPlot.Designer.Ui
             browse.Click += (s, e) => { if (FileRequested != null) FileRequested(p, path => Send(p, CSharpText.Quote(path))); };
             browse.Margin = new Thickness(4, 0, 0, 0);
             row.Children.AddRange(new FigureElement[] { browse, box });
+            return row;
+        }
+
+        /// <summary>The editor of formatted text open (null: none).</summary>
+        public InlineEditor OpenInlineEditor { get; private set; }
+
+        // the formatted text of a TextBlock: what it says, and the editor of its pieces
+        private FigureElement InlinesEditor(PropertyDescription p)
+        {
+            var row = new DockPanel();
+            var open = new Button("...") { ToolTip = "Edit the pieces of the text: bold, italic, underlined, a color, a link", Margin = new Thickness(4, 0, 0, 0) };
+            DockPanel.SetDock(open, Dock.Right);
+            string shown = (p.ValueText ?? "").Replace("\n", " ↵ ");
+            var summary = new TextBlock(string.IsNullOrEmpty(shown) ? "(none)" : shown) { TextTrimming = TextTrimming.CharacterEllipsis, Foreground = new ScottPlot.Color(97, 97, 97) };
+            open.Click += (s, e) =>
+            {
+                if (Figure == null) return;
+                OpenInlineEditor = InlineEditor.Show(Figure, p.Pieces ?? new InlinePiece[0], p.PiecesBeyondEditor, pieces =>
+                {
+                    OpenInlineEditor = null;
+                    string made;
+                    try { made = InlineCode.Write(pieces, Resolver()) ?? p.DefaultCode ?? "null"; }
+                    catch (Exception x) { if (Problem != null) Problem(p.Name + " is not changed: " + x.Message); return; }
+                    Send(p, made);
+                });
+                OpenInlineEditor.Dialog.Closed += (s2, e2) => OpenInlineEditor = null;
+            };
+            row.Children.AddRange(new FigureElement[] { open, summary });
             return row;
         }
 

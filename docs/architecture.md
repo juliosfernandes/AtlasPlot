@@ -30,6 +30,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Animations/` | `AtlasPlot.Animations` | animations of a whole figure: tracks, `AnimationPlayer`, the `PlayerOverlay` control bar, video export |
 | `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D` and its `SizeLegend`, `Contour2D`) |
 | `Overlays/`, `Controls/` | `AtlasPlot.Overlays`, `AtlasPlot.Controls` | elements drawn over the axes (drag rectangle); controls (`Button`) and panels (`Grid`), called as in Avalonia |
+| `Controls/Documents/` | `AtlasPlot.Controls.Documents` | the pieces of formatted text of a `TextBlock` (`Run`, `Bold`, `Span`, `Hyperlink`…), as Avalonia's `Avalonia.Controls.Documents`, and their layout |
 | `Design/` | `AtlasPlot.Design` | attributes that tell AtlasPlot.Designer how to show a control: `ToolboxGroup`, `ToolboxIcon`, `DesignerCaption`, `DesignerEditor` |
 | `Automation/` | `AtlasPlot.Automation` | what a screen reader is told: `AutomationPeer` (what an element is, its name and value), `AutomationProperties`; each control passes it to its system |
 | `Icons/` | `AtlasPlot.Icons` | `IconSource`: pictures for buttons, menus, toolbars and shapes, from SVG (text, file, embedded resource), images or code; `SvgIcon` draws the shapes of icon sets through Skia (`WithColor`, `WithStyle`: a copy in other colors), `OverlayIcon` puts a badge on an icon (`WithOverlay`) |

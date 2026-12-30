@@ -83,6 +83,19 @@ namespace AtlasPlot.Automation
             var tabs = e as TabControl;
             if (tabs != null) return tabs.Items.Where(p => p.IsVisible).Select(p => (AutomationPeer)new Part(e, AutomationControlType.TabItem, TabControl.HeaderOf(p), () => tabs.SelectedItem = p,
                 () => tabs.SelectedItem == p, () => !(p is TabItem) || ((TabItem)p).IsEnabled, null, tabs.TabRect(p))).ToArray();
+            var block = e as TextBlock;
+            if (block != null)
+            {
+                // each link as a link, where it was drawn (its first line)
+                var rects = block.LinkRects.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.First().Value);
+                return block.LinkList.Select(link =>
+                {
+                    SkiaSharp.SKRect r;
+                    PixelRect? where = rects.TryGetValue(link, out r) ? new PixelRect(r.Left, r.Right, r.Bottom, r.Top) : (PixelRect?)null;
+                    return (AutomationPeer)new Part(e, AutomationControlType.Hyperlink, link.PlainText, () => block.Open(link), null, () => block.IsEnabled,
+                        link.NavigateUri == null ? null : link.NavigateUri.OriginalString, where);
+                }).ToArray();
+            }
             var ribbon = e as Ribbon;
             return ribbon != null ? Of(ribbon) : None;
         }

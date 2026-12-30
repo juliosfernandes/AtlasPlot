@@ -1,3 +1,4 @@
+using System;
 namespace AtlasPlot.Controls
 {
     /// <summary>Space around something, in pixels, side by side.</summary>
@@ -102,6 +103,27 @@ namespace AtlasPlot.Controls
         Normal = 400,
         /// <summary>Bold text.</summary>
         Bold = 700,
+    }
+
+    /// <summary>Whether a text is upright or italic.</summary>
+    public enum FontStyle
+    {
+        /// <summary>Upright.</summary>
+        Normal,
+        /// <summary>Italic (slanted, where the font has no italic).</summary>
+        Italic,
+    }
+
+    /// <summary>The lines drawn with a text: under it, through it, or both.</summary>
+    [Flags]
+    public enum TextDecorations
+    {
+        /// <summary>None.</summary>
+        None = 0,
+        /// <summary>A line under the text.</summary>
+        Underline = 1,
+        /// <summary>A line through the text.</summary>
+        Strikethrough = 2,
     }
 
     /// <summary>Where the tick marks of a <see cref="Slider"/> are.</summary>

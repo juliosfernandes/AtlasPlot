@@ -107,6 +107,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the columns of a DataGridView made columns of their type", GridColumnsImported);
             Test("the Mask of a MaskedTextBox made a Pattern", MaskImported);
             Test("a LinkLabel made a HyperlinkButton", LinkLabelImported);
+            Test("a LinkLabel with a part of its text as link made a TextBlock with a Hyperlink; a RichTextBox in the report", PartialLinkLabelImported);
+            Test("formatted text: its pieces in the inspector and the editor, written, read again; an address that is none in Problems", () => FormattedText(Path.Combine(root, "formatted")));
             Test("a combo box of several choices: its rows in the inspector, written, read again", () => CombosOfSeveral(Path.Combine(root, "several")));
             Test("commands of the view: added, their shortcut and method, run by a button and a menu item, a shortcut twice and a command deleted in Problems, renamed, saved and read again", () => Commands(Path.Combine(root, "commands")));
             Test("a link: its address written as a Uri, edited as an address, saved and read again", () => Links(Path.Combine(root, "links")));

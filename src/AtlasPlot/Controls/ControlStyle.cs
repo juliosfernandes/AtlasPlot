@@ -297,7 +297,7 @@ namespace AtlasPlot.Controls
         // what is bold in a control is semibold, as in Office, where the font has that weight
         private static readonly System.Collections.Generic.Dictionary<string, SKTypeface> semibold = new System.Collections.Generic.Dictionary<string, SKTypeface>();
 
-        private static SKTypeface Face(string family, bool bold)
+        internal static SKTypeface Face(string family, bool bold)
         {
             if (!bold) return ScottPlot.Fonts.GetTypeface(family, false, false);
             lock (semibold)
