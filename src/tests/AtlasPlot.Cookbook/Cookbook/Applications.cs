@@ -3,6 +3,7 @@ using System.Linq;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Controls;
+using AtlasPlot.Controls.Documents;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 
@@ -222,6 +223,42 @@ namespace AtlasPlot.Cookbook.Pages
             Pixel word = new Pixel(notes.LastRect.Left + 60, notes.LastRect.Top + 55);
             Simulate.Click(figure.Input, word);
             Simulate.Click(figure.Input, word);
+        }
+
+        [Recipe("Formatted text", "TextBlock.Inlines holds formatted text, with Avalonia's names: Run, Bold, Italic, Underline, Span and LineBreak; each piece may set its color, background, size, font, weight and decorations (Strikethrough), and what it does not set comes from its span and the TextBlock, which follows the theme. Text stays as it was: with Inlines filled, they are shown in its place. TextWrapping breaks between words, TextAlignment, TextTrimming (an ellipsis on the last line that fits) and LineHeight work with sizes mixed on one baseline, and words right to left, accents and emoji keep their order. A Hyperlink is a link in the text, with the rules, the color and IsVisited of HyperlinkButton: it may break across lines, Tab goes through each link and Enter or a click opens it (LinkClicked tells which). Run.Text takes a binding. A screen reader hears the whole text and each link as a link; SVG and PDF keep it as text.")]
+        public static void FormattedText(Figure figure)
+        {
+            var test = new { Name = "Test 14" };
+            var title = new TextBlock { FontSize = 18, DataContext = test };
+            var name = new Run();
+            name.Bind("Text", new Binding("Name"));   // the run follows the data context
+            title.Inlines.Add(new Bold(name));
+            title.Inlines.Add(new Run(" · second run") { Foreground = new Color(117, 117, 117), FontSize = 14 });
+            figure.Add(title, new FigureRect(0.06, 0.05, 0.88, 0.1));
+
+            var notes = new TextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = 22 };
+            notes.Inlines.Add(new Run("The pressure rises after "));
+            notes.Inlines.Add(new Bold(new Run("2.4 s")));
+            notes.Inlines.Add(new Run(", before the valve opens: "));
+            notes.Inlines.Add(new Italic(new Run("check the sensor of line B")));
+            notes.Inlines.Add(new Run(". Its offset of "));
+            notes.Inlines.Add(new Run("0.3 bar") { Background = new Color(255, 236, 153) });
+            notes.Inlines.Add(new Run(" is "));
+            notes.Inlines.Add(new Run("acceptable") { TextDecorations = TextDecorations.Strikethrough, Foreground = new Color(117, 117, 117) });
+            notes.Inlines.Add(new Run(" too large") { Foreground = new Color(196, 43, 28) });
+            notes.Inlines.Add(new LineBreak());
+            notes.Inlines.Add(new Run("Results: ") { FontSize = 16 });
+            notes.Inlines.Add(new Underline(new Run("repeat with the valve closed")));
+            notes.Inlines.Add(new Run(" — שלום, café, ✅"));
+            notes.Inlines.Add(new LineBreak());
+            notes.Inlines.Add(new Run("Read the "));
+            notes.Inlines.Add(new Hyperlink(new Run("procedure of calibration")) { NavigateUri = new Uri("https://github.com/juliosfernandes/AtlasPlot"), IsVisited = true });
+            notes.Inlines.Add(new Run(" or write to "));
+            var mail = new Hyperlink(new Run("the laboratory team")) { NavigateUri = new Uri("mailto:lab@example.org") };
+            notes.Inlines.Add(mail);
+            notes.Inlines.Add(new Run("."));
+            figure.Add(notes, new FigureRect(0.06, 0.17, 0.62, 0.7));
+            notes.LinkClicked += (sender, e) => title.Inlines.Add(new Run("  opened " + e.NavigateUri));
         }
 
         [Recipe("A log", "A TextArea with IsReadOnly shows a log: AppendLine adds to it and, while its end is in view, scrolls to it. Only the lines seen are drawn, so it may hold many thousands; MaxLineCount drops the first ones. The user can still select and copy.")]
