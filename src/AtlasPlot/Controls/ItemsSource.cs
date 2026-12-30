@@ -474,6 +474,45 @@ namespace AtlasPlot.Controls
             return results.Select(r => r.ErrorMessage).FirstOrDefault(m => !string.IsNullOrEmpty(m));
         }
 
+        /// <summary>
+        /// Checks a row in <paramref name="columns"/>, for Validate: what its object tells (INotifyDataErrorInfo), else the data
+        /// annotations of each property, as errors of its cells. A property with no rule costs nothing.
+        /// </summary>
+        internal void CheckRow(ViewItem item, List<int> columns)
+        {
+            if (item.DataItem is INotifyDataErrorInfo) { ReadSourceErrors(item); return; }
+            foreach (int c in columns)
+            {
+                if (!HasRules(item, c)) continue;
+                string message = RuleError(item, c);
+                if (!string.IsNullOrEmpty(message)) owner.SetEditError(item, c, message);
+                else if (item.EditErrors != null && item.EditErrors.ContainsKey(c)) owner.SetEditError(item, c, null);   // put right since
+            }
+        }
+
+        private readonly Dictionary<KeyValuePair<Type, string>, bool> withRules = new Dictionary<KeyValuePair<Type, string>, bool>();
+
+        // whether the property of a cell has a data annotation, known once for each type
+        private bool HasRules(ViewItem item, int column)
+        {
+            Binding binding = column < owner.Columns.Count ? owner.Columns[column].Binding : null;
+            object target = binding == null ? null : binding.Source ?? item.DataItem;
+            if (target == null) return false;
+            var key = new KeyValuePair<Type, string>(target.GetType(), binding.Path);
+            bool has;
+            if (withRules.TryGetValue(key, out has)) return has;
+            has = true;   // a path through other objects: checked each time
+            if (binding.Path.IndexOf('.') < 0)
+            {
+                PropertyInfo p = PathReader.Property(target.GetType(), binding.Path);
+                has = p != null && (p.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.ValidationAttribute), true).Length > 0
+                    || System.ComponentModel.TypeDescriptor.GetProperties(target.GetType())[p.Name] is System.ComponentModel.PropertyDescriptor d
+                       && d.Attributes.OfType<System.ComponentModel.DataAnnotations.ValidationAttribute>().Any());
+            }
+            withRules[key] = has;
+            return has;
+        }
+
         // the errors its object tells of its cells' properties (INotifyDataErrorInfo), read with its texts
         private void ReadSourceErrors(ViewItem item)
         {

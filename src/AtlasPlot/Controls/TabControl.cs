@@ -117,7 +117,7 @@ namespace AtlasPlot.Controls
         private IconSource icon;
 
         /// <summary>False for a tab that is there but cannot be chosen.</summary>
-        public bool IsEnabled { get { return enabled; } set { SetProperty(ref enabled, value); ChangedTab(); } }
+        public bool IsEnabled { get { return enabled; } set { if (SetProperty(ref enabled, value)) RefreshErrorsAbove(); ChangedTab(); } }
         private bool enabled = true;
 
         /// <summary>
@@ -339,6 +339,8 @@ namespace AtlasPlot.Controls
 
         /// <inheritdoc/>
         protected internal override bool ShowsChild(FigureElement child) { return child == selected; }
+
+        internal override void Reveal(FigureElement child) { SelectedItem = child; }
 
         /// <inheritdoc/>
         public override bool IsHitTestVisible { get { return true; } }

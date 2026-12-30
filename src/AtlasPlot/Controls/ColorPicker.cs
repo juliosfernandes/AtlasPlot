@@ -180,6 +180,8 @@ namespace AtlasPlot.Controls
             return true;
         }
 
+        internal override float ErrorLabelRoom { get { return LabelRoom(Label, Style.FontName, Style.FontSize); } }
+
         private SKRect Box(PixelRect rect)
         {
             float left = rect.Left;

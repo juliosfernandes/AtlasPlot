@@ -13,7 +13,7 @@ namespace AtlasPlot.Controls
         private string toolTip;
 
         /// <summary>False to show it faded and ignore the mouse and the keys.</summary>
-        public bool IsEnabled { get { return isEnabled && IsEnabledCore; } set { SetProperty(ref isEnabled, value); } }
+        public bool IsEnabled { get { return isEnabled && IsEnabledCore; } set { if (SetProperty(ref isEnabled, value)) RefreshErrorsAbove(); } }
         private bool isEnabled = true;
 
         /// <summary>A short text shown when the mouse rests on it (null: none).</summary>
@@ -75,7 +75,7 @@ namespace AtlasPlot.Controls
         internal virtual bool ErrorIconAtLeft { get { return false; } }
 
         /// <summary>The height its messages take below it at <paramref name="width"/> (layout); see <see cref="ErrorDisplay"/>.</summary>
-        internal float ErrorBand(float width) { return validation == null ? 0 : ValidationPainter.BandHeight(this, width); }
+        internal float ErrorBand(float width) { return validation == null ? 0 : ValidationPainter.BandHeight(this, System.Math.Max(1, width - ErrorLabelRoom)); }
 
         /// <summary>The user was in it and left: its errors show.</summary>
         internal void LeftByFocus()
@@ -84,7 +84,17 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>Everything about its value checked now and shown (the check of a whole form).</summary>
-        internal void ValidateNow()
+        /// <summary>The width of the label at its left, which the border and the message of its errors leave out.</summary>
+        internal virtual float ErrorLabelRoom { get { return 0; } }
+
+        /// <summary>The width of <paramref name="label"/> and the gap after it, as the controls with a label at their left draw it.</summary>
+        internal float LabelRoom(string label, string fontName, float fontSize)
+        {
+            if (string.IsNullOrEmpty(label)) return 0;
+            using (SkiaSharp.SKPaint paint = ControlPainter.Text(fontName, fontSize, false, new ScottPlot.Color(0, 0, 0))) return paint.MeasureText(label) + 12;
+        }
+
+        internal virtual void ValidateNow()
         {
             foreach (BindingExpression b in Bindings.ToList()) if (b.Mode == BindingMode.TwoWay || b.Mode == BindingMode.OneWayToSource) b.Validate();
             CheckOwn();

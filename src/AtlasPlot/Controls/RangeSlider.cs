@@ -143,6 +143,8 @@ namespace AtlasPlot.Controls
 
         private string RangeText { get { return lower.ToString(ValueFormat) + " – " + upper.ToString(ValueFormat); } }
 
+        internal override float ErrorLabelRoom { get { return LabelRoom(Label, Style.FontName, Style.FontSize); } }
+
         private void Layout(PixelRect rect)
         {
             SliderStyle s = Style;

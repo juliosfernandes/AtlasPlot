@@ -418,7 +418,34 @@ namespace AtlasPlot
         }
 
         /// <summary>Hidden elements are neither drawn nor hit by the mouse.</summary>
-        public bool IsVisible { get { return isVisible; } set { SetProperty(ref isVisible, value); } }
+        public bool IsVisible { get { return isVisible; } set { if (SetProperty(ref isVisible, value)) RefreshErrorsAbove(); } }
+
+        // hidden or disabled, shown or enabled again: the errors in it count or no longer count for the panels around it
+        internal void RefreshErrorsAbove()
+        {
+            for (FigureElement e = this; e != null; e = e.RoutingParent)
+            {
+                var container = e as ContainerElement;
+                if (container != null) container.RefreshHasErrors();
+            }
+        }
+
+        /// <summary>True while it and every panel around it are visible and enabled: what Validate checks and HasErrors counts.</summary>
+        internal bool IsCheckedForErrors
+        {
+            get
+            {
+                for (FigureElement e = this; e != null; e = e.RoutingParent)
+                {
+                    if (!e.IsVisible) return false;
+                    var control = e as Controls.Control;
+                    if (control != null && !control.IsEnabled) return false;
+                    var tab = e as Controls.TabItem;
+                    if (tab != null && !tab.IsEnabled) return false;
+                }
+                return true;
+            }
+        }
         private bool isVisible = true;
 
         /// <summary>

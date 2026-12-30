@@ -254,6 +254,8 @@ namespace AtlasPlot.Controls
             if (shown == null || shown.Count == 0) return;
             Color red = ErrorColor(control.Figure);
             float radius = control.ErrorCornerRadius;
+            float label = Math.Min(control.ErrorLabelRoom, box.Width - 1);   // around the box only, as its own border: not its label
+            box = new PixelRect(box.Left + label, box.Right, box.Bottom, box.Top);
             SKRect border = new SKRect(box.Left + 0.75f, box.Top + 0.75f, box.Right - 0.75f, box.Bottom - 0.75f);
             using (SKPaint line = ControlPainter.Stroke(red, 1.5f)) canvas.DrawRoundRect(border, radius, radius, line);
             if (control.ErrorsInTip)

@@ -418,6 +418,8 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected internal override bool ShowsChildren { get { return expanded; } }
 
+        internal override void Reveal(FigureElement child) { IsExpanded = true; }
+
         /// <inheritdoc/>
         protected override float HeaderHeight { get { return Style.TitleFontSize + 22; } }
 

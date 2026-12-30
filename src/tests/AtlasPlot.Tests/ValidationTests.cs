@@ -123,6 +123,16 @@ namespace AtlasPlot.Tests
         [Fact]
         public void Errors_told_on_another_thread_are_shown_on_the_thread_that_shows_the_figure()
         {
+            // xunit's context runs what is posted to it on any thread, later: a window's runs it on its own thread. Without
+            // one, the host's next tick applies the errors
+            SynchronizationContext was = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+            try { ErrorsFromAnotherThread(); }
+            finally { SynchronizationContext.SetSynchronizationContext(was); }
+        }
+
+        private static void ErrorsFromAnotherThread()
+        {
             var told = new Told();
             var figure = new Figure();
             TextBox level = Bound(told, "Level", figure);
@@ -503,6 +513,7 @@ namespace AtlasPlot.Tests
             panel.Children.Add(box);
             var figure = new Figure { Content = panel };
             DataValidationErrors.SetError(box, new Exception("Write it as 12345-678"));
+            figure.Layout(320, 120);
             using (SkiaSharp.SKImage image = figure.GetImage(320, 120, 1))
             using (SkiaSharp.SKBitmap bitmap = SkiaSharp.SKBitmap.FromImage(image))
             {

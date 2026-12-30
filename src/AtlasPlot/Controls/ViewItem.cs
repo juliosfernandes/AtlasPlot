@@ -58,6 +58,24 @@ namespace AtlasPlot.Controls
 
         internal bool HasCellErrors { get { return (EditErrors != null && EditErrors.Count > 0) || (SourceErrors != null && SourceErrors.Count > 0); } }
 
+        // the columns whose edit error only tells of a text refused: the cell went back to its object's value, so nothing
+        // is wrong there; shown until the next edit of the cell or Validate, never counted
+        internal HashSet<int> EditNotices;
+
+        internal bool IsNotice(int column) { return EditNotices != null && EditNotices.Contains(column); }
+
+        /// <summary>True when one of its cells has an error that counts: a rule broken, or one its object tells.</summary>
+        internal bool HasCountedCellErrors
+        {
+            get
+            {
+                if (SourceErrors != null && SourceErrors.Count > 0) return true;
+                if (EditErrors == null) return false;
+                foreach (int c in EditErrors.Keys) if (!IsNotice(c)) return true;
+                return false;
+            }
+        }
+
         /// <summary>True when it has children, or may have (an object whose children are read when it opens).</summary>
         internal bool HasChildren { get { return Items.Count > 0 || ChildrenPending; } }
 

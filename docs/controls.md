@@ -79,10 +79,18 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
   error before the user has been in it. A cell of a `ListBox`, a `TreeView` or a `DataGrid` shows its error with a border and
   an icon (at the left of a text at the right), the message in a tip on pointing at it or with the keyboard, inside the figure
   and never over the cell: an edit refused keeps the object's value and says so (Enter leaves the field open with the
-  message, Escape goes back to the object's value, Tab or a click elsewhere closes it). A panel's `HasErrors` (and
-  `HasErrorsChanged`) tells whether a control in it shows an error, for the `IsEnabled` of an OK button (one not shown yet, as
-  an empty required field never touched, does not count: OK runs `Validate()`, which shows it); `Validate()` checks
-  everything, shows it and gives the keyboard to the first control in error. A screen reader hears the messages
+  message, Escape goes back to the object's value, Tab or a click elsewhere closes it). That cell is right (it is back to the
+  object's value), so its message is a notice: it stays until the cell is edited again or `Validate()` runs, and is not an
+  error of the list; a rule broken (a `Range`) is. In a `TextBox` a text that does not convert stays in the field, so it is
+  an error. A control with a label at its left has the border around its box only, and the message starts under the box.
+  A panel's `HasErrors` (and `HasErrorsChanged`) tells whether a control in it shows an error, for the `IsEnabled` of an OK
+  button (one not shown yet, as an empty required field never touched, does not count: OK runs `Validate()`, which shows
+  it). `Validate()` checks the controls in it, as if the user had been in each: those in tabs not chosen, in collapsed
+  expanders and out of view too, and every row of a list in its bound columns (rows not drawn and rows the filter hides; the
+  children of a node not opened yet are not read). A control hidden (`IsVisible`) or disabled, or in a panel that is (a
+  disabled tab), is neither checked nor counted in `HasErrors`, until it is shown or enabled again. The first control in
+  error gets the keyboard: its tab is chosen, its expander opened and the view scrolled to it; in a list, its first cell in
+  error becomes the current one. A screen reader hears the messages
   ([recipe](cookbook/controls.md#controls-validated-form-recipe)).
 - **A menu of its own**: `ContextMenu`, as in Avalonia, on any element (a control, a panel, an axes) opens on a right
   click, with the menu key, or with Shift+F10 beside the element that has the keyboard. A control with none passes the click

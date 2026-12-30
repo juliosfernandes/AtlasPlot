@@ -537,7 +537,7 @@ namespace AtlasPlot.Interactivity
             if (container != null && !after) AddStops(container.Children, shown, stops);
         }
 
-        private void BringIntoView(FigureElement element)
+        internal void BringIntoView(FigureElement element)
         {
             for (var slot = element.Placement as ContainerSlot; slot != null; slot = slot.Container.Placement as ContainerSlot)
             {

@@ -79,7 +79,7 @@ namespace AtlasPlot
             foreach (FigureElement e in Descendants())
             {
                 var c = e as Controls.Control;
-                if (c != null && c.HasShownErrors) { now = true; break; }
+                if (c != null && c.HasShownErrors && c.IsCheckedForErrors) { now = true; break; }
             }
             if (now == hasErrors) return;
             hasErrors = now;
@@ -89,8 +89,10 @@ namespace AtlasPlot
 
         /// <summary>
         /// Checks every control in it now, as if the user had been in each one (their bindings, their data annotations, their
-        /// patterns and required texts), shows their errors, and gives the keyboard to the first control with one. True
-        /// when there is none: the form can be accepted.
+        /// patterns and required texts, the rows of lists), shows their errors, and gives the keyboard to the first control
+        /// with one, opening the tab, the expander or the window it is in and scrolling to it. Those in tabs not chosen and
+        /// out of view are checked; a control hidden (<see cref="FigureElement.IsVisible"/>) or disabled, or in a panel that
+        /// is, is not. True when there is none: the form can be accepted.
         /// </summary>
         public bool Validate()
         {
@@ -98,23 +100,31 @@ namespace AtlasPlot
             foreach (FigureElement e in Descendants().ToList())
             {
                 var c = e as Controls.Control;
-                if (c == null || !c.IsVisible || !IsShownNow(c)) continue;   // a page of tabs not chosen: not checked
+                if (c == null || !c.IsCheckedForErrors) continue;
                 c.ValidateNow();
                 if (first == null && c.HasAnyErrors) first = c;
             }
             RefreshHasErrors();
-            if (first != null) first.Focus();
+            if (first != null) Show(first);
             return first == null;
         }
 
-        // laid out and visible in the last layout of its figure (not in a hidden page, a collapsed panel)
-        private static bool IsShownNow(FigureElement e)
+        // the tabs, expanders and windows around it opened (from the top down), the keyboard given to it and the view scrolled
+        private static void Show(Controls.Control control)
         {
-            Figure f = e.Figure;
-            if (f == null) return true;
-            foreach (ElementLayout l in f.LastLayout) if (l.Element == e) return true;
-            return f.LastLayout.Count == 0;
+            var path = new List<FigureElement>();
+            for (FigureElement e = control; e != null; e = e.Parent) path.Insert(0, e);
+            for (int i = 0; i + 1 < path.Count; i++)
+            {
+                var container = path[i] as ContainerElement;
+                if (container != null) container.Reveal(path[i + 1]);
+            }
+            control.Focus();
+            if (control.Figure != null) control.Figure.Input.BringIntoView(control);
         }
+
+        /// <summary>Opens what hides <paramref name="child"/> (a tab not chosen, a collapsed expander), for Validate.</summary>
+        internal virtual void Reveal(FigureElement child) { }
 
         #endregion
 

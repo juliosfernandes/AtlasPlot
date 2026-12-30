@@ -98,6 +98,7 @@ namespace AtlasPlot.Controls
             editedItem = item;
             editedColumn = column;
             currentColumn = column;
+            ForgetNotice(item, column);   // what the last edit was told goes with this one
             var date = type as DataGridDateColumn;
             if (date != null) { EditDate(item, column, date, cell); return; }
             var list = type as DataGridComboBoxColumn;

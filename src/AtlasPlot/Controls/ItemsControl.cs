@@ -1992,13 +1992,13 @@ namespace AtlasPlot.Controls
             string before = ValueOf(item, column) ?? "";
             if (type != null && !type.TryRead(text, out value, out shown))
             {
-                SetEditError(item, column, DataValidationErrors.Kept(NotA(type, item), before));   // the cell keeps its value, and says so
+                SetEditError(item, column, DataValidationErrors.Kept(NotA(type, item), before), true);   // the cell keeps its value, and says so
                 return false;
             }
             // empty: written as null where the property takes it; a property of a value type refuses it (the cell keeps its value)
             if (type != null && value == null && !(type is DataGridCheckBoxColumn) && !type.AcceptsEmpty(item.DataItem))
             {
-                SetEditError(item, column, DataValidationErrors.Kept(Localization.Get("A value is needed"), before));
+                SetEditError(item, column, DataValidationErrors.Kept(Localization.Get("A value is needed"), before), true);
                 return false;
             }
             var number = type as DataGridNumericColumn;
@@ -2025,7 +2025,7 @@ namespace AtlasPlot.Controls
             {
                 if (why == null) { SetEditError(item, column, null); return true; }   // nothing to write there (a one-way binding): shown again as it is
                 string kept = column < Columns.Count && item.DataItem != null && Columns[column].Binding != null ? Columns[column].CellText(item.DataItem) : before;
-                SetEditError(item, column, DataValidationErrors.Kept(why, kept));
+                SetEditError(item, column, DataValidationErrors.Kept(why, kept), true);
                 return false;
             }
             SetEditError(item, column, item.DataSource.RuleError(item, column));   // taken: the rules of the property (data annotations)
@@ -2047,21 +2047,33 @@ namespace AtlasPlot.Controls
         private int errorsStructure = -1;
         private int cellErrorRows { get { return errorRows.Count; } }
 
-        /// <summary>The error of an edit of a cell (null: none), shown with a border, an icon and a tip.</summary>
-        internal void SetEditError(ViewItem item, int column, string message)
+        /// <summary>
+        /// The error of an edit of a cell (null: none), shown with a border, an icon and a tip. A notice tells of a text refused
+        /// (the cell went back to the object's value): shown, but not an error of the list (<see cref="ViewItem.EditNotices"/>).
+        /// </summary>
+        internal void SetEditError(ViewItem item, int column, string message, bool notice = false)
         {
             if (string.IsNullOrEmpty(message))
             {
+                if (item.EditNotices != null) item.EditNotices.Remove(column);
                 if (item.EditErrors == null || !item.EditErrors.Remove(column)) return;
             }
             else
             {
                 if (item.EditErrors == null) item.EditErrors = new Dictionary<int, string>();
                 string had;
-                if (item.EditErrors.TryGetValue(column, out had) && had == message) return;
+                if (item.EditErrors.TryGetValue(column, out had) && had == message && item.IsNotice(column) == notice) return;
                 item.EditErrors[column] = message;
+                if (notice) (item.EditNotices ?? (item.EditNotices = new HashSet<int>())).Add(column);
+                else if (item.EditNotices != null) item.EditNotices.Remove(column);
             }
             CellErrorsChanged(item);
+        }
+
+        // the notice of a cell goes with its next edit
+        internal void ForgetNotice(ViewItem item, int column)
+        {
+            if (item != null && item.IsNotice(column)) SetEditError(item, column, null);
         }
 
         // a value of the object changed: the errors of edits of that property (all of them, for a change of any) are no longer true
@@ -2069,7 +2081,15 @@ namespace AtlasPlot.Controls
         {
             if (item.EditErrors == null || item.EditErrors.Count == 0) return;
             List<int> gone = item.EditErrors.Keys.Where(c => string.IsNullOrEmpty(property) || (c < Columns.Count && Columns[c].Binding != null && Columns[c].Binding.Path == property)).ToList();
-            foreach (int c in gone) item.EditErrors.Remove(c);
+            foreach (int c in gone)
+            {
+                bool rule = !item.IsNotice(c);
+                item.EditErrors.Remove(c);
+                if (item.EditNotices != null) item.EditNotices.Remove(c);
+                // a rule broken stays while the new value still breaks it
+                string still = rule && item.DataSource != null ? item.DataSource.RuleError(item, c) : null;
+                if (!string.IsNullOrEmpty(still)) item.EditErrors[c] = still;
+            }
             if (gone.Count > 0) CellErrorsChanged(item);
         }
 
@@ -2093,9 +2113,61 @@ namespace AtlasPlot.Controls
             Redraw();
         }
 
-        internal override bool HasShownErrors { get { return base.HasShownErrors || errorRows.Count > 0; } }
+        // the rows whose errors count (a notice of a text refused does not)
+        private bool HasCountedRows { get { foreach (ViewItem i in errorRows) if (i.HasCountedCellErrors) return true; return false; } }
 
-        internal override bool HasAnyErrors { get { return base.HasAnyErrors || cellErrorRows > 0; } }
+        internal override bool HasShownErrors { get { return base.HasShownErrors || HasCountedRows; } }
+
+        internal override bool HasAnyErrors { get { return base.HasAnyErrors || HasCountedRows; } }
+
+        /// <summary>
+        /// Checks every row (those not drawn and those the filter hides too; the children of a node not opened yet are not read)
+        /// in its bound columns: the data annotations of each property, or what its object tells (INotifyDataErrorInfo). The
+        /// notices of texts refused go. The first cell with an error, in the order of the rows, becomes the current one.
+        /// </summary>
+        internal override void ValidateNow()
+        {
+            base.ValidateNow();
+            foreach (ViewItem item in errorRows.ToList())
+                if (item.EditNotices != null) foreach (int c in item.EditNotices.ToList()) SetEditError(item, c, null);
+            var checkedColumns = new List<int>();
+            for (int c = 0; c < Columns.Count; c++)
+                if (Columns[c].Binding != null && !string.IsNullOrEmpty(Columns[c].Binding.Path)) checkedColumns.Add(c);
+            if (checkedColumns.Count == 0) return;
+            var stack = new Stack<List<ViewItem>>();
+            stack.Push(Items);
+            while (stack.Count > 0)
+                foreach (ViewItem item in stack.Pop())
+                {
+                    if (item.DataSource != null) item.DataSource.CheckRow(item, checkedColumns);
+                    if (!item.ChildrenPending && item.Items.Count > 0) stack.Push(item.Items);
+                }
+            GoToFirstCellError();
+        }
+
+        // the first row with an error, as the rows show, becomes the current one at its first column with an error
+        private void GoToFirstCellError()
+        {
+            ViewItem first = null;
+            int best = int.MaxValue;
+            foreach (ViewItem item in errorRows)
+            {
+                if (!item.HasCountedCellErrors) continue;
+                int row = FindRow(item);
+                if (row < 0 && IsTree && first == null) { first = item; continue; }   // in a closed node: opened if nothing shows
+                if (row >= 0 && row < best) { best = row; first = item; }
+            }
+            if (first == null) return;
+            int column = -1;
+            foreach (int c in Shown()) if (first.CellError(c) != null && !first.IsNotice(c)) { column = c; break; }
+            if (column < 0) return;
+            ScrollIntoView(first, Columns[column]);
+            int at = FindRow(first);
+            if (at < 0) return;   // hidden by the filter: the list has the keyboard, the row stays hidden
+            focus = at;
+            currentColumn = column;
+            Redraw();
+        }
 
         /// <summary>The messages of the error of the current cell (the row with the keyboard, its column last used), for a reader.</summary>
         internal List<string> FocusedCellErrors()

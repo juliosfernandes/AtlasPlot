@@ -119,7 +119,7 @@ namespace AtlasPlot.Controls
         /// <summary>The regular expression of a pattern, the whole text to match; throws ArgumentException for one that is not valid.</summary>
         internal static System.Text.RegularExpressions.Regex MakePattern(string pattern)
         {
-            try { return new System.Text.RegularExpressions.Regex("^(?:" + pattern + ")$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, PatternTimeout); }
+            try { return new System.Text.RegularExpressions.Regex(@"\A(?:" + pattern + @")\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant, PatternTimeout); }
             catch (ArgumentException e) { throw new ArgumentException("Not a regular expression: " + e.Message, nameof(Pattern), e); }
         }
 
@@ -368,6 +368,8 @@ namespace AtlasPlot.Controls
         }
 
         #region Geometry
+
+        internal override float ErrorLabelRoom { get { return LabelRoom(Label, Style.FontName, Style.FontSize); } }
 
         private SKRect Box(PixelRect rect)
         {

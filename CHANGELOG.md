@@ -14,7 +14,8 @@ The first version to be published. Compared with the code of earlier commits:
   message says so), the data annotations of the property or its class's `INotifyDataErrorInfo` (from any thread),
   `TextBox.Pattern`, `PatternMessage`, `IsRequired` and `AllowedCharacters`. A field shows them with a border in the theme's
   new `Error` color and the message below it, or as a tip with an icon (`ErrorDisplay`); a cell, with a border, an icon and a
-  tip. A panel has `HasErrors` and `Validate()`.
+  tip. A panel has `HasErrors` and `Validate()`, which checks tabs not chosen, collapsed expanders and every row of
+  its lists, and leaves out what is hidden or disabled.
 - Typed columns: a number, a date or an option can be emptied where the property takes null (Delete, the list's (none)).
 - Columns of a type in `ListBox`, `TreeView` and `DataGrid`: `DataGridTextColumn` and `DataGridCheckBoxColumn` (as in
   Avalonia, with `IsThreeState` and `bool?`), `DataGridComboBoxColumn` (as in WPF: `ItemsSource`, `DisplayMemberBinding`, an
