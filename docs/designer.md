@@ -344,7 +344,8 @@ offers **Reset** (back to the default: no longer written), Copy the value and Co
 the properties by group (Categorized) or by name (Alphabetical), the properties (the wrench) or the events (the
 lightning), or only the properties the file sets; the box beside them shows those whose name has the text typed, and
 Enter there gives the keyboard to the editor of the property named so (else of the first row shown); the palette's
-**Find a property** goes to that box. The
+**Find a property** goes to that box. Escape cancels a dialog of the designer even when one of its fields has the keyboard
+(a list open over it closes first). The
 events are in the same table, by group (Mouse, Keyboard, Focus, Property changed, Action): the name of a handler is typed
 in its cell, a double click on the name of an event writes its handler or goes to it. The values the panel of the control keeps
 (Grid.Row, DockPanel.Dock, the edges of a canvas: the distance in pixels, empty when it is not held by that edge) are the
@@ -529,7 +530,8 @@ this.nameBox.Bind("Text", new Binding("Name"));
 
 **Save in the toolbox…** keeps the controls selected, with their properties, in the group **Mine** of the toolbox: dragged,
 double clicked or placed by a click, they are pasted there. A right click on one takes it out. The box over the outline
-(Ctrl+F) shows the controls whose name or type has the text typed, with the panels above them. The outline of each view
+(Ctrl+F) shows the controls whose name or type has the text typed, with the panels above them; Enter selects the control
+named so (else the first that has the text). The outline of each view
 keeps its branches folded and how far it is scrolled through edits, renames, undo and redo, and when another view is shown
 and back; the zoom draws only the page again. The arrows of **Undo** and
 **Redo** list what each step did: a pick undoes, or does again, up to there. With no field typed in, Tab and Shift+Tab

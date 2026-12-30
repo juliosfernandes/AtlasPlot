@@ -184,7 +184,8 @@ jobs:
           "no path of the machine that built it in the extension's own files"
           # the compiler of the C# 7.3 checks of the code the designer writes (the Roslyn beside msbuild)
           $env:ATLASPLOT_CSC = Join-Path (Split-Path (Get-Command msbuild).Source) 'Roslyn\csc.exe'
-          "csc: $env:ATLASPLOT_CSC (exists: $(Test-Path $env:ATLASPLOT_CSC))"
+          if (-not (Test-Path $env:ATLASPLOT_CSC)) { throw "no csc beside msbuild at $env:ATLASPLOT_CSC" }
+          "csc: $env:ATLASPLOT_CSC"
           $failed = $false
           node test/webview.js
           if ($LASTEXITCODE -ne 0) { $failed = $true }

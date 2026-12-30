@@ -145,6 +145,7 @@ class DesignerEditorProvider {
     session.on('ended', (e) => {
       if (document.session !== session || e.expected || document.disposed) return;
       log('[' + path.basename(document.uri.fsPath) + '] AtlasPlot.Designer ended unexpectedly (code ' + e.code + ')');
+      if (this.diagnostics) this.diagnostics.delete(document.uri);   // no designer to keep them true: back after Restart
       this.show(document, { type: 'crashed', message: 'AtlasPlot.Designer ended unexpectedly.' });
     });
     try { await session.start(); }
@@ -254,6 +255,7 @@ class DesignerEditorProvider {
   // what the designer's tab Problems lists: in VS Code's Problems, on the line where each control is made
   problems(document, list) {
     if (!this.diagnostics || document.disposed) return;
+    document.problemLists = (document.problemLists || 0) + 1;   // lists received (for the tests)
     this.diagnostics.set(document.uri, list.map((p) => {
       const line = Math.max(0, (p.line || 1) - 1);
       const d = new vscode.Diagnostic(new vscode.Range(line, 0, line, 1000), p.text, vscode.DiagnosticSeverity.Warning);

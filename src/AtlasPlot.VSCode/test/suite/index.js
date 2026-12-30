@@ -551,7 +551,8 @@ async function run() {
   // the code of a view compiled as C# 7.3 against the assemblies the extension carries: its usings are the right ones
   const compile = (files, what) => {
     const csc = process.env.ATLASPLOT_CSC;
-    if (!csc || !fs.existsSync(csc)) { log('note  no compiler (ATLASPLOT_CSC): ' + what + ' not compiled'); return; }
+    if (!csc) { log('note  no compiler (ATLASPLOT_CSC): ' + what + ' not compiled'); return; }
+    assert.ok(fs.existsSync(csc), 'the compiler named by ATLASPLOT_CSC exists: ' + csc);
     const server = path.join(extensionPath, 'server');
     const refs = fs.readdirSync(server).filter((f) => /\.dll$/i.test(f) && /^(AtlasPlot|ScottPlot|SkiaSharp|HarfBuzzSharp|OpenTK|netstandard|System\.)/i.test(f)).map((f) => '/r:' + path.join(server, f));
     const facade = path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'netstandard.dll');
@@ -624,7 +625,7 @@ async function run() {
     await waitFor(() => (d = stagesOf()) && d.frames > 0 && d.acks > 0 && d.opened, 90000, 'StagesView drawn');
     log('note  StagesView opened and drawn in ' + ((Date.now() - start) / 1000).toFixed(1) + ' s');
     assert.strictEqual((await text()).replace(/\r\n/g, '\n'), stagesText, 'the designer writes the file as it is');
-    await sleep(1500);
+    await waitFor(() => d.problemLists > 0, 10000, 'the list of problems received');
     assert.strictEqual(vscode.languages.getDiagnostics(stagesUri).length, 0, 'no problem: ' + vscode.languages.getDiagnostics(stagesUri).map((x) => x.message).join('; '));
     for (const name of ['runsList', 'stepsGrid', 'codeBox', 'methodsBox', 'helpLink', 'runButton', 'notes']) await select(name);
     await shot('stages-view');
@@ -734,6 +735,9 @@ async function run() {
 
   await test('what the designer writes into a view that lacks the usings: they come with it (C# 7.3)', async () => {
     // SettingsView knows nothing of commands: a command added and chosen by a button brings using AtlasPlot.Interactivity
+    await calm();
+    if (stagesOf() && tabOf(stagesFile) && tabOf(stagesFile).isDirty) { await activateStages(); await vscode.commands.executeCommand('workbench.action.files.revert'); }   // a test before failed
+    await vscode.commands.executeCommand('workbench.action.files.saveAll');
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
     await waitFor(() => (d = documentOf()) && d.frames > 0 && d.opened, 90000, 'SettingsView open');
