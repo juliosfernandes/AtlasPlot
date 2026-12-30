@@ -236,7 +236,7 @@ namespace AtlasPlot.Cookbook.Pages
             title.Inlines.Add(new Run(" · second run") { Foreground = new Color(117, 117, 117), FontSize = 14 });
             figure.Add(title, new FigureRect(0.06, 0.05, 0.88, 0.1));
 
-            var notes = new TextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = 22 };
+            var notes = new TextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = 22, VerticalAlignment = VerticalAlignment.Top };
             notes.Inlines.Add(new Run("The pressure rises after "));
             notes.Inlines.Add(new Bold(new Run("2.4 s")));
             notes.Inlines.Add(new Run(", before the valve opens: "));

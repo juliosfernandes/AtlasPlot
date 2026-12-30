@@ -865,11 +865,13 @@ AtlasPlot.Controls.DockPanel.Measure() : protected override ScottPlot.PixelSize
 AtlasPlot.Controls.DockPanel.SetDock(AtlasPlot.FigureElement element, AtlasPlot.Controls.Dock dock) : static Void
 AtlasPlot.Controls.DockPanel.new()
 AtlasPlot.Controls.Documents.Bold : class AtlasPlot.Controls.Documents.Span
+AtlasPlot.Controls.Documents.Bold.new(AtlasPlot.Controls.Documents.Inline inline)
 AtlasPlot.Controls.Documents.Bold.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
 AtlasPlot.Controls.Documents.Hyperlink : class AtlasPlot.Controls.Documents.Span
 AtlasPlot.Controls.Documents.Hyperlink.Click : event EventHandler
 AtlasPlot.Controls.Documents.Hyperlink.IsVisited : Boolean { get; set; }
 AtlasPlot.Controls.Documents.Hyperlink.NavigateUri : Uri { get; set; }
+AtlasPlot.Controls.Documents.Hyperlink.new(AtlasPlot.Controls.Documents.Inline inline)
 AtlasPlot.Controls.Documents.Hyperlink.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
 AtlasPlot.Controls.Documents.Inline : abstract class
 AtlasPlot.Controls.Documents.Inline.Background : ScottPlot.Color? { get; set; }
@@ -890,6 +892,7 @@ AtlasPlot.Controls.Documents.InlineCollection.SetItem(Int32 index, AtlasPlot.Con
 AtlasPlot.Controls.Documents.InlineCollection.Text : String { get; }
 AtlasPlot.Controls.Documents.InlineCollection.new()
 AtlasPlot.Controls.Documents.Italic : class AtlasPlot.Controls.Documents.Span
+AtlasPlot.Controls.Documents.Italic.new(AtlasPlot.Controls.Documents.Inline inline)
 AtlasPlot.Controls.Documents.Italic.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
 AtlasPlot.Controls.Documents.LineBreak : class AtlasPlot.Controls.Documents.Inline
 AtlasPlot.Controls.Documents.LineBreak.new()
@@ -902,8 +905,10 @@ AtlasPlot.Controls.Documents.Run.new(String text)
 AtlasPlot.Controls.Documents.Span : class AtlasPlot.Controls.Documents.Inline
 AtlasPlot.Controls.Documents.Span.Inlines : AtlasPlot.Controls.Documents.InlineCollection { get; }
 AtlasPlot.Controls.Documents.Span.new()
+AtlasPlot.Controls.Documents.Span.new(AtlasPlot.Controls.Documents.Inline inline)
 AtlasPlot.Controls.Documents.Span.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
 AtlasPlot.Controls.Documents.Underline : class AtlasPlot.Controls.Documents.Span
+AtlasPlot.Controls.Documents.Underline.new(AtlasPlot.Controls.Documents.Inline inline)
 AtlasPlot.Controls.Documents.Underline.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
 AtlasPlot.Controls.DraggedItems : sealed class
 AtlasPlot.Controls.DraggedItems.Items : System.Collections.Generic.IReadOnlyList<AtlasPlot.Controls.ViewItem> { get; }

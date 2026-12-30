@@ -2255,6 +2255,14 @@ namespace AtlasPlot.Designer.Code
                 behindText = TextFile.Read(Behind.Path);
                 methods = CodeBehind.MethodNames(behindText);
             }
+            // the links: an address they open
+            foreach (DesignNode n in Doc.Nodes)
+                foreach (string property in new[] { "Inlines", "NavigateUri" })
+                    foreach (string address in InlineCode.Addresses(n.Get(property)))
+                    {
+                        string wrong = InlineCode.Wrong(address);
+                        if (wrong != null) list.Add(new DesignProblem(n.Field, n.Field + "." + property + ": the link to " + wrong));
+                    }
             // the shortcuts of the commands: one each
             var shortcuts = new Dictionary<string, DesignNode>(StringComparer.OrdinalIgnoreCase);
             foreach (DesignNode c in Commands())

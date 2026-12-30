@@ -481,6 +481,74 @@ namespace Demo
             Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
         }
 
+        private static string Probe(DesignSession s, string field)
+        {
+            PreviewResult r = s.Host.Describe(field, s.FilePath);
+            NodeInfo node = r.Nodes.FirstOrDefault(x => x.Field == field);
+            DesignNode d = s.Doc.Nodes.FirstOrDefault(x => x.Field == field);
+            return (s.Last == null ? "" : s.Last.Error) + " " + (d == null ? "no node" : string.Join(" | ", d.Problems));
+        }
+
+        private void FormattedText(string folder)
+        {
+            string file = DrawingView(folder, "TextView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode block = s.Insert(typeof(AtlasPlot.Controls.TextBlock), s.Doc.Root);
+            var pieces = new List<InlinePiece>
+            {
+                new InlinePiece { Text = "Read the " },
+                new InlinePiece { Text = "guide", Bold = true, Link = "https://example.org/guide" },
+                new InlinePiece { Text = " now", Link = "https://example.org/guide", Color = new byte[] { 200, 0, 0, 255 } },
+                new InlinePiece { IsBreak = true },
+                new InlinePiece { Text = "or not", Italic = true, Underline = true },
+            };
+            // as the inspector sends it: the code and the usings it needs
+            TypeResolver names = s.Doc.Resolver();
+            string code = InlineCode.Write(pieces, names);
+            Check(names.Added.Contains("AtlasPlot.Controls.Documents"), "the code needs the namespace of the pieces: " + string.Join(" ", names.Added));
+            foreach (string ns in names.Added) if (!s.Doc.Usings.Contains("using " + ns + ";")) s.Doc.Usings.Add("using " + ns + ";");
+            s.SetCode(block, "Inlines", code, "the text");
+            PropertyDescription row = s.Host.Describe(block.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Inlines");
+            if (WithNativeSkia) Check(row != null && row.Kind == PropertyKind.Inlines && !row.IsOwnCode && !row.PiecesBeyondEditor, "the inspector edits the pieces: " + (row == null ? "none" : row.Kind + " own " + row.IsOwnCode) + " " + Probe(s, block.Field));
+            if (WithNativeSkia) Check(row != null && row.Pieces != null && row.Pieces.Length == pieces.Count && row.Pieces.Zip(pieces, (a, b) => a.SameAs(b)).All(x => x),
+                "the pieces read back as written: " + (row == null || row.Pieces == null ? "none" : string.Join(" | ", row.Pieces.Select(p => p.Text + (p.Bold ? " b" : "") + (p.Link != null ? " @" + p.Link : "")))));
+            if (WithNativeSkia) Check(row != null && row.ValueText == "Read the guide now\nor not", "its text: " + (row == null ? "" : row.ValueText));
+            Check(code.Contains("Hyperlink(new Run(\"guide\")") && code.Split(new[] { "Hyperlink(" }, StringSplitOptions.None).Length == 2, "one link of two pieces: " + code);
+            string written = DesignerFile.Write(s.Doc);
+            Check(DesignerFile.Write(DesignerFile.Read(written)) == written, "the code read again writes the same");
+            Check(!s.FindProblems().Any(p => p.Field == block.Field), "no problem: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            pieces[1].Link = pieces[2].Link = "example.org/guide";
+            s.SetCode(block, "Inlines", InlineCode.Write(pieces, s.Doc.Resolver()), "the text");
+            Check(s.FindProblems().Any(p => p.Field == block.Field && p.Text.Contains("no address")), "an address that is none: in Problems");
+            s.SetCode(block, "Inlines", code, "the text");
+            // an address no Uri holds is refused (the view would throw when made); one in a verbatim string is still checked
+            bool refused = false;
+            try { InlineCode.Write(new[] { new InlinePiece { Text = "x", Link = "https://" } }, s.Doc.Resolver()); } catch (ArgumentException) { refused = true; }
+            Check(refused, "an address no Uri can hold is not written");
+            Check(InlineCode.Addresses("new Hyperlink() { NavigateUri = new System.Uri(@\"C:\\notes.txt\") }").SequenceEqual(new[] { "C:\\notes.txt" }), "an address in a verbatim string");
+            // a text from the code (a constant, a member) keeps its code: the editor would write the literal
+            var titled = new[] { new InlinePiece { Text = "Report" } };
+            Check(InlineCode.RefersToCode(titled, "new InlineCollection { new Run(Strings.Title) }") && !InlineCode.RefersToCode(titled, "new InlineCollection { new Run(\"Report\") }"),
+                "a text from the code is kept as code");
+            // two links side by side to one address: kept as code, since the editor would make them one
+            bool twice;
+            InlineCode.Read(new AtlasPlot.Controls.Documents.InlineCollection { new AtlasPlot.Controls.Documents.Hyperlink(new AtlasPlot.Controls.Documents.Run("a")) { NavigateUri = new Uri("https://example.org") }, new AtlasPlot.Controls.Documents.Hyperlink(new AtlasPlot.Controls.Documents.Run("b")) { NavigateUri = new Uri("https://example.org") } }, out twice);
+            Check(twice, "two links to one address: beyond the editor");
+            // the editor: the pieces it shows, the text as it will look
+            InlineEditor editor = InlineEditor.Make(pieces);
+            Check(editor.Pieces.Count == pieces.Count && editor.Result.PlainText == "Read the guide now\nor not", "the editor of pieces and its preview: " + editor.Result.PlainText);
+            // formatting the editor does not edit: kept as code
+            s.SetCode(block, "Inlines", "new AtlasPlot.Controls.Documents.InlineCollection { new AtlasPlot.Controls.Documents.Run(\"big\") { FontSize = 30f } }", "the text");
+            row = s.Host.Describe(block.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Inlines");
+            if (WithNativeSkia) Check(row != null && row.PiecesBeyondEditor && row.IsOwnCode, "a size the editor does not edit: the code is kept as written");
+            s.Undo();
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
+        }
+
         private void LinkLabelImported()
         {
             string form = NewControlsForm(
@@ -497,6 +565,44 @@ namespace Demo
             Check(help != null && help.TypeName == "HyperlinkButton" && help.Get("Content") == "\"Help\"" && help.Get("IsVisited") == "true",
                 "a LinkLabel: a HyperlinkButton with its text, visited: " + (help == null ? "none" : help.TypeName + " " + help.Get("Content")));
             Check(r.Events.Any(e => e[0] == "help" && e[1] == "Click" && e[2] == "help_LinkClicked"), "its LinkClicked: Click: " + string.Join(" | ", r.Events.Select(e => string.Join(",", e))));
+        }
+
+        private void PartialLinkLabelImported()
+        {
+            string form = NewControlsForm(
+                @"            this.terms = new System.Windows.Forms.LinkLabel();
+            this.whole = new System.Windows.Forms.LinkLabel();
+            this.notes = new System.Windows.Forms.RichTextBox();",
+                @"        private System.Windows.Forms.LinkLabel terms;
+        private System.Windows.Forms.LinkLabel whole;
+        private System.Windows.Forms.RichTextBox notes;",
+                @"            this.terms.Location = new System.Drawing.Point(10, 10);
+            this.terms.Name = ""terms"";
+            this.terms.Text = ""Read the &terms first."";
+            this.terms.LinkArea = new System.Windows.Forms.LinkArea(9, 6);
+            this.terms.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.terms_LinkClicked);
+            this.whole.Location = new System.Drawing.Point(10, 40);
+            this.whole.Name = ""whole"";
+            this.whole.Text = ""Help"";
+            this.whole.LinkArea = new System.Windows.Forms.LinkArea(0, 4);
+            this.notes.Location = new System.Drawing.Point(10, 70);
+            this.notes.Name = ""notes"";
+            this.notes.Text = ""Notes"";
+            this.Controls.Add(this.terms);
+            this.Controls.Add(this.whole);
+            this.Controls.Add(this.notes);");
+            WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "LinkView");
+            DesignNode terms = r.Document.Find("terms"), whole = r.Document.Find("whole"), notes = r.Document.Find("notes");
+            string inlines = terms == null ? null : terms.Get("Inlines");
+            Check(terms != null && terms.TypeName == "TextBlock" && inlines == "new InlineCollection { new Run(\"Read the \"), new Hyperlink(new Run(\"terms\")), new Run(\" first.\") }",
+                "a LinkLabel with a part of its text as link: a TextBlock with a Hyperlink: " + (terms == null ? "none" : terms.TypeName + " " + inlines));
+            Check(r.Document.Usings.Contains("using AtlasPlot.Controls.Documents;"), "the namespace of its pieces: " + string.Join(" ", r.Document.Usings));
+            Check(r.Events.Any(e => e[0] == "terms" && e[1] == "LinkClicked" && e[2] == "terms_LinkClicked") && r.Report.Any(x => x.StartsWith("terms.LinkClicked", StringComparison.Ordinal) && x.Contains("LinkClickedEventArgs")),
+                "its LinkClicked: the TextBlock's, with a note on its handler: " + string.Join(" | ", r.Events.Select(e => string.Join(",", e))));
+            Check(whole != null && whole.TypeName == "HyperlinkButton" && whole.Get("Content") == "\"Help\"", "the whole text as link: a HyperlinkButton");
+            Check(notes != null && notes.TypeName == "TextArea" && r.Report.Any(x => x.StartsWith("notes: a RichTextBox has no equivalent", StringComparison.Ordinal)), "a RichTextBox: in the report, no equivalent");
+            string written = DesignerFile.Write(r.Document);
+            Check(DesignerFile.Write(DesignerFile.Read(written)) == written, "the view written reads again the same");
         }
 
         // a form with the controls of Windows Forms that became new controls

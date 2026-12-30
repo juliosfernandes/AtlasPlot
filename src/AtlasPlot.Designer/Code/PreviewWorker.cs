@@ -782,6 +782,12 @@ namespace AtlasPlot.Designer.Code
                 d.Filter = editor.Filter;
             }
             d.ValueText = Text(value, d.Kind);
+            if (d.Kind == PropertyKind.Inlines && value != null)
+            {
+                bool beyond;
+                d.Pieces = InlineCode.Read((AtlasPlot.Controls.Documents.InlineCollection)value, out beyond).ToArray();
+                d.PiecesBeyondEditor = beyond;
+            }
             // the code of the file means the value the designer would write (new Thickness(16f, 0f, 16f, 0f) and
             // new Thickness(16f, 0f)): edited with the editor of its type; else kept as code
             if (d.FileCode != null && d.FileCode != d.ValueCode)
@@ -791,6 +797,7 @@ namespace AtlasPlot.Designer.Code
                 bool failed = n.Problems.Any(x => x.StartsWith(p.Name + ":", StringComparison.Ordinal));
                 // an icon keeps the picker of icons whatever the code that makes it (FromResource, a file)
                 if (d.Kind == PropertyKind.Icon) d.IsOwnCode = failed;
+                else if (d.Kind == PropertyKind.Inlines) d.IsOwnCode = failed || d.PiecesBeyondEditor || RefersToCode(d.FileCode) || (d.Pieces != null && InlineCode.RefersToCode(d.Pieces, d.FileCode));   // the editor of pieces, unless it would lose some
                 else d.IsOwnCode = failed || d.ValueCode == null || RefersToCode(d.FileCode)
                     || !(tree.Evaluator.TryEvaluate(d.FileCode, type, out a, out error) && tree.Evaluator.TryEvaluate(d.ValueCode, type, out b, out error) && CodeValues.Same(a, b));
             }
@@ -828,6 +835,7 @@ namespace AtlasPlot.Designer.Code
             if (t == typeof(ColumnDefinitions)) return PropertyKind.Columns;
             if (typeof(IconSource).IsAssignableFrom(t)) return PropertyKind.Icon;
             if (t == typeof(Uri)) return PropertyKind.Uri;
+            if (t == typeof(AtlasPlot.Controls.Documents.InlineCollection)) return PropertyKind.Inlines;
             return PropertyKind.Code;
         }
 
@@ -851,6 +859,7 @@ namespace AtlasPlot.Designer.Code
                 case PropertyKind.Columns: return string.Join(",", ((ColumnDefinitions)value).Select(r => CodeValues.GridText(r.Width)));
                 case PropertyKind.Icon: return "(icon)";
                 case PropertyKind.Uri: return ((Uri)value).OriginalString;
+                case PropertyKind.Inlines: return ((AtlasPlot.Controls.Documents.InlineCollection)value).Text;
                 default: return Convert.ToString(value, inv);
             }
         }
