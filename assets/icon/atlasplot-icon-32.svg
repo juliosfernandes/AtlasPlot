@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="AtlasPlot">
+<title>AtlasPlot</title>
+<rect width="32" height="32" rx="7" fill="#18235C"/>
+<path d="M4 15V8A2 2 0 0 1 6 6H26A2 2 0 0 1 28 8V15Z" fill="#EDF1FF"/>
+<path d="M4 10V8A2 2 0 0 1 6 6H26A2 2 0 0 1 28 8V10Z" fill="#5B7CFA"/>
+<rect x="6" y="7" width="2" height="2" fill="#FF7A59"/><rect x="9" y="7" width="2" height="2" fill="#FFD23F"/>
+<path d="M2 13L9 15L16 13L23 15L30 13V27L23 29L16 27L9 29L2 27Z" fill="#fff"/>
+<path d="M3 14.3L9 16V28L3 26.3Z" fill="#2B7BEA"/>
+<path d="M9 16L16 14V26L9 28Z" fill="#1C56C8"/>
+<path d="M16 14L23 16V28L16 26Z" fill="#2B7BEA"/>
+<path d="M23 16L29 14.3V26.3L23 28Z" fill="#1C56C8"/>
+<path d="M3 16.5C6 16 8.5 17.5 8.5 20.5S6 25 3 24.5Z" fill="#2FCB9B"/><path d="M3 18.5C5 18.3 6 19 6 20.5S5 22.7 3 22.5Z" fill="#FFD23F"/>
+<path d="M29 16.5C26 16 23.5 17.5 23.5 20.5S26 25 29 24.5Z" fill="#22A884"/><path d="M29 18.5C27 18.3 26 19 26 20.5S27 22.7 29 22.5Z" fill="#FFD23F"/>
+<path d="M16 6L9.5 26M16 6L22.5 26" fill="none" stroke="#0B1238" stroke-width="6" stroke-linecap="round"/>
+<path d="M12 19H20" stroke="#0B1238" stroke-width="4"/><path d="M12 19H20" stroke="#FFD23F" stroke-width="2"/>
+<path d="M16 6L10.2 23.8M16 6L21.8 23.8" fill="none" stroke="#fff" stroke-width="3.4"/>
+<path d="M8.6 23.3L11.8 24.3L9.3 27Z" fill="#A9B6DE"/>
+<path d="M23.75 22.2L20.5 23.2L22.7 27L23.9 25Z" fill="#FF7A3D"/>
+<circle cx="16" cy="6" r="4.8" fill="#0B1238"/><circle cx="16" cy="6" r="3.8" fill="#FFD23F"/><rect x="15" y="5" width="2" height="2" fill="#0B1238"/>
+</svg>

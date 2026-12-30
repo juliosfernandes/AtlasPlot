@@ -24,6 +24,9 @@
     <!-- the sources of the recipes, for the page to show their code (RecipeSource) -->
     <EmbeddedResource Include="..\AtlasPlot.Cookbook\Cookbook\*.cs" LogicalName="AtlasPlot.Cookbook.Source.2D.%(Filename)" WithCulture="false" />
     <EmbeddedResource Include="..\AtlasPlot.Cookbook\Cookbook3D\*.cs" LogicalName="AtlasPlot.Cookbook.Source.3D.%(Filename)" WithCulture="false" />
+    <!-- the icon of the page (index.html) -->
+    <Content Include="..\..\..\assets\icon\atlasplot.ico" Link="wwwroot\favicon.ico" />
+    <Content Include="..\..\..\assets\icon\png\atlasplot-icon-180.png" Link="wwwroot\apple-touch-icon.png" />
     <ProjectReference Include="..\..\AtlasPlot.Blazor\AtlasPlot.Blazor.csproj" />
     <!-- the 2D axes' ScottPlot (a plain reference does not flow through the core's project reference) -->
     <Reference Include="ScottPlot" HintPath="..\..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />

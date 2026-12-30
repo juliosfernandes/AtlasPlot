@@ -97,7 +97,7 @@ DOCUMENTED = ('AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.WinForms', 'AtlasPlot.
 DOC_ERRORS = 'CS1591;CS1573;CS1574;CS1734;CS0419'
 
 
-def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', netstandard=False, unsafe=False):
+def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', netstandard=False, unsafe=False, icon=()):
     files = sorted(os.path.relpath(p, folder).replace('/', '\\')
                    for p in glob.glob(folder + '/**/*.cs', recursive=True)
                    if not re.match(r'(bin|obj)(\.std)?[\\/]', os.path.relpath(p, folder)))
@@ -114,6 +114,9 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     if output in ('WinExe', 'Exe'):
         extra += (f'    <StartupObject>{name}.Program</StartupObject>\n'
                  '    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>\n')
+    # the icon of the program (Explorer, the taskbar), embedded too for its windows, with the other drawings asked for
+    if icon:
+        extra += f'    <ApplicationIcon>..\\..\\assets\\icon\\{icon[0]}</ApplicationIcon>\n'
     if unsafe:
         extra += '    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>\n'
     if name in DOCUMENTED:
@@ -174,6 +177,10 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
         text += '  <ItemGroup>\n' + ''.join(
             f'    <EmbeddedResource Include="{r}">\n      <LogicalName>{name}.{r.replace(chr(92), ".")}</LogicalName>\n    </EmbeddedResource>\n'
             for r in resources) + '  </ItemGroup>\n'
+    if icon:
+        text += '  <ItemGroup>\n' + ''.join(
+            f'    <EmbeddedResource Include="..\\..\\assets\\icon\\{f}">\n      <Link>{f}</Link>\n      <LogicalName>{name}.{f}</LogicalName>\n    </EmbeddedResource>\n'
+            for f in icon) + '  </ItemGroup>\n'
     if items:
         text += items + '\n'
     if projrefs:
@@ -187,6 +194,8 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     text = text.replace('..\\..\\packages\\', pkg)
     libs = os.path.relpath('libs', folder).replace('/', '\\') + '\\'
     text = text.replace('..\\..\\libs\\', libs)
+    assets = os.path.relpath('assets', folder).replace('/', '\\') + '\\'
+    text = text.replace('..\\..\\assets\\', assets)
     open(f'{folder}/{name}.csproj', 'w').write(text)
 
 
@@ -228,7 +237,7 @@ csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + G
         ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
         ('AtlasPlot.Native', '..\\..\\AtlasPlot.Native\\AtlasPlot.Native.csproj'),
         ('AtlasPlot.Cookbook', '..\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj')],
-       netstandard=True)
+       netstandard=True, icon=('atlasplot.ico',))
 packages('src/tests/AtlasPlot.Demo', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
 # the cookbook recipes (the code of the documentation) and the program that renders their figures
@@ -306,7 +315,8 @@ csproj('AtlasPlot.Designer', 'src/AtlasPlot.Designer', 'WinExe',
        OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms', 'System.IO.Compression'],
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj'),
         ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
-        ('AtlasPlot.WinForms', '..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
+        ('AtlasPlot.WinForms', '..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True,
+       icon=('atlasplot.ico', 'atlasplot-icon-16.svg'))
 packages('src/AtlasPlot.Designer', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
 # a library of controls the designer offers through the reference of the project that uses it

@@ -15,6 +15,7 @@
     <DependsOnNETStandard>false</DependsOnNETStandard>
     <StartupObject>AtlasPlot.Demo.Program</StartupObject>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <ApplicationIcon>..\..\..\assets\icon\atlasplot.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols>
@@ -91,6 +92,12 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\assets\icon\atlasplot.ico">
+      <Link>atlasplot.ico</Link>
+      <LogicalName>AtlasPlot.Demo.atlasplot.ico</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\AtlasPlot\AtlasPlot.csproj">

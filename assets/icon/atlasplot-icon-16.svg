@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="AtlasPlot">
+<title>AtlasPlot</title>
+<rect width="16" height="16" rx="3" fill="#18235C"/>
+<path d="M0 6L4 7V16H3A3 3 0 0 1 0 13Z" fill="#22B8CF"/>
+<path d="M4 7L8 6V16H4Z" fill="#1C62D6"/>
+<path d="M8 6L12 7V16H8Z" fill="#2B7BEA"/>
+<path d="M12 7L16 6V13A3 3 0 0 1 13 16H12Z" fill="#1899B8"/>
+<path d="M0 8H2V11H0Z" fill="#FFD23F"/><path d="M14 8H16V11H14Z" fill="#FFD23F"/>
+<path d="M8 3L4 14M8 3L12 14" fill="none" stroke="#0B1238" stroke-width="4"/>
+<path d="M6 9.5H10" stroke="#FFD23F" stroke-width="1"/>
+<path d="M8 3L4 14M8 3L12 14" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M11.09 11.5L12 14" stroke="#FF7A3D" stroke-width="2"/>
+<rect x="6" y="1" width="4" height="4" rx="1.2" fill="#FFD23F"/>
+</svg>
