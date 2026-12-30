@@ -292,18 +292,19 @@ namespace AtlasPlot.Tests
         }
 
         [Fact]
-        public void A_row_of_your_own_with_an_error_counts()
+        public void A_text_refused_in_a_row_of_your_own_is_told_and_not_counted()
         {
             var grid = new DataGrid(new DataGridColumn("Name"), new DataGridNumericColumn("Steps"));
             grid.Items.Add(new ListBoxItem("a", "3"));
             Assert.False(grid.CommitCell(grid.Items[0], 1, "abc"));
-            Assert.True(grid.HasShownErrors);
-            Assert.True(grid.CommitCell(grid.Items[0], 1, "4"));
+            Assert.Equal("Not a number: it stays 3", grid.Items[0].CellError(1));   // the cell is back to 3, and says so
             Assert.False(grid.HasShownErrors);
+            Assert.True(grid.CommitCell(grid.Items[0], 1, "4"));
+            Assert.Null(grid.Items[0].CellError(1));
             Assert.False(grid.CommitCell(grid.Items[0], 1, "abc"));
             grid.Items.Clear();
             grid.ShownItemsForTests();
-            Assert.False(grid.HasShownErrors);                         // gone with its row
+            Assert.False(grid.HasShownErrors);
         }
 
         [Fact]
@@ -316,6 +317,219 @@ namespace AtlasPlot.Tests
             box.SelectAll();
             figure.Input.Process(new TextInput("abc"));
             Assert.Equal("123", box.Text);
+        }
+        // ---- what Validate checks ----
+
+        [Fact]
+        public void Validate_checks_a_tab_not_chosen_and_opens_it_at_the_field()
+        {
+            var tabs = new TabControl();
+            var first = new TabItem("First");
+            first.Children.Add(new TextBox { Text = "fine" });
+            var second = new TabItem("Second");
+            var code = new TextBox { IsRequired = true };
+            second.Children.Add(code);
+            tabs.Children.Add(first);
+            tabs.Children.Add(second);
+            var expander = new Expander { IsExpanded = false };
+            var folded = new TextBox { IsRequired = true };
+            expander.Children.Add(folded);
+            var panel = new StackPanel();
+            panel.Children.Add(tabs);
+            panel.Children.Add(expander);
+            var figure = new Figure { Content = panel };
+            tabs.SelectedItem = first;
+            figure.Layout(400, 300);
+            Assert.False(panel.Validate());
+            Assert.Same(second, tabs.SelectedItem);                    // opened at the first error
+            Assert.True(code.IsFocused);
+            code.Text = "x";
+            figure.Layout(400, 300);
+            Assert.False(panel.Validate());                            // a collapsed expander is checked and opened too
+            Assert.True(expander.IsExpanded);
+            Assert.True(folded.IsFocused);
+        }
+
+        [Fact]
+        public void Validate_leaves_out_a_hidden_field_and_scrolls_to_one_out_of_view()
+        {
+            var hidden = new StackPanel { IsVisible = false };
+            hidden.Children.Add(new TextBox { IsRequired = true });
+            var alone = new TextBox { IsRequired = true, IsVisible = false };
+            var viewer = new ScrollViewer();
+            for (int i = 0; i < 30; i++) viewer.Children.Add(new TextBox { Text = "fine " + i });
+            var last = new TextBox { IsRequired = true };
+            viewer.Children.Add(last);
+            var panel = new StackPanel();
+            panel.Children.Add(hidden);
+            panel.Children.Add(alone);
+            panel.Add(viewer, 150);
+            var figure = new Figure { Content = panel };
+            figure.Layout(300, 200);
+            Assert.False(panel.Validate());
+            Assert.True(last.IsFocused);                               // not the hidden ones, before it
+            figure.Layout(300, 200);
+            Assert.True(last.LastRect.Bottom <= viewer.LastRect.Bottom + 1, "scrolled to the field: " + last.LastRect + " in " + viewer.LastRect);
+            last.Text = "x";
+            Assert.True(panel.Validate());
+        }
+
+        [Fact]
+        public void A_disabled_field_is_not_checked_and_counts_again_once_enabled()
+        {
+            var box = new TextBox { IsRequired = true, IsEnabled = false };
+            var page = new TabItem("Off") { IsEnabled = false };
+            var inner = new TextBox { IsRequired = true };
+            page.Children.Add(inner);
+            var tabs = new TabControl();
+            tabs.Children.Add(new TabItem("On"));
+            tabs.Children.Add(page);
+            var panel = new StackPanel();
+            panel.Children.Add(box);
+            panel.Children.Add(tabs);
+            var figure = new Figure { Content = panel };
+            Assert.True(panel.Validate());                             // neither the field nor the one in a disabled tab
+            DataValidationErrors.SetError(box, new Exception("wrong"));
+            Assert.False(panel.HasErrors);
+            box.IsEnabled = true;
+            Assert.True(panel.HasErrors);                              // enabled again: it counts
+            box.IsEnabled = false;
+            Assert.False(panel.HasErrors);
+            page.IsEnabled = true;
+            Assert.False(panel.Validate());
+        }
+
+        [Fact]
+        public void A_text_refused_in_a_cell_is_told_but_is_not_an_error_and_a_rule_broken_is()
+        {
+            using (new Invariant())
+            {
+                var rows = new List<Plain> { new Plain { Steps = 30 } };
+                var grid = new DataGrid(new DataGridNumericColumn("Steps") { Binding = new Binding("Steps") });
+                grid.ItemsSource = rows;
+                var panel = new StackPanel();
+                panel.Children.Add(grid);
+                var figure = new Figure { Content = panel };
+                Assert.False(grid.CommitCell(grid.Items[0], 0, "lots"));
+                Assert.Equal("Not a number: it stays 30", grid.Items[0].CellError(0));
+                Assert.Equal(30, rows[0].Steps);
+                Assert.False(panel.HasErrors);                         // the cell is right: back to the object's value
+                Assert.True(panel.Validate());
+                Assert.Null(grid.Items[0].CellError(0));               // the notice goes with Validate
+                Assert.True(grid.CommitCell(grid.Items[0], 0, "500"));
+                Assert.True(panel.HasErrors);                          // a rule broken counts
+                Assert.False(panel.Validate());
+
+                var form = new Form();
+                var steps = new TextBox();
+                steps.Bind("Text", new Binding("Steps") { Source = form, Mode = BindingMode.TwoWay });
+                var fields = new StackPanel();
+                fields.Children.Add(steps);
+                var other = new Figure { Content = fields };
+                steps.Text = "lots";                                   // a field keeps the wrong text: it counts
+                Assert.False(fields.Validate());
+            }
+        }
+
+        [Fact]
+        public void Validate_checks_every_row_of_a_list_drawn_or_not_and_goes_to_the_first()
+        {
+            using (new Invariant())
+            {
+                var rows = new List<Plain>();
+                for (int i = 0; i < 100000; i++) rows.Add(new Plain { Steps = i % 100 });
+                rows[60000].Steps = 500;
+                var grid = new DataGrid(new DataGridColumn("Index"), new DataGridNumericColumn("Steps") { Binding = new Binding("Steps") });
+                grid.ItemsSource = rows;
+                var panel = new StackPanel();
+                panel.Add(grid, 200);
+                var figure = new Figure { Content = panel };
+                figure.Layout(400, 300);
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                Assert.False(panel.Validate());
+                watch.Stop();
+                Assert.True(watch.ElapsedMilliseconds < 3000, "a hundred thousand rows in " + watch.ElapsedMilliseconds + " ms");
+                Assert.Equal(new[] { "From 0 to 100" }, grid.FocusedCellErrors().ToArray());   // the current cell is the one in error
+                rows[60000].Steps = 5;
+                Assert.True(panel.Validate());                         // put right since: the error goes
+
+                var told = new List<Run>();
+                for (int i = 0; i < 1000; i++) told.Add(new Run { Name = "n" + i });
+                told[900].Name = "bad";
+                var list = new DataGrid(new DataGridColumn("Name") { Binding = new Binding("Name") });
+                list.ItemsSource = told;
+                list.Filter = item => item.Text != "bad";               // hidden by the filter, still checked
+                var other = new StackPanel();
+                other.Children.Add(list);
+                var figure2 = new Figure { Content = other };
+                Assert.False(other.Validate());
+            }
+        }
+
+        public sealed class Node
+        {
+            [Range(0, 100, ErrorMessage = "From 0 to 100")]
+            public double Steps { get; set; }
+            public int ChildrenRead { get; private set; }
+            private readonly List<Node> children = new List<Node>();
+            public List<Node> Children { get { ChildrenRead++; return children; } }
+        }
+
+        [Fact]
+        public void Validate_reads_no_children_of_a_node_not_opened()
+        {
+            var root = new Node { Steps = 500 };
+            root.Children.Add(new Node { Steps = 1 });
+            int before = root.ChildrenRead;
+            var tree = new TreeView { ChildrenPath = "Children" };
+            tree.Columns.Add(new DataGridNumericColumn("Steps") { Binding = new Binding("Steps") });
+            tree.ItemsSource = new[] { root };
+            var panel = new StackPanel();
+            panel.Children.Add(tree);
+            var figure = new Figure { Content = panel };
+            int opened = root.ChildrenRead;
+            Assert.False(panel.Validate());
+            Assert.Equal(opened, root.ChildrenRead);
+            Assert.True(tree.Items[0].ChildrenPending);
+        }
+
+        [Fact]
+        public void The_border_of_an_error_goes_around_the_box_and_not_its_label()
+        {
+            var box = new TextBox("Postal code", "1234");
+            var panel = new StackPanel();
+            panel.Children.Add(box);
+            var figure = new Figure { Content = panel };
+            DataValidationErrors.SetError(box, new Exception("Write it as 12345-678"));
+            using (SkiaSharp.SKImage image = figure.GetImage(320, 120, 1))
+            using (SkiaSharp.SKBitmap bitmap = SkiaSharp.SKBitmap.FromImage(image))
+            {
+                Func<float, float, float, float, bool> red = (left, right, top, bottom) =>
+                {
+                    for (int x = (int)left; x < (int)right; x++)
+                        for (int y = (int)top; y < (int)bottom; y++)
+                        {
+                            SkiaSharp.SKColor c = bitmap.GetPixel(x, y);
+                            if (c.Red > 150 && c.Green < 90 && c.Blue < 90) return true;
+                        }
+                    return false;
+                };
+                ScottPlot.PixelRect r = box.LastRect;
+                Assert.False(red(r.Left - 1, r.Left + 30, r.Top - 1, r.Bottom + 1), "the border or the message passes over the label: " + r);
+                Assert.True(red(r.Left + 40, r.Right, r.Top - 1, r.Top + 3), "the box has a red border");
+                Assert.True(red(r.Left + 40, r.Right, r.Bottom + 1, r.Bottom + 20), "the message is under the box");
+                Assert.False(red(r.Left - 1, r.Left + 30, r.Bottom + 1, r.Bottom + 20), "the message starts with the box, not under the label");
+            }
+        }
+
+        [Fact]
+        public void A_pattern_takes_no_line_break_after_the_text()
+        {
+            var box = new TextBox { Pattern = @"\d{5}-\d{3}" };
+            box.Text = "12345-678\n";
+            Assert.True(DataValidationErrors.GetHasErrors(box));
+            box.Text = "12345-678";
+            Assert.False(DataValidationErrors.GetHasErrors(box));
         }
     }
 }
