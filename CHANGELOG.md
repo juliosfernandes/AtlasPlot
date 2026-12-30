@@ -17,6 +17,8 @@ The first version to be published. Compared with the code of earlier commits:
   designer edits the pieces (bold, italic, underlined, a color, a link) with the text as it will look beside them; a link
   to no address is in Problems. A `LinkLabel` whose `LinkArea` is a part of its text is imported as a `TextBlock` with a
   `Hyperlink`; a `RichTextBox` is reported as having no equivalent.
+  Formatted text may change on one thread while another draws it (Avalonia's render thread); a span that would hold
+  itself is refused.
   The new `AtlasPlot.Controls.FontStyle` has the name of `ScottPlot.FontStyle`: a file with both namespaces names it whole.
 - `ComboBox` with several choices: `SelectionMode` Multiple (one, as before, by default) gives its list a check box per
   option that leaves it open, `ShowsSelectAll` an item that checks them all; the box shows the texts chosen, or how many.

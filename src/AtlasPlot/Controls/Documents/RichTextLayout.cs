@@ -64,7 +64,7 @@ namespace AtlasPlot.Controls.Documents
             public List<Item> Visual = new List<Item>();
             public bool Rtl;       // its paragraph starts right to left
             public float Width;    // without the spaces at its end
-            public float Top, Height, Baseline, Left;
+            public float Top, Height, Baseline;
         }
 
         /// <summary>A link where it is drawn: one rectangle per line it is on (in the coordinates of the layout).</summary>
@@ -79,7 +79,17 @@ namespace AtlasPlot.Controls.Documents
         private readonly Dictionary<long, SKTypeface> fallbacks = new Dictionary<long, SKTypeface>();
 
         public readonly List<Line> Lines = new List<Line>();
-        public readonly List<LinkArea> LinkAreas = new List<LinkArea>();
+
+        /// <summary>
+        /// The lines of a layout across a width: where each starts, and the rectangles of the links. Made by
+        /// <see cref="Align"/> and never changed, so a layout read by several threads (the mouse, a reader, the render
+        /// thread) is never written.
+        /// </summary>
+        internal sealed class Placement
+        {
+            public float[] Lefts;
+            public List<LinkArea> LinkAreas = new List<LinkArea>();
+        }
 
         /// <summary>The width of the widest line, and the height of them all.</summary>
         public float Width { get; private set; }
@@ -172,9 +182,13 @@ namespace AtlasPlot.Controls.Documents
 
         private SKShaper ShaperOf(SKTypeface face)
         {
-            SKShaper shaper;
-            if (!shapers.TryGetValue(face, out shaper)) shapers[face] = shaper = new SKShaper(face);
-            return shaper;
+            lock (shapers)
+            {
+                if (IsDisposed) throw new ObjectDisposedException(nameof(RichTextLayout));   // a layout in use is never disposed
+                SKShaper shaper;
+                if (!shapers.TryGetValue(face, out shaper)) shapers[face] = shaper = new SKShaper(face);
+                return shaper;
+            }
         }
 
         private float Measure(Item item, string text)
@@ -443,7 +457,6 @@ namespace AtlasPlot.Controls.Documents
         private void Place()
         {
             Width = 0;
-            LinkAreas.Clear();
             foreach (Line l in Lines)
             {
                 l.Visual = Reorder(l);
@@ -491,13 +504,15 @@ namespace AtlasPlot.Controls.Documents
             }
         }
 
-        /// <summary>Where each line starts across <paramref name="width"/>, by the alignment.</summary>
-        public void Align(float width, TextAlignment alignment)
+        /// <summary>Where each line starts across <paramref name="width"/>, by the alignment, and where its links are.</summary>
+        public Placement Align(float width, TextAlignment alignment)
         {
-            LinkAreas.Clear();
-            foreach (Line l in Lines)
+            var placed = new Placement { Lefts = new float[Lines.Count] };
+            for (int n = 0; n < Lines.Count; n++)
             {
-                l.Left = alignment == TextAlignment.Left ? 0 : alignment == TextAlignment.Right ? width - l.Width : (width - l.Width) / 2;
+                Line l = Lines[n];
+                float left = alignment == TextAlignment.Left ? 0 : alignment == TextAlignment.Right ? width - l.Width : (width - l.Width) / 2;
+                placed.Lefts[n] = left;
                 // the links, a rectangle per line (a link broken across lines has several)
                 Hyperlink open = null;
                 SKRect rect = SKRect.Empty;
@@ -506,14 +521,15 @@ namespace AtlasPlot.Controls.Documents
                     Hyperlink link = it.Look.Link;
                     float from, to;
                     Ink(l, it, out from, out to);
-                    var r = new SKRect(l.Left + it.X + from, l.Top, l.Left + it.X + to, l.Top + l.Height);
+                    var r = new SKRect(left + it.X + from, l.Top, left + it.X + to, l.Top + l.Height);
                     if (link != null && link == open) { rect.Union(r); continue; }
-                    if (open != null) LinkAreas.Add(new LinkArea { Link = open, Rect = rect });
+                    if (open != null) placed.LinkAreas.Add(new LinkArea { Link = open, Rect = rect });
                     open = link;
                     rect = r;
                 }
-                if (open != null) LinkAreas.Add(new LinkArea { Link = open, Rect = rect });
+                if (open != null) placed.LinkAreas.Add(new LinkArea { Link = open, Rect = rect });
             }
+            return placed;
         }
 
         // where the item has ink, from its X: the spaces that end the line left out (at the left of words right to left)
@@ -524,16 +540,17 @@ namespace AtlasPlot.Controls.Documents
             to = it.Width - (last && !it.Rtl ? it.Trail : 0);
         }
 
-        /// <summary>Draws the text with its top left corner at (<paramref name="x"/>, <paramref name="y"/>).</summary>
-        public void Draw(SKCanvas canvas, float x, float y)
+        /// <summary>Draws the text, placed by <paramref name="placed"/>, with its top left corner at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+        public void Draw(SKCanvas canvas, float x, float y, Placement placed)
         {
-            foreach (Line l in Lines)
+            for (int n = 0; n < Lines.Count; n++)
             {
+                Line l = Lines[n];
                 float baseline = y + l.Baseline;
                 foreach (Item it in l.Visual)
                 {
                     if (it.Text.Length == 0) continue;
-                    float left = x + l.Left + it.X, from, to;
+                    float left = x + placed.Lefts[n] + it.X, from, to;
                     Ink(l, it, out from, out to);
                     if (it.Look.Back.HasValue)
                         using (SKPaint back = ControlPainter.Fill(it.Look.Back.Value))
@@ -552,10 +569,17 @@ namespace AtlasPlot.Controls.Documents
             }
         }
 
+        /// <summary>True once disposed: drawn no more (a test sees that none in use is).</summary>
+        internal bool IsDisposed { get; private set; }
+
         public void Dispose()
         {
-            foreach (SKShaper s in shapers.Values) s.Dispose();
-            shapers.Clear();
+            lock (shapers)
+            {
+                IsDisposed = true;
+                foreach (SKShaper s in shapers.Values) s.Dispose();
+                shapers.Clear();
+            }
         }
     }
 }

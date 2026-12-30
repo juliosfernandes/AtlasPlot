@@ -230,8 +230,7 @@ namespace AtlasPlot.Controls.Documents
         /// <inheritdoc/>
         protected override void InsertItem(int index, Inline item)
         {
-            if (item == null) throw new ArgumentNullException(nameof(item));
-            if (item.Collection != null && !(item.Collection == this && false)) throw new InvalidOperationException("The inline is already in a collection: remove it from there first.");
+            Accept(item, null);
             base.InsertItem(index, item);
             Adopt(item);
             Raise();
@@ -240,8 +239,7 @@ namespace AtlasPlot.Controls.Documents
         /// <inheritdoc/>
         protected override void SetItem(int index, Inline item)
         {
-            if (item == null) throw new ArgumentNullException(nameof(item));
-            if (item.Collection != null && !(item.Collection == this && ReferenceEquals(this[index], item))) throw new InvalidOperationException("The inline is already in a collection: remove it from there first.");
+            Accept(item, this[index]);
             Release(this[index]);
             base.SetItem(index, item);
             Adopt(item);
@@ -262,6 +260,16 @@ namespace AtlasPlot.Controls.Documents
             foreach (Inline i in this) Release(i);
             base.ClearItems();
             Raise();
+        }
+
+        // an inline it may hold: one in no other collection (or the one it replaces), and not the span it is in, nor one that
+        // holds that span (a span in itself would be drawn forever)
+        private void Accept(Inline item, Inline replaced)
+        {
+            if (item == null) throw new ArgumentNullException(nameof(item));
+            if (item.Collection != null && !ReferenceEquals(item, replaced)) throw new InvalidOperationException("The inline is already in a collection: remove it from there first.");
+            for (Span span = owner; span != null; span = span.Parent)
+                if (ReferenceEquals(span, item)) throw new InvalidOperationException("A span cannot hold itself, nor a span that holds it.");
         }
 
         private void Adopt(Inline item)

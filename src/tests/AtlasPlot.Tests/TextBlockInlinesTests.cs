@@ -39,7 +39,7 @@ namespace AtlasPlot.Tests
             Assert.True(rich.IsFormatted);
             Assert.Equal("Peak 3.2\nvolts", rich.PlainText);
             Assert.Equal("Peak 3.2\nvolts", new AutomationPeer(rich).GetName());
-            RichTextLayout laid = rich.LayoutFor(300, float.PositiveInfinity);
+            var laid = rich.LayoutFor(300, float.PositiveInfinity);
             Assert.Equal(2, laid.Lines.Count);
             Assert.True(laid.Lines[0].Visual.Any(i => i.Look.Bold && i.Text == "3.2"));
             Assert.True(laid.Lines[1].Visual.All(i => i.Look.Italic));
@@ -52,7 +52,7 @@ namespace AtlasPlot.Tests
             var red = new ScottPlot.Color(200, 0, 0);
             block.Inlines.Add(new Span(new Run("a"), new Run("b") { FontSize = 30 }) { Foreground = red, TextDecorations = TextDecorations.Strikethrough });
             block.Inlines.Add(new Run("c"));
-            RichTextLayout laid = block.LayoutFor(300, float.PositiveInfinity);
+            var laid = block.LayoutFor(300, float.PositiveInfinity);
             var items = laid.Lines[0].Visual;
             Assert.Equal(red, items[0].Look.Fore);
             Assert.True(items[0].Look.Strike);
@@ -69,7 +69,7 @@ namespace AtlasPlot.Tests
             block.Inlines.Add(new Run("The quick brown fox jumps "));
             block.Inlines.Add(new Run("over") { FontSize = 28 });
             block.Inlines.Add(new Run(" the lazy dog, and then runs far away into the hills."));
-            RichTextLayout laid = block.LayoutFor(120, float.PositiveInfinity);
+            var laid = block.LayoutFor(120, float.PositiveInfinity);
             Assert.True(laid.Lines.Count >= 3);
             foreach (RichTextLayout.Line l in laid.Lines) Assert.True(l.Width <= 120.5f, "a line of " + l.Width);
             RichTextLayout.Line big = laid.Lines.First(l => l.Visual.Any(i => i.Look.Size == 28));
@@ -81,7 +81,7 @@ namespace AtlasPlot.Tests
             Assert.True(laid.Lines.All(l => l.Height == 40));
             block.TextAlignment = TextAlignment.Right;
             laid = block.LayoutFor(120, float.PositiveInfinity);
-            Assert.True(laid.Lines.All(l => Math.Abs(l.Left + l.Width - 120) < 0.5f));
+            Assert.True(laid.Lines.All(l => Math.Abs(laid.LeftOf(l) + l.Width - 120) < 0.5f));
         }
 
         [Fact]
@@ -89,7 +89,7 @@ namespace AtlasPlot.Tests
         {
             var one = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
             one.Inlines.Add(new Run("A very long label that cannot fit in the room it has"));
-            RichTextLayout laid = one.LayoutFor(100, 30);
+            var laid = one.LayoutFor(100, 30);
             Assert.Single(laid.Lines);
             Assert.EndsWith("…", Seen(laid.Lines[0]));
             Assert.True(laid.Lines[0].Width <= 100.5f);
@@ -115,7 +115,7 @@ namespace AtlasPlot.Tests
             Assert.Equal("123", line.Visual[0].Text.Trim());           // the number at the left, read left to right
             var accents = new TextBlock { TextWrapping = TextWrapping.Wrap };
             accents.Inlines.Add(new Run("cafe\u0301 a\u0300 la\u0300 😀👍🏽 fin"));
-            RichTextLayout laid = accents.LayoutFor(20, float.PositiveInfinity);   // so narrow it breaks inside words
+            var laid = accents.LayoutFor(20, float.PositiveInfinity);   // so narrow it breaks inside words
             string all = string.Concat(laid.Lines.SelectMany(l => l.Logical).Select(i => i.Text));
             Assert.Equal("cafe\u0301 a\u0300 la\u0300 😀👍🏽 fin", all);
             foreach (RichTextLayout.Item i in laid.Lines.SelectMany(l => l.Logical))
@@ -307,7 +307,7 @@ namespace AtlasPlot.Tests
                 block.Inlines.Add(new Run("efghijklmnop"));
                 block.Inlines.Add(new Italic(new Run("q")));
                 block.Inlines.Add(new Run("rstuvwxyz \U0001F600x \u05E9\u05DC\u05D5\u05DD1\u05E2\u05D5\u05DC\u05DD"));
-                RichTextLayout laid = block.LayoutFor(width, float.PositiveInfinity);
+                var laid = block.LayoutFor(width, float.PositiveInfinity);
                 string all = string.Concat(laid.Lines.SelectMany(l => l.Logical).Select(it => it.Text)).Replace(" ", "");
                 Assert.Equal(block.PlainText.Replace(" ", ""), all);
                 Assert.True(laid.Lines.Count > 1);
@@ -322,7 +322,7 @@ namespace AtlasPlot.Tests
             block.Inlines.Add(face.Substring(0, 7));                    // a high surrogate alone
             block.Inlines.Add(face.Substring(7));                       // a low one alone
             block.Inlines.Add("\uD800x");
-            RichTextLayout laid = Placed(block).LayoutFor(60, float.PositiveInfinity);
+            var laid = Placed(block).LayoutFor(60, float.PositiveInfinity);
             Assert.Contains("\uFFFD", string.Concat(laid.Lines.SelectMany(l => l.Logical).Select(it => it.Text)));
             var plain = new TextBlock("cut \uD83D") { TextWrapping = TextWrapping.Wrap };
             Placed(plain);
@@ -354,13 +354,13 @@ namespace AtlasPlot.Tests
             var link = new Hyperlink(new Run("\u05E9\u05DC\u05D5\u05DD \u05E2\u05D5\u05DC\u05DD     ")) { NavigateUri = new Uri("https://example.org") };
             block.Inlines.Add(link);
             block.Inlines.Add(new Run("\u05D5\u05E2\u05D5\u05D3 \u05DE\u05D9\u05DC\u05D9\u05DD"));
-            RichTextLayout laid = block.LayoutFor(75, float.PositiveInfinity);
+            var laid = block.LayoutFor(75, float.PositiveInfinity);
             RichTextLayout.Line first = laid.Lines[0];
             RichTextLayout.Item last = first.Logical[first.Logical.Count - 1];
             Assert.True(last.Rtl && last.Trail > 0, "a word right to left that ends in spaces");
             RichTextLayout.LinkArea area = laid.LinkAreas.First(a => a.Rect.Top < first.Top + first.Height);
-            Assert.Equal(first.Left + last.X + last.Trail, area.Rect.Left, 1);  // the spaces, at the left, left out
-            Assert.True(area.Rect.Right >= first.Left + last.X + last.Width - 0.5f, "its letters, to their right end");
+            Assert.Equal(laid.LeftOf(first) + last.X + last.Trail, area.Rect.Left, 1);  // the spaces, at the left, left out
+            Assert.True(area.Rect.Right >= laid.LeftOf(first) + last.X + last.Width - 0.5f, "its letters, to their right end");
         }
 
         [Fact]
@@ -379,19 +379,16 @@ namespace AtlasPlot.Tests
         public void Formatted_text_goes_to_the_top_of_a_tall_room_when_told_so()
         {
             var top = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Top };
-            top.Inlines.Add(new Run("At the top"));
+            top.Inlines.Add(new Hyperlink(new Run("At the top")));
             var middle = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            middle.Inlines.Add(new Run("In the middle"));
+            middle.Inlines.Add(new Hyperlink(new Run("In the middle")));
             var figure = new Figure();
             figure.Add(top, new PixelPlacement(new ScottPlot.PixelRect(10, 190, 210, 10)));
             figure.Add(middle, new PixelPlacement(new ScottPlot.PixelRect(200, 390, 210, 10)));
             figure.Layout(400, 300);
-            using (SkiaSharp.SKImage image = figure.GetImage(400, 300, 1))
-            {
-                var linkless = typeof(TextBlock).GetField("originY", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                Assert.Equal(top.LastRect.Top, (float)linkless.GetValue(top), 1);
-                Assert.True((float)linkless.GetValue(middle) > middle.LastRect.Top + 50);
-            }
+            using (SkiaSharp.SKImage image = figure.GetImage(400, 300, 1)) { }
+            Assert.True(top.LinkRects[0].Value.Top < top.LastRect.Top + 5, "at the top: " + top.LinkRects[0].Value + " in " + top.LastRect);
+            Assert.True(middle.LinkRects[0].Value.Top > middle.LastRect.Top + 50, "in the middle: " + middle.LinkRects[0].Value + " in " + middle.LastRect);
         }
     }
 }
