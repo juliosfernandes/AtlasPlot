@@ -292,8 +292,10 @@ namespace AtlasPlot.Controls
         {
             get
             {
-                if (layout == null) yield break;
-                foreach (RichTextLayout.LinkArea a in layout.LinkAreas)
+                // laid out again where it was last placed (a link visited, a text changed since it was drawn)
+                if (Links.Count == 0 || LastRect.Width <= 0) yield break;
+                RichTextLayout laid = Arrange(LastRect);
+                foreach (RichTextLayout.LinkArea a in laid.LinkAreas)
                 {
                     SKRect r = a.Rect;
                     r.Offset(originX, originY);
@@ -401,6 +403,16 @@ namespace AtlasPlot.Controls
             }
         }
 
+        // laid out in rect, aligned, and where its top left corner is (in the middle down it, as one line is)
+        private RichTextLayout Arrange(PixelRect rect)
+        {
+            RichTextLayout laid = Laid(Math.Max(1, rect.Width - 2), rect.Height);
+            laid.Align(Math.Max(1, rect.Width - 2), alignment);
+            originX = rect.Left + 1;
+            originY = laid.Height < rect.Height ? rect.Top + (rect.Height - laid.Height) / 2 : rect.Top;
+            return laid;
+        }
+
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
@@ -414,10 +426,7 @@ namespace AtlasPlot.Controls
                     ControlPainter.DrawTextMiddle(canvas, Fitted(p, rect.Width), x, y, p);
                 return;
             }
-            RichTextLayout laid = Laid(Math.Max(1, rect.Width - 2), rect.Height);
-            laid.Align(Math.Max(1, rect.Width - 2), alignment);
-            originX = rect.Left + 1;
-            originY = laid.Height < rect.Height ? rect.Top + (rect.Height - laid.Height) / 2 : rect.Top;   // in the middle down it, as one line is
+            RichTextLayout laid = Arrange(rect);
             canvas.Save();
             canvas.ClipRect(new SKRect(rect.Left - 2, rect.Top - 2, rect.Right + 2, rect.Bottom + 2));
             laid.Draw(canvas, originX, originY);
