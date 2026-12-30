@@ -560,16 +560,24 @@ async function run() {
     assert.ok(r.status === 0 && errors.length === 0, what + ' compiles as C# 7.3 (code ' + r.status + '):\n    ' + (errors.length ? errors.join('\n    ') : (r.stdout || '') + (r.stderr || '')));
     log('note  ' + what + ': compiled as C# 7.3 with ' + refs.length + ' references');
   };
-  // every control of the page under a grid of 10 pixels (the coarse scan misses the low ones)
-  const scanAll = async () => {
-    found = {};
-    const under = /(\S+) \(([^)]+)\) {3}-?\d+ × -?\d+ {3}at -?\d+, -?\d+/;
-    for (let y = 5; y < d.size.height; y += 10) for (let x = 5; x < d.size.width; x += 10) {
-      move(x, y);
-      await text();
-      const m = under.exec(d.state.status || '');
-      if (m) (found[m[1]] = found[m[1]] || []).push({ x, y });
-    }
+  // a control selected by its name: the designer's Find a control, the name, Enter (no position on the page needed)
+  const select = async (name) => {
+    key('f', { ctrl: true });
+    await waitFor(() => d.state.typing, 5000, 'Find a control with the keyboard');
+    key('a', { ctrl: true });
+    send({ type: 'text', text: name });
+    await text();
+    key('Enter');
+    await waitFor(() => (d.state.status || '').includes('Selected ' + name), 5000, () => name + ' selected (the status: ' + d.state.status + ')');
+  };
+  // the text of a control typed on the page (F2), as typeText does with a click
+  const typeIn = async (name, value) => {
+    await select(name);
+    key('F2');
+    await waitFor(() => d.state.typing, 5000, 'the text of ' + name + ' with the keyboard');
+    send({ type: 'text', text: value });
+    key('Enter');
+    await waitFor(async () => (await text()).includes('"' + value + '"'), 5000, value + ' in the view');
   };
   const activateStages = async () => { await vscode.commands.executeCommand('vscode.openWith', stagesUri, VIEW); await waitFor(() => tabOf(stagesFile) && tabOf(stagesFile).isActive, 5000, 'the tab of StagesView active'); };
   // a command of the designer's palette: Ctrl+Shift+P on the page, its name typed, Enter
@@ -592,9 +600,8 @@ async function run() {
     await text();
   };
   // the view selected: a control in its root panel, the panel above it, then the root's task Select the view
-  const selectView = async (control) => {
-    await click(at(control));
-    await palette('Panel above');
+  const selectView = async () => {
+    await select('root');
     await palette('Select the view');
   };
   const dialogOpen = async (pattern) => {
@@ -619,16 +626,14 @@ async function run() {
     assert.strictEqual((await text()).replace(/\r\n/g, '\n'), stagesText, 'the designer writes the file as it is');
     await sleep(1500);
     assert.strictEqual(vscode.languages.getDiagnostics(stagesUri).length, 0, 'no problem: ' + vscode.languages.getDiagnostics(stagesUri).map((x) => x.message).join('; '));
-    await scanAll();
-    log('note  StagesView, found under the mouse: ' + Object.keys(found).map((k) => k + ' x' + found[k].length).join(', '));
-    for (const name of ['runsList', 'stepsGrid', 'codeBox', 'methodsBox', 'helpLink', 'runButton', 'notes']) at(name);
+    for (const name of ['runsList', 'stepsGrid', 'codeBox', 'methodsBox', 'helpLink', 'runButton', 'notes']) await select(name);
     shot('stages-view');
   });
 
   await test('the editor of the columns with their types, from the palette', async () => {
     await calm();
     const before = await text();
-    await click(at('stepsGrid'));
+    await select('stepsGrid');
     await palette('Edit columns');
     await dialogOpen(/column/i);
     shot('columns-editor');
@@ -640,7 +645,7 @@ async function run() {
   await test('the editor of formatted text, from the palette: OK writes the same code', async () => {
     await calm();
     const before = await text();
-    await click(at('notes'));
+    await select('notes');
     await palette('Edit formatted text');
     await dialogOpen(/formatted text/i);
     shot('pieces-editor');
@@ -654,7 +659,7 @@ async function run() {
   await test('the row Pattern in the inspector: a pattern typed, a wrong one in VS Code\'s Problems, its test field', async () => {
     await calm();
     const before = await text();
-    await click(at('codeBox'));
+    await select('codeBox');
     await findProperty('Pattern');
     await waitFor(() => d.state.typing, 5000, 'the keyboard in the row Pattern');
     key('a', { ctrl: true });
@@ -689,14 +694,14 @@ async function run() {
   await test('the commands: the row Command of a button, the list of the view (Add command)', async () => {
     await calm();
     const before = await text();
-    await click(at('runButton'));
+    await select('runButton');
     await findProperty('Command');
     key('ArrowUp');   // (none)
     await waitFor(async () => !(await text()).includes('this.runButton.Command ='), 5000, 'the command taken off the button');
     await sleep(500);
     shot('command-row');
     await undoTo(before, 'undone');
-    await selectView('runButton');
+    await selectView();
     await palette('Add command');
     await waitFor(async () => ((await text()).match(/ = new FigureCommand\(\);/g) || []).length === 2, 5000, 'a second command in the view');
     await sleep(500);
@@ -707,7 +712,7 @@ async function run() {
   await test('StagesView edited, saved, compiled as C# 7.3, opened again unchanged', async () => {
     await calm();
     await activateStages();
-    await typeText(at('helpLink'), 'Ajuda');
+    await typeIn('helpLink', 'Ajuda');
     await vscode.commands.executeCommand('workbench.action.files.save');
     await waitFor(() => !tabOf(stagesFile).isDirty, 10000, 'saved');
     const saved = readText(stagesFile);
@@ -719,8 +724,7 @@ async function run() {
     await waitFor(() => (d = stagesOf()) && d.frames > 0 && d.opened, 90000, 'StagesView open again');
     assert.strictEqual((await text()).replace(/\r\n/g, '\n'), saved, 'opened again: the text is the file');
     await sleep(1000);
-    await scanAll();
-    await typeText(at('helpLink'), 'Help');
+    await typeIn('helpLink', 'Help');
     await vscode.commands.executeCommand('workbench.action.files.save');
     await waitFor(() => !tabOf(stagesFile).isDirty, 10000, 'saved');
     assert.strictEqual(readText(stagesFile), stagesText, 'the file as it was, byte for byte');
@@ -732,13 +736,12 @@ async function run() {
     await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
     await waitFor(() => (d = documentOf()) && d.frames > 0 && d.opened, 90000, 'SettingsView open');
     await sleep(1000);
-    await scan();
     const before = await text();
     assert.ok(!before.includes('using AtlasPlot.Interactivity;'), 'SettingsView has no using AtlasPlot.Interactivity');
-    await selectView('title');
+    await selectView();
     await palette('Add command');
     await waitFor(async () => (await text()).includes(' = new FigureCommand();'), 5000, 'a command in the view');
-    await click(at('saveButton'));
+    await select('saveButton');
     await findProperty('Command');
     key('ArrowDown');   // the command just added
     await waitFor(async () => /this\.saveButton\.Command = this\.\w+;/.test(await text()), 5000, 'the button runs it');

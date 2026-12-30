@@ -143,6 +143,7 @@ namespace AtlasPlot.Designer.Ui
             session.Changed += (s, e) => { OnChanged(); FillBreadcrumbs(); };
             session.Redrawn += (s, e) => canvas.Refresh();   // the page alone: the outline, the inspector and the code are as they were
             session.Renamed += (s, e) => RenameInOutline(e.OldName, e.NewName);
+            outlineFilter.Submitted += (s, e) => SelectFound();
             session.SelectionChanged += (s, e) => { OnSelection(); FillBreadcrumbs(); };
             canvas.NodeActivated += (s, e) => GoToMainEvent(e.Node);
             canvas.MenuRequested += (s, e) => ShowMenu(e.Node, e.At, true);
@@ -2670,6 +2671,20 @@ namespace AtlasPlot.Designer.Ui
         }
 
         private void outlineFilter_TextChanged(object sender, EventArgs e) { FillOutline(); }
+
+        // Enter in Find a control: the control named so selected (else the first whose name has the text), the page given
+        // the keyboard
+        private void SelectFound()
+        {
+            string wanted = (outlineFilter.Text ?? "").Trim();
+            if (wanted.Length == 0 || session.Doc == null) return;
+            DesignNode n = session.Doc.Nodes.FirstOrDefault(x => string.Equals(x.Field, wanted, StringComparison.OrdinalIgnoreCase))
+                ?? session.Doc.Nodes.FirstOrDefault(x => x.Field != null && x.Field.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0);
+            if (n == null) { Say("No control named " + wanted); return; }
+            session.Selected = n;
+            canvas.Focus();
+            Say("Selected " + n.Field);
+        }
 
         // what the outline of each view open shows, by its designer file: the branches folded (by name) and how far it is
         // scrolled; kept when the outline is made again (an edit, undo, another view shown and back)
