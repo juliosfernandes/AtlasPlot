@@ -10,6 +10,7 @@
     <license type="expression">MIT</license>
     <projectUrl>https://github.com/juliosfernandes/AtlasPlot</projectUrl>
     <repository type="git" url="https://github.com/juliosfernandes/AtlasPlot.git" commit="$commit$" />
+    <icon>icon.png</icon>
     <readme>README.md</readme>
     <tags>plot chart 3d winforms windows-forms control atlasplot</tags>
     <dependencies>
@@ -29,5 +30,6 @@
     <file src="src\AtlasPlot.WinForms\bin\Release\AtlasPlot.WinForms.dll" target="lib\net461" />
     <file src="src\AtlasPlot.WinForms\bin\Release\AtlasPlot.WinForms.xml" target="lib\net461" />
     <file src="nuget\README.md" target="" />
+    <file src="assets\icon\png\atlasplot-icon-128.png" target="icon.png" />
   </files>
 </package>
