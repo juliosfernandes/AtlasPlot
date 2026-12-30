@@ -204,13 +204,18 @@ namespace AtlasPlot.Controls.Documents
             List<Item> word = null;
             Item item = null;
             bool afterSpace = false;
+            string all = string.Concat(paragraph.Select(x => x.Text));
+            int offset = 0;
             foreach (TextPiece piece in paragraph)
             {
                 SKTypeface own = FaceOf(piece.Look);
                 string text = piece.Text;
                 item = null;   // a new look: a new item
+                int at = offset;
+                offset += text.Length;
                 for (int i = 0; i < text.Length;)
                 {
+                    int from = at + i;
                     bool pair = char.IsSurrogatePair(text, i);
                     int n = pair ? 2 : 1;
                     int cp = pair ? char.ConvertToUtf32(text[i], text[i + 1]) : text[i];
@@ -231,7 +236,11 @@ namespace AtlasPlot.Controls.Documents
                     // digits read left to right, also among words right to left; spaces and punctuation take the direction around them
                     bool strong = !space && (rtl || char.IsLetterOrDigit(ch, 0));
                     SKTypeface face = space ? (item != null ? item.Face : own) : FaceFor(own, piece.Look, cp);
-                    bool needNew = item == null || item.Face != face || (strong && !item.Neutral && item.Rtl != rtl);
+                    // a space or a comma after words right to left goes with them only when words right to left follow:
+                    // before words left to right it is between the two, and drawn left to right
+                    bool leaves = !strong && item != null && item.Rtl && !item.Neutral && NextStrongIsLtr(all, from + n);
+                    bool needNew = item == null || item.Face != face || (strong && !item.Neutral && item.Rtl != rtl) || leaves;
+                    if (leaves) { item = new Item { Text = ch, Look = piece.Look, Face = face, Rtl = false, Neutral = true, Word = words.Count - 1 }; word.Add(item); continue; }
                     if (needNew && item != null && space) { item.Text += ch; continue; }   // spaces stay with what they follow
                     if (needNew)
                     {
@@ -247,6 +256,20 @@ namespace AtlasPlot.Controls.Documents
             }
             foreach (List<Item> w in words) foreach (Item it in w) Measure(it);
             return words;
+        }
+
+        // true when the first letter or digit after position i of the paragraph reads left to right (false: right to left, or none)
+        private static bool NextStrongIsLtr(string text, int i)
+        {
+            while (i < text.Length)
+            {
+                bool pair = char.IsSurrogatePair(text, i);
+                int cp = pair ? char.ConvertToUtf32(text[i], text[i + 1]) : text[i];
+                if (IsRtl(cp)) return false;
+                if (char.IsLetterOrDigit(text, i)) return true;
+                i += pair ? 2 : 1;
+            }
+            return false;
         }
 
         private static int LastCodepoint(List<Item> word)

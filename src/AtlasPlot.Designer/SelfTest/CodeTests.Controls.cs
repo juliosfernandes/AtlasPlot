@@ -503,7 +503,11 @@ namespace Demo
                 new InlinePiece { IsBreak = true },
                 new InlinePiece { Text = "or not", Italic = true, Underline = true },
             };
-            string code = InlineCode.Write(pieces, s.Doc.Resolver());
+            // as the inspector sends it: the code and the usings it needs
+            TypeResolver names = s.Doc.Resolver();
+            string code = InlineCode.Write(pieces, names);
+            Check(names.Added.Contains("AtlasPlot.Controls.Documents"), "the code needs the namespace of the pieces: " + string.Join(" ", names.Added));
+            foreach (string ns in names.Added) if (!s.Doc.Usings.Contains("using " + ns + ";")) s.Doc.Usings.Add("using " + ns + ";");
             s.SetCode(block, "Inlines", code, "the text");
             PropertyDescription row = s.Host.Describe(block.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Inlines");
             if (WithNativeSkia) Check(row != null && row.Kind == PropertyKind.Inlines && !row.IsOwnCode && !row.PiecesBeyondEditor, "the inspector edits the pieces: " + (row == null ? "none" : row.Kind + " own " + row.IsOwnCode) + " " + Probe(s, block.Field));

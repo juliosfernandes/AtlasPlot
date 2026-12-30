@@ -362,5 +362,17 @@ namespace AtlasPlot.Tests
             Assert.Equal(first.Left + last.X + last.Trail, area.Rect.Left, 1);  // the spaces, at the left, left out
             Assert.True(area.Rect.Right >= first.Left + last.X + last.Width - 0.5f, "its letters, to their right end");
         }
+
+        [Fact]
+        public void A_comma_and_a_space_between_words_right_to_left_and_left_to_right_are_drawn_left_to_right()
+        {
+            var block = new TextBlock();
+            block.Inlines.Add(new Run("Results \u05E9\u05DC\u05D5\u05DD, caf\u00E9 \u05E9\u05DC\u05D5\u05DD, \u05E2\u05D5\u05DC\u05DD"));
+            RichTextLayout.Line line = block.LayoutFor(600, float.PositiveInfinity).Lines[0];
+            RichTextLayout.Item hebrew = line.Logical.First(it => it.Rtl);
+            Assert.Equal("\u05E9\u05DC\u05D5\u05DD", hebrew.Text);                            // its comma and space are not in it
+            Assert.False(line.Logical.First(it => it.Text.StartsWith(",")).Rtl);
+            Assert.Contains(line.Logical, it => it.Rtl && it.Text == "\u05E9\u05DC\u05D5\u05DD, ");   // before words right to left, they stay
+        }
     }
 }
