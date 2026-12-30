@@ -379,7 +379,7 @@ namespace AtlasPlot.Tests
             Assert.False(panel.Validate());
             Assert.True(last.IsFocused);                               // not the hidden ones, before it
             figure.Layout(300, 200);
-            Assert.True(viewer.ScrollOffset > 0, "the view scrolled down to the field");
+            Assert.True(viewer.ScrollOffset > 0, "the view scrolled down to the field: " + last.LastRect + " in " + viewer.LastRect);
             Assert.True(last.LastRect.Height > 0 && last.LastRect.Top >= viewer.LastRect.Top - 1 && last.LastRect.Bottom <= viewer.LastRect.Bottom + 1,
                 "the field is in view: " + last.LastRect + " in " + viewer.LastRect);
             last.Text = "x";
@@ -514,6 +514,7 @@ namespace AtlasPlot.Tests
             var figure = new Figure { Content = panel };
             DataValidationErrors.SetError(box, new Exception("Write it as 12345-678"));
             figure.Layout(320, 120);
+            ScottPlot.PixelRect r = box.LastRect;   // read before the export, which lays the figure out again at the size of its window
             using (SkiaSharp.SKImage image = figure.GetImage(320, 120, 1))
             using (SkiaSharp.SKBitmap bitmap = SkiaSharp.SKBitmap.FromImage(image))
             {
@@ -527,7 +528,6 @@ namespace AtlasPlot.Tests
                         }
                     return false;
                 };
-                ScottPlot.PixelRect r = box.LastRect;
                 Assert.False(red(r.Left - 1, r.Left + 30, r.Top - 1, r.Bottom + 1), "the border or the message passes over the label: " + r);
                 Assert.True(red(r.Left + 40, r.Right, r.Top - 1, r.Top + 3), "the box has a red border");
                 Assert.True(red(r.Left + 40, r.Right, r.Bottom + 1, r.Bottom + 20), "the message is under the box");

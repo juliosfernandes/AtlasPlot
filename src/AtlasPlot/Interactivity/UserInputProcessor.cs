@@ -539,11 +539,24 @@ namespace AtlasPlot.Interactivity
 
         internal void BringIntoView(FigureElement element)
         {
-            for (var slot = element.Placement as ContainerSlot; slot != null; slot = slot.Container.Placement as ContainerSlot)
+            // a control scrolled far away is not laid out: the panels scroll to the child it is in (where the panel arranges
+            // it), then again once it is laid out, until nothing moves
+            for (int pass = 0; pass < 4; pass++)
             {
                 Figure.Layout(Width, Height);
-                var stack = slot.Container as Controls.StackContainer;
-                if (stack != null) stack.BringIntoView(element.LastRect);
+                bool laidOut = false;
+                foreach (ElementLayout l in Figure.LastLayout) if (l.Element == element) { laidOut = true; break; }
+                bool moved = false;
+                FigureElement child = element;
+                for (var slot = element.Placement as ContainerSlot; slot != null; child = slot.Container, slot = slot.Container.Placement as ContainerSlot)
+                {
+                    var stack = slot.Container as Controls.StackContainer;
+                    if (stack == null) continue;
+                    float before = stack.ScrollOffset;
+                    stack.BringIntoView(laidOut ? element.LastRect : stack.ChildRect(child, stack.LastRect));
+                    moved |= stack.ScrollOffset != before;
+                }
+                if (!moved) break;
             }
             Figure.Layout(Width, Height);
         }
