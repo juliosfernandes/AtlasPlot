@@ -84,6 +84,10 @@
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Views\StageSevenView.Designer.cs">
+      <DependentUpon>StageSevenView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Views\StageSevenView.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Views\MainView.Designer.cs">
       <DependentUpon>MainView.cs</DependentUpon>

@@ -39,6 +39,9 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The pieces as they are now.</summary>
         public List<InlinePiece> Pieces { get { return pieces.Select(p => p.Clone()).ToList(); } }
 
+        /// <summary>Selects the piece at <paramref name="index"/> (THROWAWAY, for the pictures).</summary>
+        internal void SelectAt(int index) { if (index < pieces.Count) list.SelectedIndex = index; }
+
         /// <summary>The text as it will look (for a test).</summary>
         internal TextBlock Result { get { return result; } }
 

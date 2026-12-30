@@ -81,6 +81,16 @@ namespace AtlasPlot.Designer.SelfTest
                 columns.Dialog.Close("Cancel");
                 break;
             }
+            // THROWAWAY: the editor of the pieces of the formatted text of the node
+            view.Session.Selected = node;
+            PropertyDescription pieces = view.Session.Last.Properties.FirstOrDefault(x => x.Name == "Inlines");
+            if (pieces != null && pieces.Pieces != null)
+            {
+                InlineEditor editor = InlineEditor.Show(figure, pieces.Pieces, pieces.PiecesBeyondEditor, x => { });
+                editor.SelectAt(6);
+                shot("designer-inlines.png");
+                editor.Dialog.Close("Cancel");
+            }
             view.SetBothThemes(true);
             view.Session.Selected = node;
             shot("designer-both.png");
