@@ -600,10 +600,8 @@ async function run() {
     await text();
   };
   // the view selected: a control in its root panel, the panel above it, then the root's task Select the view
-  const selectView = async () => {
-    await select('root');
-    await palette('Select the view');
-  };
+  // the view's tasks (Add command): those of its root panel too
+  const selectView = async () => select('root');
   const dialogOpen = async (pattern) => {
     await waitFor(() => d.state.dialog != null && pattern.test(d.state.dialog), 10000, () => 'a dialog ' + pattern + ' (the state says ' + JSON.stringify(d.state.dialog) + ')');
     await sleep(800);   // drawn and shown by the tab
@@ -681,7 +679,8 @@ async function run() {
     key('a', { ctrl: true });
     send({ type: 'text', text: '^[A-Z]{3}-\\d{3}$' });
     key('Enter');
-    await waitFor(() => !vscode.languages.getDiagnostics(stagesUri).some((x) => x.code === 'codeBox'), 10000, 'the problem gone');
+    await waitFor(() => !vscode.languages.getDiagnostics(stagesUri).some((x) => x.code === 'codeBox'), 10000,
+      () => 'the problem gone (still: ' + vscode.languages.getDiagnostics(stagesUri).map((x) => x.code + ': ' + x.message).join('; ') + ')');
     for (let i = 0; i < 3; i++) { key('Tab'); await text(); if (d.state.typing) break; }   // the field to test a text (after Ready, if Tab stops there)
     send({ type: 'text', text: 'AB-12' });
     await text();

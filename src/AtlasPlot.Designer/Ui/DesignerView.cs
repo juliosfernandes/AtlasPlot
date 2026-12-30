@@ -1489,7 +1489,7 @@ namespace AtlasPlot.Designer.Ui
                 items.Add(MenuItem.Submenu("Events", events.ToArray()));
             }
             if ((isView || n == session.Doc.Root) && !session.HasTitleBar) items.Add(new MenuItem("Add title bar", () => Run(() => session.AddTitleBar())));
-            if (isView) items.Add(new MenuItem("Add command", () => Run(() => session.AddCommand())));
+            if (isView || n == session.Doc.Root) items.Add(new MenuItem("Add command", () => Run(() => session.AddCommand())));
             // the menu of a right click on it: added, or chosen to edit (shown open on the page)
             if (n.Info != null && n.Info.Kind == "Element" && !session.Doc.Components.Contains(n))
             {
@@ -1984,6 +1984,13 @@ namespace AtlasPlot.Designer.Ui
         {
             if (key == null) return false;
             bool ctrl = modifiers == KeyModifiers.Control, alt = modifiers == KeyModifiers.Alt, none = modifiers == KeyModifiers.None;
+            // Escape cancels the dialog on top of the page even when one of its fields has the keyboard (as Windows' dialogs
+            // do); a list opened over it closes first
+            if (none && key.Equals(Key.Escape) && Figure != null && Figure.Elements.Count > 0)
+            {
+                var top = Figure.Elements[Figure.Elements.Count - 1] as Dialog;
+                if (top != null && top.IsOpen) { top.Close(null); return true; }
+            }
             Func<char, bool> letter = c => key.Equals(Key.Character(c));
             // files and the build: whatever has the keyboard
             // the palette of commands: Ctrl+Shift+P or F1 opens it; while it is open, Up, Down, Enter and Escape are its
