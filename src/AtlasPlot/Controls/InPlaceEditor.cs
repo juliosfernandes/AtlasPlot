@@ -20,6 +20,15 @@ namespace AtlasPlot.Controls
             ZIndex = owner.ZIndex + 10;
         }
 
+        /// <summary>A shortcut runs a command while it edits: the owner writes the text where it goes, and the editing goes on.</summary>
+        public Action Committing;
+
+        internal override void CommitTyped()
+        {
+            base.CommitTyped();
+            if (Committing != null) Committing();
+        }
+
         /// <summary>Escape: what was typed is not wanted.</summary>
         public event EventHandler Cancelled;
 

@@ -2149,6 +2149,7 @@ AtlasPlot.Controls.TextEditSession.SelectionLength : Int32 { get; }
 AtlasPlot.Controls.TextEditSession.SelectionStart : Int32 { get; }
 AtlasPlot.Controls.TextEditSession.SendKey(AtlasPlot.Interactivity.Key key) : Boolean
 AtlasPlot.Controls.TextEditSession.SetText(String text) : Void
+AtlasPlot.Controls.TextEditSession.Shortcut(AtlasPlot.Interactivity.Key key, AtlasPlot.Interactivity.Modifiers modifiers) : Boolean
 AtlasPlot.Controls.TextEditSession.Submit() : Void
 AtlasPlot.Controls.TextEditSession.Text : String { get; }
 AtlasPlot.Controls.TextEditSession.TextColor : ScottPlot.Color { get; }

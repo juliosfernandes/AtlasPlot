@@ -16,7 +16,9 @@ The first version to be published. Compared with the code of earlier commits:
   texts. `MenuItem.StaysOpenOnClick`, as in Avalonia.
 - Commands lent to their controls: a `Button` or a `MenuItem` shows the text and the icon of its `FigureCommand`, each
   where it has none of its own, and the `Shortcut` of a command of a button or a menu bar runs it anywhere in the figure, as a ribbon's
-  did. `FigureCommand` can be made with no arguments. In the designer, a view has a list of commands (in the outline), each
+  did. `FigureCommand` can be made with no arguments. While a field is typed in, it keeps its keys (Ctrl+C, the arrows…),
+  other keys with Ctrl or Alt and F1 to F12 run the commands once what was typed is written (`TextEditSession.Shortcut` for
+  the system's text box). In the designer, a view has a list of commands (in the outline), each
   with its text, icon, shortcut and method (`Execute += this.OnSave`); buttons, menu items, context menus and ribbon
   buttons choose one in their row Command. A shortcut two commands share, or a command deleted while in use, is in Problems.
 - `HyperlinkButton`, as in Avalonia (`NavigateUri`, `IsVisited`): underlined text in the theme's new `Link` color; a click,

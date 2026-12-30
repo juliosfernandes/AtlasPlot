@@ -377,6 +377,11 @@ namespace AtlasPlot.Avalonia
             box.KeyDown += (s, e) =>
             {
                 if (e.Key == global::Avalonia.Input.Key.Enter) { session.Submit(); e.Handled = true; }
+                else if (((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0 || (e.Key >= global::Avalonia.Input.Key.F1 && e.Key <= global::Avalonia.Input.Key.F12))
+                    && session.Shortcut(ToKey(e.Key), ((e.KeyModifiers & KeyModifiers.Control) != 0 ? AtlasPlot.Interactivity.Modifiers.Control : AtlasPlot.Interactivity.Modifiers.None)
+                        | ((e.KeyModifiers & KeyModifiers.Alt) != 0 ? AtlasPlot.Interactivity.Modifiers.Alt : AtlasPlot.Interactivity.Modifiers.None)
+                        | ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? AtlasPlot.Interactivity.Modifiers.Shift : AtlasPlot.Interactivity.Modifiers.None)))
+                    e.Handled = true;   // a command of the figure (Ctrl+S), what was typed written first
                 else if (e.Key == global::Avalonia.Input.Key.Up && session.SendKey(AtlasPlot.Interactivity.Key.Up)) e.Handled = true;
                 else if (e.Key == global::Avalonia.Input.Key.Down && session.SendKey(AtlasPlot.Interactivity.Key.Down)) e.Handled = true;
                 else if (e.Key == global::Avalonia.Input.Key.Escape) { if (!session.SendKey(AtlasPlot.Interactivity.Key.Escape)) session.End(); e.Handled = true; }

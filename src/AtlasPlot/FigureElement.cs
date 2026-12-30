@@ -702,6 +702,12 @@ namespace AtlasPlot
         /// <summary>True for an element that wants every key while it has the focus (text being edited): no shortcut runs.</summary>
         internal virtual bool TakesAllKeys { get { return !Focusable; } }
 
+        /// <summary>
+        /// Writes what was typed in it as leaving it would (its bindings, the cell it edits), keeping the keyboard and the caret:
+        /// a shortcut is about to run a command (Ctrl+S saves what is on the screen).
+        /// </summary>
+        internal virtual void CommitTyped() { }
+
         /// <summary>True for an element that uses Tab itself.</summary>
         internal virtual bool TakesTab { get { return false; } }
 

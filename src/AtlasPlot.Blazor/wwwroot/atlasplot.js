@@ -41,6 +41,17 @@ export function openUri(uri) {
     window.open(uri, "_blank", "noopener");
 }
 // the browser may refuse the clipboard (a page without https, the user said no): then nothing is copied or pasted
+// keys that may be a shortcut in a box being typed in: F1 to F12, or Ctrl or Alt (not both, not AltGr: they type) with a key
+// the box does not keep (the arrows, Home, End, Delete, Backspace, Ctrl with C, V, X, A, Z or Y)
+function shortcutWhileTyping(e) {
+    if (/^F([1-9]|1[0-2])$/.test(e.key)) return true;
+    if (e.getModifierState && e.getModifierState('AltGraph')) return false;
+    if (e.ctrlKey === e.altKey) return false;
+    if (['Control', 'Alt', 'Shift', 'Meta', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown',
+         'Delete', 'Backspace', 'Insert', 'Enter', 'Tab', 'Escape'].includes(e.key)) return false;
+    return !(e.ctrlKey && ['c', 'v', 'x', 'a', 'z', 'y'].includes(e.key.toLowerCase()));
+}
+
 export function copyText(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => { }); }
 export async function pasteText() {
     try { return navigator.clipboard ? await navigator.clipboard.readText() : ''; } catch (e) { return ''; }
@@ -97,6 +108,14 @@ export function initText(element, input, view) {
         else if (e.key === 'Escape') { e.preventDefault(); view.invokeMethodAsync('OnNativeEscape'); }
         else if (e.key === 'Tab') { if (takesTab(element, e)) { e.preventDefault(); view.invokeMethodAsync('OnNativeTab', !e.shiftKey); } }
         else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); view.invokeMethodAsync('OnNativeKey', e.key); }
+        else if (shortcutWhileTyping(e)) {
+            // a command of the figure (Ctrl+S): asked at once where the runtime allows it (WebAssembly), so the page's own
+            // use of the key (saving the page) is stopped; on a server the command runs, the page may act too
+            let ran = false;
+            try { ran = view.invokeMethod('OnNativeShortcut', e.key, e.ctrlKey, e.altKey, e.shiftKey); }
+            catch { view.invokeMethodAsync('OnNativeShortcut', e.key, e.ctrlKey, e.altKey, e.shiftKey); }
+            if (ran) e.preventDefault();
+        }
     });
     input.addEventListener('keyup', e => e.stopPropagation());
     // a password is never copied or cut, even shown (a password input already refuses)

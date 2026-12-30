@@ -416,6 +416,17 @@ namespace AtlasPlot.Blazor
         [JSInvokable]
         public void OnNativeKey(string key) { if (nativeSession != null) nativeSession.SendKey(ToKey(key)); }
 
+        /// <summary>
+        /// A key with Ctrl or Alt, or F1 to F12, in the native box (called by atlasplot.js): the command of the figure whose
+        /// shortcut it is runs, what was typed written first. True when one ran: the page leaves the key alone.
+        /// </summary>
+        [JSInvokable]
+        public bool OnNativeShortcut(string key, bool control, bool alt, bool shift)
+        {
+            if (nativeSession == null) return false;
+            return nativeSession.Shortcut(ToKey(key), (control ? AtlasPlot.Interactivity.Modifiers.Control : AtlasPlot.Interactivity.Modifiers.None) | (alt ? AtlasPlot.Interactivity.Modifiers.Alt : AtlasPlot.Interactivity.Modifiers.None) | (shift ? AtlasPlot.Interactivity.Modifiers.Shift : AtlasPlot.Interactivity.Modifiers.None));
+        }
+
         /// <summary>Escape in the native box (called by atlasplot.js): the field may take it, or its editing ends.</summary>
         [JSInvokable]
         public void OnNativeEscape() { if (nativeSession != null && !nativeSession.SendKey(Key.Escape) && nativeSession != null) nativeSession.End(); }

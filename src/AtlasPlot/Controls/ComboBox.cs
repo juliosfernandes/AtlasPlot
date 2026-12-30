@@ -144,7 +144,6 @@ namespace AtlasPlot.Controls
         private bool showsSelectAll;
         private List<MenuItem> openChoices;   // the check boxes of the open list, told of changes
         private bool hasSelectAll;            // the open list starts with the item of all
-        private List<object> chosen = new List<object>();   // what is chosen, copied on the figure's thread: read while drawing
         private bool batch;                   // several changed at once (all): told once
 
         /// <summary>
@@ -173,26 +172,41 @@ namespace AtlasPlot.Controls
         {
             get
             {
-                if (selectedValues == null)
-                {
-                    var made = new System.Collections.ObjectModel.ObservableCollection<object>();
-                    made.CollectionChanged += OnSelectedValuesChanged;
-                    selectedValues = made;
-                }
+                if (selectedValues == null) Follow(new System.Collections.ObjectModel.ObservableCollection<object>());
                 return selectedValues;
             }
             set
             {
                 if (ReferenceEquals(value, selectedValues)) return;
                 if (value != null && (value.IsFixedSize || value.IsReadOnly)) throw new ArgumentException("SelectedValues takes a list that can grow and shrink (a List or an ObservableCollection), not an array nor a read-only list", nameof(value));
-                var before = selectedValues as System.Collections.Specialized.INotifyCollectionChanged;
-                if (before != null) before.CollectionChanged -= OnSelectedValuesChanged;
-                selectedValues = value ?? new System.Collections.ObjectModel.ObservableCollection<object>();
-                var now = selectedValues as System.Collections.Specialized.INotifyCollectionChanged;
-                if (now != null) now.CollectionChanged += OnSelectedValuesChanged;
+                Follow(value ?? new System.Collections.ObjectModel.ObservableCollection<object>());
                 RaisePropertyChanged(nameof(SelectedValues));
                 ChosenChanged();
             }
+        }
+
+        // listened to weakly: a collection of the application that outlives the box does not keep it
+        private void Follow(System.Collections.IList list)
+        {
+            var before = selectedValues as System.Collections.Specialized.INotifyCollectionChanged;
+            if (before != null && chosenRelay != null) before.CollectionChanged -= chosenRelay.OnCollectionChanged;
+            selectedValues = list;
+            var now = list as System.Collections.Specialized.INotifyCollectionChanged;
+            if (now == null) return;
+            if (chosenRelay == null) chosenRelay = new WeakRelay(chosenListener = new ChosenListener(this));
+            now.CollectionChanged += chosenRelay.OnCollectionChanged;
+        }
+
+        private WeakRelay chosenRelay;
+        private ChosenListener chosenListener;   // held here: the relay holds it weakly
+
+        private sealed class ChosenListener : IItemsSourceListener
+        {
+            private readonly ComboBox owner;
+            public ChosenListener(ComboBox owner) { this.owner = owner; }
+            public void CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { owner.OnSelectedValuesChanged(); }
+            public void PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e) { }
+            public void ErrorsChanged(object sender, System.ComponentModel.DataErrorsChangedEventArgs e) { }
         }
 
         /// <summary>The texts of the options chosen with several to choose, in the order of the options.</summary>
@@ -201,6 +215,7 @@ namespace AtlasPlot.Controls
             get
             {
                 var texts = new List<string>();
+                if (chosenSet.Count == 0) return texts;
                 for (int i = 0; i < Items.Count; i++) if (IsChosen(i)) texts.Add(Items[i]);
                 return texts;
             }
@@ -216,36 +231,64 @@ namespace AtlasPlot.Controls
         {
             if (i < 0 || i >= Items.Count) return false;
             object v = ValueAt(i);
-            foreach (object o in chosen) if (Equals(o, v)) return true;
-            return false;
+            return v != null && chosenSet.Contains(v);
         }
+
+        private HashSet<object> chosenSet = new HashSet<object>();   // what is chosen, copied on the figure's thread: read while drawing
+        private int chosenStamp;                                     // changes with the choice: what the box shows is kept until then
 
         // the copy of what is chosen, made on the figure's thread (another thread may be changing the list itself)
         private void CopyChosen()
         {
-            var copy = new List<object>();
+            var copy = new HashSet<object>();
             if (selectedValues != null)
                 for (int tries = 0; tries < 3; tries++)
                 {
-                    try { copy = selectedValues.Cast<object>().ToList(); break; }
+                    try { copy = new HashSet<object>(selectedValues.Cast<object>().Where(o => o != null)); break; }
                     catch (InvalidOperationException) { }   // changed while read: it says so again, read once more
                 }
-            chosen = copy;
+            chosenSet = copy;
+            chosenStamp++;
         }
 
         // checks or unchecks an option (from its check box)
-        private void SetChosen(int i, bool chosen)
+        private void SetChosen(int i, bool on)
         {
-            if (IsChosen(i) == chosen) return;
+            if (IsChosen(i) == on) return;
             object v = ValueAt(i);
+            if (v == null) return;
             System.Collections.IList list = SelectedValues;
-            if (chosen) list.Add(v);
+            if (on) list.Add(v);
             else for (int k = list.Count - 1; k >= 0; k--) if (Equals(list[k], v)) list.RemoveAt(k);
             if (!(list is System.Collections.Specialized.INotifyCollectionChanged)) ChosenChanged();
-            else if (batch) CopyChosen();   // told once, at the end
         }
 
-        private void OnSelectedValuesChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        // every option checked, or none: the list changed at once, told once
+        private void ChooseAll(bool on)
+        {
+            System.Collections.IList list = SelectedValues;
+            batch = true;
+            try
+            {
+                if (on)
+                {
+                    for (int i = 0; i < Items.Count; i++)
+                    {
+                        object v = ValueAt(i);
+                        if (v != null && !chosenSet.Contains(v)) { list.Add(v); chosenSet.Add(v); }
+                    }
+                }
+                else
+                {
+                    var options = new HashSet<object>(Enumerable.Range(0, Items.Count).Select(ValueAt).Where(v => v != null));
+                    for (int k = list.Count - 1; k >= 0; k--) if (list[k] != null && options.Contains(list[k])) list.RemoveAt(k);
+                }
+            }
+            finally { batch = false; }
+            ChosenChanged();
+        }
+
+        private void OnSelectedValuesChanged()
         {
             if (batch) return;
             Figure figure = Figure;
@@ -265,11 +308,15 @@ namespace AtlasPlot.Controls
         private void RefreshOpenChoices()
         {
             if (openChoices == null) return;
-            int offset = hasSelectAll ? 1 : 0;
-            for (int i = 0; i < Items.Count && i + offset < openChoices.Count; i++) openChoices[i + offset].IsChecked = IsChosen(i);
+            int offset = hasSelectAll ? 1 : 0, n = 0;
+            for (int i = 0; i < Items.Count && i + offset < openChoices.Count; i++)
+            {
+                bool on = IsChosen(i);
+                if (on) n++;
+                openChoices[i + offset].IsChecked = on;
+            }
             if (offset == 1)
             {
-                int n = Enumerable.Range(0, Items.Count).Count(IsChosen);
                 openChoices[0].IsChecked = n == Items.Count && n > 0;
                 openChoices[0].IsIndeterminate = n > 0 && n < Items.Count;
             }
@@ -285,14 +332,7 @@ namespace AtlasPlot.Controls
             if (hasSelectAll)
             {
                 var all = new MenuItem(Localization.Get("Select all")) { IsChecked = false, ShowsCheckBox = true, StaysOpenOnClick = true };
-                all.OnClick = () =>
-                {
-                    bool every = Enumerable.Range(0, Items.Count).All(IsChosen);
-                    batch = true;
-                    try { for (int i = 0; i < Items.Count; i++) SetChosen(i, !every); }
-                    finally { batch = false; }
-                    ChosenChanged();
-                };
+                all.OnClick = () => ChooseAll(!Enumerable.Range(0, Items.Count).All(IsChosen));
                 openChoices.Add(all);
             }
             for (int i = 0; i < Items.Count; i++)
@@ -306,14 +346,36 @@ namespace AtlasPlot.Controls
             MenuItems.AddRange(openChoices);
         }
 
+        // what the box shows with several chosen, kept until the choice, the options or the room change
+        private string shownText;
+        private int shownStamp = -1;
+        private float shownRoom = -1;
+        private string[] shownOptions;
+
         // what the box shows with several chosen: their texts, or how many where they do not fit
         private string ChosenText(float room, SKPaint paint)
         {
+            if (shownStamp == chosenStamp && shownRoom == room && SameOptions()) return shownText;
             IReadOnlyList<string> texts = SelectedItems;
-            if (texts.Count == 0) return null;
-            string all = string.Join(", ", texts);
-            if (texts.Count == 1 || paint.MeasureText(all) <= room) return all;
-            return Localization.Format("{0} chosen", texts.Count);
+            string text = null;
+            if (texts.Count > 0)
+            {
+                string all = texts.Count > 200 ? null : string.Join(", ", texts);   // a long choice never fits: not measured
+                text = all != null && (texts.Count == 1 || paint.MeasureText(all) <= room) ? all : Localization.Format("{0} chosen", texts.Count);
+            }
+            shownText = text;
+            shownStamp = chosenStamp;
+            shownRoom = room;
+            shownOptions = Items.ToArray();
+            return text;
+        }
+
+        // the options are those the text was made of (the same strings, in the same order)
+        private bool SameOptions()
+        {
+            if (shownOptions == null || shownOptions.Length != Items.Count) return false;
+            for (int i = 0; i < shownOptions.Length; i++) if (!ReferenceEquals(shownOptions[i], Items[i])) return false;
+            return true;
         }
 
         #endregion

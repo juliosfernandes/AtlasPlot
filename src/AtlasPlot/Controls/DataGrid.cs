@@ -122,6 +122,12 @@ namespace AtlasPlot.Controls
             editor.TextChanged += (s, e) => DataValidationErrors.ClearErrors(typing);   // typed again: the message waits for the next Enter
             editor.Cancelled += (s, e) => EndEdit(false);
             editor.Submitted += (s, e) => Submit();
+            editor.Committing = () =>
+            {
+                // a shortcut while typing in the cell: the object takes the text now, the cell stays open
+                if (editor != typing || editedItem == null || typing.Text == editedText) return;
+                if (CommitCell(editedItem, editedColumn, typing.Text)) editedText = typing.Text;
+            };
             editor.LostFocus += (s, e) => EndEdit(true);
             Figure.Add(editor, new PixelPlacement(new PixelRect(cell.Left, cell.Right, cell.Bottom + 1, cell.Top - 1)));
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
