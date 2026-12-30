@@ -47,7 +47,7 @@ async function run() {
   const file = path.join(workspace, 'Views', 'SettingsView.Designer.cs');
   const behind = path.join(workspace, 'Views', 'SettingsView.cs');
   const uri = vscode.Uri.file(file);
-  const api = await vscode.extensions.getExtension('juliosfernandes.atlasplot-designer').activate();
+  const api = await vscode.extensions.getExtension('JulioCesarSantanaFernandes.atlasplot-designer').activate();
   const provider = api.provider;
   // every line of the output (api.recent keeps the last ones): the files the designer had to try again, and its errors
   const output = [];
@@ -533,7 +533,7 @@ async function run() {
   const stagesUri = vscode.Uri.file(stagesFile);
   const stagesOf = () => [...provider.documents].find((x) => x.uri.fsPath.toLowerCase() === stagesFile.toLowerCase());
   const stagesText = readText(stagesFile);
-  const extensionPath = vscode.extensions.getExtension('juliosfernandes.atlasplot-designer').extensionPath;
+  const extensionPath = vscode.extensions.getExtension('JulioCesarSantanaFernandes.atlasplot-designer').extensionPath;
   // a picture of the whole screen (VS Code with the designer's tab), when the run asks for them
   const shot = async (name) => {
     const dir = process.env.ATLASPLOT_SHOTS;
