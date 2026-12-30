@@ -3,6 +3,13 @@
 What changes for those who use the library, newest first. Versions follow [Semantic Versioning](https://semver.org): until 1.0
 a minor version may change the API, and says so here.
 
+## 0.1.0-preview.2 (2026-12-30)
+
+The code of 0.1.0-preview.1, published by `release.yml`: each package is built from the commit of its tag, records that
+commit, and is tested in new programs before it is pushed. The packages of 0.1.0-preview.1 were packed by hand. All six
+are published: `AtlasPlot`, `AtlasPlot.WinForms`, `AtlasPlot.OpenGL`, `AtlasPlot.Native`, `AtlasPlot.Avalonia` and
+`AtlasPlot.Blazor`.
+
 ## 0.1.0-preview.1 (2026-12-30)
 
 The first version to be published. Compared with the code of earlier commits:
