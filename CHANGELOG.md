@@ -9,6 +9,11 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- Formatted text: `TextBlock.Inlines` with Avalonia's `Run`, `Bold`, `Italic`, `Underline`, `Span` and `LineBreak`
+  (`AtlasPlot.Controls.Documents`), each with its color, background, size, font, weight, style and decorations;
+  `TextBlock.TextWrapping` and `LineHeight`, trimming and alignment with sizes mixed on one baseline; words right to left,
+  accents and emoji. `Hyperlink`, a link in the text (Tab, Enter, a click; `TextBlock.LinkClicked`). `Run.Bind`. A reader
+  hears the whole text and each link; SVG and PDF keep it as text. A `TextBlock` with only `Text` is drawn as before.
 - `ComboBox` with several choices: `SelectionMode` Multiple (one, as before, by default) gives its list a check box per
   option that leaves it open, `ShowsSelectAll` an item that checks them all; the box shows the texts chosen, or how many.
   `SelectedValues` holds the objects chosen (the texts without an `ItemsSource`), in a collection of yours that it follows

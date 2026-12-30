@@ -68,8 +68,8 @@ namespace AtlasPlot.Controls
         /// <summary>The blue of links of the presets (Fluent's accent text).</summary>
         internal static Color DefaultLink(bool dark) { return dark ? new Color(96, 205, 255) : new Color(0, 95, 184); }
 
-        // a link already visited: the color of the link toward purple
-        private static Color Visited(Color link, bool dark)
+        /// <summary>A link already visited: the color of the link toward purple.</summary>
+        internal static Color VisitedColor(Color link, bool dark)
         {
             Color purple = dark ? new Color(204, 153, 255) : new Color(110, 40, 140);
             return new Color((byte)((link.R + purple.R) / 2), (byte)((link.G + purple.G) / 2), (byte)((link.B + purple.B) / 2), link.A);
@@ -83,7 +83,7 @@ namespace AtlasPlot.Controls
             if (isVisited)
             {
                 style = style.Clone();
-                style.TextColor = Visited(style.TextColor, dark);
+                style.TextColor = VisitedColor(style.TextColor, dark);
             }
             ControlState state = ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector);
             string text = ShownContent;

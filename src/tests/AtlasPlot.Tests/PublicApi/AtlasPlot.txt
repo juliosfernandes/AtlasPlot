@@ -864,6 +864,47 @@ AtlasPlot.Controls.DockPanel.LastChildFill : Boolean { get; set; }
 AtlasPlot.Controls.DockPanel.Measure() : protected override ScottPlot.PixelSize
 AtlasPlot.Controls.DockPanel.SetDock(AtlasPlot.FigureElement element, AtlasPlot.Controls.Dock dock) : static Void
 AtlasPlot.Controls.DockPanel.new()
+AtlasPlot.Controls.Documents.Bold : class AtlasPlot.Controls.Documents.Span
+AtlasPlot.Controls.Documents.Bold.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
+AtlasPlot.Controls.Documents.Hyperlink : class AtlasPlot.Controls.Documents.Span
+AtlasPlot.Controls.Documents.Hyperlink.Click : event EventHandler
+AtlasPlot.Controls.Documents.Hyperlink.IsVisited : Boolean { get; set; }
+AtlasPlot.Controls.Documents.Hyperlink.NavigateUri : Uri { get; set; }
+AtlasPlot.Controls.Documents.Hyperlink.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
+AtlasPlot.Controls.Documents.Inline : abstract class
+AtlasPlot.Controls.Documents.Inline.Background : ScottPlot.Color? { get; set; }
+AtlasPlot.Controls.Documents.Inline.FontFamily : String { get; set; }
+AtlasPlot.Controls.Documents.Inline.FontSize : Single? { get; set; }
+AtlasPlot.Controls.Documents.Inline.FontStyle : AtlasPlot.Controls.FontStyle? { get; set; }
+AtlasPlot.Controls.Documents.Inline.FontWeight : AtlasPlot.Controls.FontWeight? { get; set; }
+AtlasPlot.Controls.Documents.Inline.Foreground : ScottPlot.Color? { get; set; }
+AtlasPlot.Controls.Documents.Inline.Parent : AtlasPlot.Controls.Documents.Span { get; }
+AtlasPlot.Controls.Documents.Inline.TextDecorations : AtlasPlot.Controls.TextDecorations? { get; set; }
+AtlasPlot.Controls.Documents.Inline.new()
+AtlasPlot.Controls.Documents.InlineCollection : class System.Collections.ObjectModel.Collection<AtlasPlot.Controls.Documents.Inline>
+AtlasPlot.Controls.Documents.InlineCollection.Add(String text) : Void
+AtlasPlot.Controls.Documents.InlineCollection.ClearItems() : protected override Void
+AtlasPlot.Controls.Documents.InlineCollection.InsertItem(Int32 index, AtlasPlot.Controls.Documents.Inline item) : protected override Void
+AtlasPlot.Controls.Documents.InlineCollection.RemoveItem(Int32 index) : protected override Void
+AtlasPlot.Controls.Documents.InlineCollection.SetItem(Int32 index, AtlasPlot.Controls.Documents.Inline item) : protected override Void
+AtlasPlot.Controls.Documents.InlineCollection.Text : String { get; }
+AtlasPlot.Controls.Documents.InlineCollection.new()
+AtlasPlot.Controls.Documents.Italic : class AtlasPlot.Controls.Documents.Span
+AtlasPlot.Controls.Documents.Italic.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
+AtlasPlot.Controls.Documents.LineBreak : class AtlasPlot.Controls.Documents.Inline
+AtlasPlot.Controls.Documents.LineBreak.new()
+AtlasPlot.Controls.Documents.Run : class AtlasPlot.Controls.Documents.Inline
+AtlasPlot.Controls.Documents.Run.Bind(String property, AtlasPlot.Controls.Binding binding) : Void
+AtlasPlot.Controls.Documents.Run.Bindings : System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<String, AtlasPlot.Controls.Binding>> { get; }
+AtlasPlot.Controls.Documents.Run.Text : String { get; set; }
+AtlasPlot.Controls.Documents.Run.new()
+AtlasPlot.Controls.Documents.Run.new(String text)
+AtlasPlot.Controls.Documents.Span : class AtlasPlot.Controls.Documents.Inline
+AtlasPlot.Controls.Documents.Span.Inlines : AtlasPlot.Controls.Documents.InlineCollection { get; }
+AtlasPlot.Controls.Documents.Span.new()
+AtlasPlot.Controls.Documents.Span.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
+AtlasPlot.Controls.Documents.Underline : class AtlasPlot.Controls.Documents.Span
+AtlasPlot.Controls.Documents.Underline.new(params AtlasPlot.Controls.Documents.Inline[] inlines)
 AtlasPlot.Controls.DraggedItems : sealed class
 AtlasPlot.Controls.DraggedItems.Items : System.Collections.Generic.IReadOnlyList<AtlasPlot.Controls.ViewItem> { get; }
 AtlasPlot.Controls.DraggedItems.Source : AtlasPlot.Controls.ItemsControl { get; }
@@ -954,6 +995,9 @@ AtlasPlot.Controls.FloatingWindow.X : Single { get; set; }
 AtlasPlot.Controls.FloatingWindow.Y : Single { get; set; }
 AtlasPlot.Controls.FloatingWindow.new()
 AtlasPlot.Controls.FloatingWindow.new(String title, Single x = 20, Single y = 20, Single width = 260, Single height = 300)
+AtlasPlot.Controls.FontStyle : enum
+AtlasPlot.Controls.FontStyle.Italic = 1
+AtlasPlot.Controls.FontStyle.Normal = 0
 AtlasPlot.Controls.FontWeight : enum
 AtlasPlot.Controls.FontWeight.Bold = 700
 AtlasPlot.Controls.FontWeight.Normal = 400
@@ -1238,6 +1282,10 @@ AtlasPlot.Controls.LegendView.PlottableHovered : event EventHandler<AtlasPlot.Co
 AtlasPlot.Controls.LegendView.Refresh() : Void
 AtlasPlot.Controls.LegendView.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : override Void
 AtlasPlot.Controls.LegendView.new(AtlasPlot.Axes axes)
+AtlasPlot.Controls.LinkClickedEventArgs : sealed class EventArgs
+AtlasPlot.Controls.LinkClickedEventArgs.Link : AtlasPlot.Controls.Documents.Hyperlink { get; }
+AtlasPlot.Controls.LinkClickedEventArgs.NavigateUri : Uri { get; }
+AtlasPlot.Controls.LinkClickedEventArgs.new(AtlasPlot.Controls.Documents.Hyperlink link)
 AtlasPlot.Controls.ListBox : class AtlasPlot.Controls.ItemsControl
 AtlasPlot.Controls.ListBox.Add(String text, params String[] values) : AtlasPlot.Controls.ViewItem
 AtlasPlot.Controls.ListBox.IsTree : protected override Boolean { get; }
@@ -2075,18 +2123,23 @@ AtlasPlot.Controls.TextArea.TextChanged : event EventHandler
 AtlasPlot.Controls.TextArea.TextWrapping : AtlasPlot.Controls.TextWrapping { get; set; }
 AtlasPlot.Controls.TextArea.Undo() : Void
 AtlasPlot.Controls.TextArea.new(String text = "")
-AtlasPlot.Controls.TextBlock : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.Skia.ISkiaRenderable
+AtlasPlot.Controls.TextBlock : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
 AtlasPlot.Controls.TextBlock.DefaultZIndex : protected override Int32 { get; }
 AtlasPlot.Controls.TextBlock.DesiredSize : ScottPlot.PixelSize { get; }
+AtlasPlot.Controls.TextBlock.FocusableByDefault : protected override Boolean { get; }
 AtlasPlot.Controls.TextBlock.FontFamily : String { get; set; }
 AtlasPlot.Controls.TextBlock.FontSize : Single { get; set; }
 AtlasPlot.Controls.TextBlock.FontWeight : AtlasPlot.Controls.FontWeight { get; set; }
 AtlasPlot.Controls.TextBlock.Foreground : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TextBlock.Inlines : AtlasPlot.Controls.Documents.InlineCollection { get; set; }
 AtlasPlot.Controls.TextBlock.IsHitTestVisible : override Boolean { get; }
+AtlasPlot.Controls.TextBlock.LineHeight : Single { get; set; }
+AtlasPlot.Controls.TextBlock.LinkClicked : event EventHandler<AtlasPlot.Controls.LinkClickedEventArgs>
 AtlasPlot.Controls.TextBlock.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
 AtlasPlot.Controls.TextBlock.Text : String { get; set; }
 AtlasPlot.Controls.TextBlock.TextAlignment : AtlasPlot.Controls.TextAlignment { get; set; }
 AtlasPlot.Controls.TextBlock.TextTrimming : AtlasPlot.Controls.TextTrimming { get; set; }
+AtlasPlot.Controls.TextBlock.TextWrapping : AtlasPlot.Controls.TextWrapping { get; set; }
 AtlasPlot.Controls.TextBlock.new(String text = null)
 AtlasPlot.Controls.TextBox : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
 AtlasPlot.Controls.TextBox.AllowedCharacters : String { get; set; }
@@ -2127,6 +2180,10 @@ AtlasPlot.Controls.TextBox.TextIndentLeft : protected virtual Single { get; }
 AtlasPlot.Controls.TextBox.TextIndentRight : protected virtual Single { get; }
 AtlasPlot.Controls.TextBox.Undo() : Void
 AtlasPlot.Controls.TextBox.new(String label = null, String text = "")
+AtlasPlot.Controls.TextDecorations : enum
+AtlasPlot.Controls.TextDecorations.None = 0
+AtlasPlot.Controls.TextDecorations.Strikethrough = 2
+AtlasPlot.Controls.TextDecorations.Underline = 1
 AtlasPlot.Controls.TextEditSession : sealed class
 AtlasPlot.Controls.TextEditSession.BackgroundColor : ScottPlot.Color { get; }
 AtlasPlot.Controls.TextEditSession.Bold : Boolean { get; }
