@@ -526,6 +526,216 @@ async function run() {
     } finally { provider.fromView = fromView; }
   });
 
+  // ---- the controls of the later stages, in a view that has one of each (StagesView): opened, their editors reached from
+  // the designer's palette and the inspector's search box, edited, saved, compiled as C# 7.3 and opened again unchanged
+  const stagesFile = path.join(workspace, 'Views', 'StagesView.Designer.cs');
+  const stagesBehind = path.join(workspace, 'Views', 'StagesView.cs');
+  const stagesUri = vscode.Uri.file(stagesFile);
+  const stagesOf = () => [...provider.documents].find((x) => x.uri.fsPath.toLowerCase() === stagesFile.toLowerCase());
+  const stagesText = readText(stagesFile);
+  const extensionPath = vscode.extensions.getExtension('juliosfernandes.atlasplot-designer').extensionPath;
+  // a picture of the whole screen (VS Code with the designer's tab), when the run asks for them
+  const shot = (name) => {
+    const dir = process.env.ATLASPLOT_SHOTS;
+    if (!dir) return;
+    fs.mkdirSync(dir, { recursive: true });
+    const out = path.join(dir, name + '.png').replace(/'/g, "''");
+    const ps = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "
+      + "$bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); "
+      + "$g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save('" + out + "'); $g.Dispose(); $bmp.Dispose()";
+    try { cp.execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { timeout: 20000 }); log('note  picture ' + name + '.png'); }
+    catch (e) { log('note  no picture ' + name + ': ' + e.message); }
+  };
+  // the code of a view compiled as C# 7.3 against the assemblies the extension carries: its usings are the right ones
+  const compile = (files, what) => {
+    const csc = process.env.ATLASPLOT_CSC;
+    if (!csc || !fs.existsSync(csc)) { log('note  no compiler (ATLASPLOT_CSC): ' + what + ' not compiled'); return; }
+    const server = path.join(extensionPath, 'server');
+    const refs = fs.readdirSync(server).filter((f) => /\.dll$/i.test(f) && /^(AtlasPlot|ScottPlot|SkiaSharp|HarfBuzzSharp|OpenTK|netstandard|System\.)/i.test(f)).map((f) => '/r:' + path.join(server, f));
+    const facade = path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'netstandard.dll');
+    if (!refs.some((r) => /netstandard\.dll$/i.test(r)) && fs.existsSync(facade)) refs.push('/r:' + facade);
+    const out = path.join(os.tmpdir(), 'atlasplot-vscode-test', 'compiled-' + Date.now() + '.dll');
+    const r = cp.spawnSync(csc, ['/nologo', '/langversion:7.3', '/target:library', '/nowarn:1701,1702,1591', '/out:' + out, ...refs, ...files], { encoding: 'utf8' });
+    const errors = ((r.stdout || '') + (r.stderr || '')).split(/\r?\n/).filter((l) => / error /.test(l));
+    assert.ok(r.status === 0 && errors.length === 0, what + ' compiles as C# 7.3 (code ' + r.status + '):\n    ' + (errors.length ? errors.join('\n    ') : (r.stdout || '') + (r.stderr || '')));
+    log('note  ' + what + ': compiled as C# 7.3 with ' + refs.length + ' references');
+  };
+  const activateStages = async () => { await vscode.commands.executeCommand('vscode.openWith', stagesUri, VIEW); await waitFor(() => tabOf(stagesFile) && tabOf(stagesFile).isActive, 5000, 'the tab of StagesView active'); };
+  // a command of the designer's palette: Ctrl+Shift+P on the page, its name typed, Enter
+  const palette = async (name) => {
+    key('Escape');
+    key('P', { ctrl: true, shift: true });
+    await waitFor(() => d.state.typing, 5000, 'the palette with the keyboard');
+    send({ type: 'text', text: name });
+    await text();
+    key('Enter');
+    await text();
+  };
+  // the row of a property in the inspector: Find a property, its name, Enter: the keyboard in its editor
+  const findProperty = async (name) => {
+    await palette('Find a property');
+    await waitFor(() => d.state.typing, 5000, 'the search box of the inspector with the keyboard');
+    key('a', { ctrl: true });
+    send({ type: 'text', text: name });
+    await text();
+    key('Enter');
+    await text();
+  };
+  // the view selected: a control in its root panel, the panel above it, then the root's task Select the view
+  const selectView = async (control) => {
+    await click(at(control));
+    await palette('Panel above');
+    await palette('Select the view');
+  };
+  const dialogOpen = async (pattern) => {
+    await waitFor(() => d.state.dialog != null && pattern.test(d.state.dialog), 10000, () => 'a dialog ' + pattern + ' (the state says ' + JSON.stringify(d.state.dialog) + ')');
+    await sleep(800);   // drawn and shown by the tab
+  };
+  const dialogClosed = async () => waitFor(() => d.state.dialog == null, 10000, 'the dialog closed');
+  const undoTo = async (wanted, what) => {
+    for (let i = 0; i < 10 && (await text()) !== wanted; i++) { await activateStages(); await vscode.commands.executeCommand('undo'); await sleep(500); }
+    assert.strictEqual(await text(), wanted, what);
+  };
+
+  await test('a view with a control of each stage opens with its text as the file, no problem', async () => {
+    await vscode.commands.executeCommand('workbench.action.files.saveAll');
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    const start = Date.now();
+    await vscode.commands.executeCommand('vscode.openWith', stagesUri, VIEW);
+    await waitFor(() => (d = stagesOf()) && d.frames > 0 && d.acks > 0 && d.opened, 90000, 'StagesView drawn');
+    log('note  StagesView opened and drawn in ' + ((Date.now() - start) / 1000).toFixed(1) + ' s');
+    assert.strictEqual((await text()).replace(/\r\n/g, '\n'), stagesText, 'the designer writes the file as it is');
+    await sleep(1500);
+    assert.strictEqual(vscode.languages.getDiagnostics(stagesUri).length, 0, 'no problem: ' + vscode.languages.getDiagnostics(stagesUri).map((x) => x.message).join('; '));
+    await scan();
+    log('note  StagesView, found under the mouse: ' + Object.keys(found).map((k) => k + ' x' + found[k].length).join(', '));
+    for (const name of ['runsList', 'stepsGrid', 'codeBox', 'methodsBox', 'helpLink', 'runButton', 'notes']) at(name);
+    shot('stages-view');
+  });
+
+  await test('the editor of the columns with their types, from the palette', async () => {
+    const before = await text();
+    await click(at('stepsGrid'));
+    await palette('Edit columns');
+    await dialogOpen(/column/i);
+    shot('columns-editor');
+    key('Escape');
+    await dialogClosed();
+    assert.strictEqual(await text(), before, 'cancelled: the view unchanged');
+  });
+
+  await test('the editor of formatted text, from the palette: OK writes the same code', async () => {
+    const before = await text();
+    await click(at('notes'));
+    await palette('Edit formatted text');
+    await dialogOpen(/formatted text/i);
+    shot('pieces-editor');
+    key('Enter');   // OK: the pieces as they were
+    await dialogClosed();
+    await sleep(500);
+    assert.strictEqual(await text(), before, 'the code of the pieces read back and written unchanged');
+    assert.ok(!tabOf(stagesFile).isDirty, 'no edit');
+  });
+
+  await test('the row Pattern in the inspector: a pattern typed, a wrong one in VS Code\'s Problems, its test field', async () => {
+    const before = await text();
+    await click(at('codeBox'));
+    await findProperty('Pattern');
+    await waitFor(() => d.state.typing, 5000, 'the keyboard in the row Pattern');
+    key('a', { ctrl: true });
+    send({ type: 'text', text: '[' });
+    key('Enter');
+    await waitFor(async () => (await text()).includes('this.codeBox.Pattern = "[";'), 5000, 'the pattern written');
+    await waitFor(() => vscode.languages.getDiagnostics(stagesUri).some((x) => x.code === 'codeBox'), 10000,
+      () => 'the problem of codeBox in VS Code (' + vscode.languages.getDiagnostics(stagesUri).map((x) => x.code + ': ' + x.message).join('; ') + ')');
+    const problem = vscode.languages.getDiagnostics(stagesUri).find((x) => x.code === 'codeBox');
+    const line = stagesText.split('\n').findIndex((l) => l.includes('this.codeBox = new'));
+    log('note  in VS Code\'s Problems: line ' + (problem.range.start.line + 1) + ': ' + problem.message);
+    assert.strictEqual(problem.range.start.line, line, 'on the line where codeBox is made');
+    await vscode.commands.executeCommand('workbench.actions.view.problems');
+    await activateStages();
+    await sleep(800);
+    shot('problems');
+    // the pattern again, and a text tested against it (the field under the row)
+    await findProperty('Pattern');
+    key('a', { ctrl: true });
+    send({ type: 'text', text: '^[A-Z]{3}-\\d{3}$' });
+    key('Enter');
+    await waitFor(() => !vscode.languages.getDiagnostics(stagesUri).some((x) => x.code === 'codeBox'), 10000, 'the problem gone');
+    for (let i = 0; i < 3; i++) { key('Tab'); await text(); if (d.state.typing) break; }   // the field to test a text (after Ready, if Tab stops there)
+    send({ type: 'text', text: 'AB-12' });
+    await text();
+    await sleep(800);
+    shot('pattern-test');
+    key('Escape');
+    await undoTo(before, 'undone: the view as it was');
+  });
+
+  await test('the commands: the row Command of a button, the list of the view (Add command)', async () => {
+    const before = await text();
+    await click(at('runButton'));
+    await findProperty('Command');
+    key('ArrowUp');   // (none)
+    await waitFor(async () => !(await text()).includes('this.runButton.Command ='), 5000, 'the command taken off the button');
+    await sleep(500);
+    shot('command-row');
+    await undoTo(before, 'undone');
+    await selectView('runButton');
+    await palette('Add command');
+    await waitFor(async () => ((await text()).match(/ = new FigureCommand\(\);/g) || []).length === 2, 5000, 'a second command in the view');
+    await sleep(500);
+    shot('commands-list');
+    await undoTo(before, 'undone');
+  });
+
+  await test('StagesView edited, saved, compiled as C# 7.3, opened again unchanged', async () => {
+    await activateStages();
+    await typeText(at('helpLink'), 'Ajuda');
+    await vscode.commands.executeCommand('workbench.action.files.save');
+    await waitFor(() => !tabOf(stagesFile).isDirty, 10000, 'saved');
+    const saved = readText(stagesFile);
+    assert.strictEqual(saved, stagesText.replace('this.helpLink.Content = "Help";', 'this.helpLink.Content = "Ajuda";'), 'only the text edited changed in the file');
+    compile([stagesFile, stagesBehind], 'StagesView');
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+    await waitFor(() => !stagesOf(), 10000, 'the tab closed');
+    await vscode.commands.executeCommand('vscode.openWith', stagesUri, VIEW);
+    await waitFor(() => (d = stagesOf()) && d.frames > 0 && d.opened, 90000, 'StagesView open again');
+    assert.strictEqual((await text()).replace(/\r\n/g, '\n'), saved, 'opened again: the text is the file');
+    await sleep(1000);
+    await scan();
+    await typeText(at('helpLink'), 'Help');
+    await vscode.commands.executeCommand('workbench.action.files.save');
+    await waitFor(() => !tabOf(stagesFile).isDirty, 10000, 'saved');
+    assert.strictEqual(readText(stagesFile), stagesText, 'the file as it was, byte for byte');
+  });
+
+  await test('what the designer writes into a view that lacks the usings: they come with it (C# 7.3)', async () => {
+    // SettingsView knows nothing of commands: a command added and chosen by a button brings using AtlasPlot.Interactivity
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
+    await waitFor(() => (d = documentOf()) && d.frames > 0 && d.opened, 90000, 'SettingsView open');
+    await sleep(1000);
+    await scan();
+    const before = await text();
+    assert.ok(!before.includes('using AtlasPlot.Interactivity;'), 'SettingsView has no using AtlasPlot.Interactivity');
+    await selectView('title');
+    await palette('Add command');
+    await waitFor(async () => (await text()).includes(' = new FigureCommand();'), 5000, 'a command in the view');
+    await click(at('saveButton'));
+    await findProperty('Command');
+    key('ArrowDown');   // the command just added
+    await waitFor(async () => /this\.saveButton\.Command = this\.\w+;/.test(await text()), 5000, 'the button runs it');
+    const written = await text();
+    assert.ok(written.includes('using AtlasPlot.Interactivity;'), 'the using of FigureCommand written');
+    await activate();
+    await vscode.commands.executeCommand('workbench.action.files.save');
+    await waitFor(() => !tabOf(file).isDirty, 10000, 'saved');
+    compile([file, behind], 'SettingsView with a command');
+    for (let i = 0; i < 10 && (await text()) !== before; i++) { await activate(); await vscode.commands.executeCommand('undo'); await sleep(500); }
+    assert.strictEqual(await text(), before, 'undone');
+    await vscode.commands.executeCommand('workbench.action.files.save');
+  });
+
   await test('close the tabs: no AtlasPlot.Designer.exe is left', async () => {
     const pid = d.session.process.pid;
     let exit = null;

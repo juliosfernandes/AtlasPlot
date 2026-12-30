@@ -687,6 +687,7 @@ namespace AtlasPlot.Designer.Ui
             if (shownDocument >= 0 && !singleDocument) commands.Add(new PaletteCommand { Category = "View", Name = "Close", Shortcut = "Ctrl+F4", Run = () => CloseView(shownDocument) });
             commands.Add(new PaletteCommand { Category = "View", Name = "Close the windows tried", Shortcut = "Shift+F5", Run = () => session.Host.CloseRunWindows() });
             commands.Add(new PaletteCommand { Category = "View", Name = "Find a control", Shortcut = "Ctrl+F", Run = () => { if (!IsRightPanelVisible) SetRightPanel(true); outlineFilter.Focus(); } });
+            commands.Add(new PaletteCommand { Category = "View", Name = "Find a property", Run = () => { if (!IsRightPanelVisible) SetRightPanel(true); inspector.FocusSearch(); } });
             return commands;
         }
 
@@ -1129,6 +1130,29 @@ namespace AtlasPlot.Designer.Ui
             return editor;
         }
 
+        // the row Inlines of the control selected (a TextBlock), null: none, or code the editor does not edit
+        private PropertyDescription InlinesOf()
+        {
+            PropertyDescription p = session.Last != null ? session.Last.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Inlines) : null;
+            return p != null && !p.IsOwnCode ? p : null;
+        }
+
+        /// <summary>The editor of the pieces of the formatted text of <paramref name="node"/> (selected), or null.</summary>
+        public InlineEditor EditInlines(DesignNode node)
+        {
+            PropertyDescription p = InlinesOf();
+            if (Figure == null || node == null || p == null) return null;
+            return InlineEditor.Show(Figure, p.Pieces ?? new InlinePiece[0], p.PiecesBeyondEditor, pieces =>
+            {
+                TypeResolver names = session.Doc.Resolver();
+                string made;
+                try { made = InlineCode.Write(pieces, names) ?? p.DefaultCode ?? "null"; }
+                catch (ArgumentException x) { Say(node.Field + ".Inlines is not changed: " + x.Message); return; }
+                DesignNode target = session.Doc.Find(node.Field) ?? node;
+                Run(() => session.SetProperty(target, p, made, names.Added.ToArray()));
+            });
+        }
+
         /// <summary>Raised when the designer turns dark or light: a window of its own follows (its title bar).</summary>
         public event EventHandler LookChanged;
 
@@ -1453,6 +1477,8 @@ namespace AtlasPlot.Designer.Ui
                 items.Add(new MenuItem("Edit items…", () => EditItems(n, list)));
             }
             if (DesignSession.HasColumns(n)) items.Add(new MenuItem("Edit columns…", () => EditColumns(n)));
+            // formatted text: the editor of its pieces, as the row Inlines of the inspector opens it
+            if (n == session.Selected && InlinesOf() != null) items.Add(new MenuItem("Edit formatted text…", () => EditInlines(n)));
             // its events: the usual ones first, those handled checked; a click writes the handler or goes to it
             if (n == session.Selected && session.Last.Events.Length > 0)
             {

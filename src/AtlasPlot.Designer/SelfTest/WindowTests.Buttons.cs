@@ -350,6 +350,50 @@ namespace AtlasPlot.Designer.SelfTest
                 tryClick(g.Item1, () => Click(figure, Center(b.LastRect), false), g.Item3);
             }
 
+            // the buttons of rows of the inspector the controls of later stages brought: Ready of a Pattern (its menu, a pattern
+            // chosen) and ... of formatted text (the editor of pieces, answered with Enter), each row found by the search box
+            DesignNode patternField = s.Insert(typeof(TextBox), s.Doc.Root), formatted = s.Insert(typeof(TextBlock), s.Doc.Root);
+            Func<string, Func<FigureElement, bool>, FigureElement> inRow = (property, which) =>
+            {
+                var open = new Stack<FigureElement>();
+                FigureElement editor = grid.RowEditor(property);
+                if (editor != null) open.Push(editor);
+                while (open.Count > 0)
+                {
+                    FigureElement e = open.Pop();
+                    if (which(e)) return e;
+                    var c = e as ContainerElement;
+                    if (c != null) foreach (FigureElement child in c.Children) open.Push(child);
+                }
+                return null;
+            };
+            Action<string, Func<FigureElement, bool>> clickInRow = (property, which) =>
+            {
+                FigureElement b = inRow(property, which);
+                if (b == null || b.LastRect.Width <= 0) { failures.Add("no button in the row " + property + " of the inspector"); return; }
+                Click(figure, Center(b.LastRect), false);
+                layout();
+            };
+            tryClick("the inspector's Ready of Pattern and a pattern of its menu", () =>
+            {
+                clickInRow("Pattern", e => e is DropDownButton);
+                string m = clickMenuItem();
+                if (m != null) failures.Add(m);
+            }, new ButtonCheck
+            {
+                Before = () => { s.Selected = s.Doc.Find(patternField.Field); grid.SearchText = "Pattern"; },
+                Verify = () => s.Doc.Find(patternField.Field).Get("Pattern") != null && s.Doc.Find(patternField.Field).Get("PatternMessage") != null ? null : "no pattern and message written",
+            });
+            tryClick("the inspector's ... of formatted text", () => clickInRow("Inlines", e => e is Button && ((Button)e).Content as string == "..."), new ButtonCheck
+            {
+                Before = () => { s.Selected = s.Doc.Find(formatted.Field); grid.SearchText = "Inlines"; },
+                Asks = true,
+                Verify = () => grid.OpenInlineEditor == null ? null : "the editor of pieces still open",
+            });
+            grid.SearchText = "";
+            s.Delete(new[] { s.Doc.Find(patternField.Field), s.Doc.Find(formatted.Field) });
+            layout();
+
             // the buttons of the tree of the project: a new view and a new folder (their dialogs answered with Enter), refresh
             view.ShowLeft(1);
             layout();

@@ -61,6 +61,7 @@ class DesignerDocument {
 
   dispose() {
     this.disposed = true;
+    if (this.diagnostics) this.diagnostics.delete(this.uri);
     if (this.session) this.session.close();
     this.session = null;
     this.disposeEmitter.fire();
@@ -69,8 +70,9 @@ class DesignerDocument {
 }
 
 class DesignerEditorProvider {
-  constructor(context) {
+  constructor(context, diagnostics) {
     this.context = context;
+    this.diagnostics = diagnostics;   // the problems of the designer's tab Problems, in VS Code's Problems
     this.editEmitter = new vscode.EventEmitter();
     this.onDidChangeCustomDocument = this.editEmitter.event;
     this.documents = new Set();
@@ -96,6 +98,7 @@ class DesignerEditorProvider {
       try { text = Buffer.from(await vscode.workspace.fs.readFile(vscode.Uri.parse(backup))).toString('utf8'); } catch (e) { text = null; }
     }
     const document = new DesignerDocument(uri, text);
+    document.diagnostics = this.diagnostics;
     this.documents.add(document);
     document.onDidDispose(() => this.documents.delete(document));
     return document;
@@ -242,9 +245,22 @@ class DesignerEditorProvider {
         vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(realPath(designerFileOf(json.path))), VIEW_TYPE);
         return;
       case 'changedOnDisk': this.changedOnDisk(document); return;
+      case 'problems': this.problems(document, json.problems || []); return;
       case 'refocus': this.refocus(); return;
       case 'beforeWrite': this.beforeWrite(session, json.id, json.path); return;
     }
+  }
+
+  // what the designer's tab Problems lists: in VS Code's Problems, on the line where each control is made
+  problems(document, list) {
+    if (!this.diagnostics || document.disposed) return;
+    this.diagnostics.set(document.uri, list.map((p) => {
+      const line = Math.max(0, (p.line || 1) - 1);
+      const d = new vscode.Diagnostic(new vscode.Range(line, 0, line, 1000), p.text, vscode.DiagnosticSeverity.Warning);
+      d.source = 'AtlasPlot Designer';
+      if (p.field) d.code = p.field;
+      return d;
+    }));
   }
 
   // a dialog or a window of the designer closed: Windows gives VS Code's window back, not the keyboard to the tab. The
@@ -401,8 +417,9 @@ class DesignerEditorProvider {
 
 function activate(context) {
   output = vscode.window.createOutputChannel('AtlasPlot Designer');
-  const provider = new DesignerEditorProvider(context);
-  context.subscriptions.push(output);
+  const diagnostics = vscode.languages.createDiagnosticCollection('atlasplot');
+  const provider = new DesignerEditorProvider(context, diagnostics);
+  context.subscriptions.push(output, diagnostics);
   context.subscriptions.push(vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, { supportsMultipleEditorsPerDocument: false }));
   context.subscriptions.push(vscode.commands.registerCommand('atlasplot.openDesigner', async (uri) => {
     const target = uri instanceof vscode.Uri ? uri : (vscode.window.activeTextEditor ? vscode.window.activeTextEditor.document.uri : null);

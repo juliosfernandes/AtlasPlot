@@ -477,10 +477,43 @@ namespace AtlasPlot.Designer.Server
             if (closed || view == null) return;
             string cursor = figure.Input.Cursor.ToString(), status = view.StatusText ?? "";
             bool typing = view.IsTyping, dirty = view.Session.Doc != null && view.Session.IsDirty;
-            string now = cursor + "\n" + typing + "\n" + dirty + "\n" + status;
+            // the dialog of the designer open on the page (the editor of the columns, of formatted text…), null: none
+            AtlasPlot.Controls.Dialog open = figure.Elements.OfType<AtlasPlot.Controls.Dialog>().LastOrDefault(d => d.IsOpen);
+            string dialog = open == null ? null : open.Title ?? "";
+            SendProblems();
+            string now = cursor + "\n" + typing + "\n" + dirty + "\n" + status + "\n" + dialog;
             if (now == lastState) return;
             lastState = now;
-            Send(new Dictionary<string, object> { { "type", "state" }, { "cursor", cursor }, { "typing", typing }, { "status", status }, { "dirty", dirty } });
+            Send(new Dictionary<string, object> { { "type", "state" }, { "cursor", cursor }, { "typing", typing }, { "status", status }, { "dirty", dirty }, { "dialog", dialog } });
+        }
+
+        private string lastProblems;
+
+        // what the tab Problems lists, each with its control and the line of the designer file where it is made, sent when it
+        // changes: the editor shows them among its own problems
+        private void SendProblems()
+        {
+            if (view.Session.Doc == null) return;
+            List<DesignProblem> problems = view.Problems;
+            string now = string.Join("\n", problems.Select(p => p.Field + "\t" + p.Text));
+            if (now == lastProblems) return;
+            lastProblems = now;
+            string text = DesignerFile.Write(view.Session.Doc);
+            var list = new List<object>();
+            foreach (DesignProblem p in problems)
+                list.Add(new Dictionary<string, object> { { "field", p.Field }, { "text", p.Text }, { "line", LineOf(text, p.Field) } });
+            Send(new Dictionary<string, object> { { "type", "problems" }, { "path", view.Session.FilePath }, { "problems", list } });
+        }
+
+        // the line (from 1) where the control is made: "this.field = new", else its first line, else the class
+        internal static int LineOf(string text, string field)
+        {
+            string[] lines = text.Replace("\r\n", "\n").Split('\n');
+            string made = "this." + field + " = new ", any = "this." + field;
+            for (int i = 0; i < lines.Length; i++) if (lines[i].Contains(made)) return i + 1;
+            for (int i = 0; i < lines.Length; i++) if (lines[i].Contains(any + ".") || lines[i].Contains(any + " ")) return i + 1;
+            for (int i = 0; i < lines.Length; i++) if (lines[i].Contains("partial class")) return i + 1;
+            return 1;
         }
 
         #endregion
