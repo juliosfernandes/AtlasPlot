@@ -369,7 +369,9 @@ namespace AtlasPlot.Tests
             Assert.False(panel.Validate());
             Assert.True(last.IsFocused);                               // not the hidden ones, before it
             figure.Layout(300, 200);
-            Assert.True(last.LastRect.Bottom <= viewer.LastRect.Bottom + 1, "scrolled to the field: " + last.LastRect + " in " + viewer.LastRect);
+            Assert.True(viewer.ScrollOffset > 0, "the view scrolled down to the field");
+            Assert.True(last.LastRect.Height > 0 && last.LastRect.Top >= viewer.LastRect.Top - 1 && last.LastRect.Bottom <= viewer.LastRect.Bottom + 1,
+                "the field is in view: " + last.LastRect + " in " + viewer.LastRect);
             last.Text = "x";
             Assert.True(panel.Validate());
         }
