@@ -201,6 +201,8 @@ namespace AtlasPlot
         {
             var control = e as Controls.Control;
             if (control == null) return rect;
+            var text = e as Controls.TextBlock;
+            if (text != null && text.WantsAnotherHeight(rect.Width)) LayoutAgain = true;   // wrapped at another width than it was measured at
             float band = control.ErrorBand(rect.Width);
             float reserved = e.ReservedBandPass == LayoutPass ? e.ReservedBand : 0;
             if (band > 0 && reserved > 0 && Math.Abs(band - reserved) > 0.5f) LayoutAgain = true;   // measured at another width: once more

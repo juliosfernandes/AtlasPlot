@@ -124,6 +124,8 @@
     <Compile Include="Controls\DataGrid.cs" />
     <Compile Include="Controls\DataGridColumns.cs" />
     <Compile Include="Controls\Dialog.cs" />
+    <Compile Include="Controls\Documents\Inlines.cs" />
+    <Compile Include="Controls\Documents\RichTextLayout.cs" />
     <Compile Include="Controls\DropDownButton.cs" />
     <Compile Include="Controls\ElementCollection.cs" />
     <Compile Include="Controls\FigureInspector.cs" />
