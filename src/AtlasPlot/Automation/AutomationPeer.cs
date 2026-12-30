@@ -159,7 +159,7 @@ namespace AtlasPlot.Automation
             var combo = e as ComboBox;
             if (combo != null) return combo.ToolTip ?? combo.PlaceholderText;
             var button = e as Button;
-            if (button != null) return button.Content;
+            if (button != null) return button.ShownContent;
             var toggle = e as ToggleSwitch;
             if (toggle != null) return toggle.Content;
             var radio = e as RadioButton;

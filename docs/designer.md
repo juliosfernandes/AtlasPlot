@@ -424,6 +424,18 @@ below its control: its items are selected, renamed and dropped on there as those
 task **Edit context menu** of the control selects it. A copy, a paste or a deletion of the control takes its menu along (a
 pasted control gets a menu of its own), undo brings both back, and a ContextMenuStrip of an imported form becomes one.
 
+## Commands
+
+A view has a list of commands, each a `FigureCommand` it makes (`this.command1 = new FigureCommand();`): the task **Add
+command** of the view adds one, and the outline lists them under **Commands**, each with its text, shortcut, method and how
+many controls run it. Selected, a command is edited in the inspector as any component: `Text`, `Icon`, `Shortcut`,
+`Description`, `IsChecked`, and among its events **Execute**, the method of the code-behind that runs it (written
+`this.command1.Execute += this.OnSave;`, a method with no parameters). A button, a menu item (of a menu bar or a context
+menu) and a ribbon button choose the command they run in their row **Command**, among those of the view, or make a new one
+there with their text; with no text, icon or shortcut of their own, they show the command's, and its shortcut runs it
+anywhere in the figure. Renaming a command renames it where it is run; a command deleted while in use, and a shortcut two
+commands share, are in **Problems**. The code written reads back as it was.
+
 ## Plots
 
 `Axes2D`, `AxesPolar` and `Axes3D` from the group **Plots** of the toolbox show data made up for the page when they have none (two
@@ -458,7 +470,8 @@ code-behind, another control.
 The tab **Problems** beside the toolbox lists, after every change, what may be wrong: what the preview could not do,
 controls in the same cell of a grid, a handler not in the code-behind, a group of a ribbon with nothing in it, a button
 with no text nor icon, an image from outside the project, a control drawn outside the view or larger than it, a binding to
-a property the data does not have, a Pattern that is no regular expression. A click on one selects its control.
+a property the data does not have, a Pattern that is no regular expression, two commands with one shortcut, a command
+deleted that a control still runs. A click on one selects its control.
 
 ## Tabs and preview sizes
 

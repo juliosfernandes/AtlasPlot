@@ -86,18 +86,20 @@ namespace AtlasPlot.Controls
                 style.TextColor = Visited(style.TextColor, dark);
             }
             ControlState state = ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector);
-            ControlPainter.Draw(canvas, rect, style, state, Content, Icon, IconSize, IconPlacement);
-            if (string.IsNullOrEmpty(Content)) return;
+            string text = ShownContent;
+            Icons.IconSource icon = ShownIcon;
+            ControlPainter.Draw(canvas, rect, style, state, text, icon, IconSize, IconPlacement);
+            if (string.IsNullOrEmpty(text)) return;
             // the line under the text, where the painter put it
             using (SKPaint paint = ControlPainter.Text(style.FontName, style.FontSize, style.Bold, IsEnabled ? style.TextColor : style.DisabledTextColor))
             {
-                float tw = paint.MeasureText(Content);
+                float tw = paint.MeasureText(text);
                 SKFontMetrics m = paint.FontMetrics;
                 float th = m.Descent - m.Ascent;
                 float mid = (rect.Left + rect.Right) / 2, midY = (rect.Top + rect.Bottom) / 2, tx = mid, tcy = midY;
-                if (Icon != null && IconSize > 0)
+                if (icon != null && IconSize > 0)
                 {
-                    float iw = IconSize * (Icon.AspectRatio > 0 ? Icon.AspectRatio : 1), gap = Math.Max(4, style.FontSize * 0.4f);
+                    float iw = IconSize * (icon.AspectRatio > 0 ? icon.AspectRatio : 1), gap = Math.Max(4, style.FontSize * 0.4f);
                     if (IconPlacement == Icons.IconPlacement.Left) tx = mid - (iw + gap + tw) / 2 + iw + gap + tw / 2;
                     else if (IconPlacement == Icons.IconPlacement.Right) tx = mid - (iw + gap + tw) / 2 + tw / 2;
                     else if (IconPlacement == Icons.IconPlacement.Top) tcy = midY - (IconSize + gap + th) / 2 + IconSize + gap + th / 2;

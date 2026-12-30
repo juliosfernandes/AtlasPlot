@@ -9,6 +9,11 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- Commands lent to their controls: a `Button` or a `MenuItem` with no text or icon of its own shows those of its
+  `FigureCommand`, and the `Shortcut` of a command of a button or a menu bar runs it anywhere in the figure, as a ribbon's
+  did. `FigureCommand` can be made with no arguments. In the designer, a view has a list of commands (in the outline), each
+  with its text, icon, shortcut and method (`Execute += this.OnSave`); buttons, menu items, context menus and ribbon
+  buttons choose one in their row Command. A shortcut two commands share, or a command deleted while in use, is in Problems.
 - `HyperlinkButton`, as in Avalonia (`NavigateUri`, `IsVisited`): underlined text in the theme's new `Link` color; a click,
   Enter, Space or a screen reader opens an http, https or mailto address with the launcher of the control that shows the
   figure (Avalonia's, a new tab in Blazor, the system's program elsewhere), any other only raises `Click`. `Button` has

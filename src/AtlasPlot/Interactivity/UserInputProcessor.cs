@@ -366,9 +366,49 @@ namespace AtlasPlot.Interactivity
                     if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
                     if (own.NeedsRedraw) e.Invalidate();   // it let the action go on, but looks different
                 }
+            // the shortcut of a command of a button or a menu bar of the figure (a ribbon runs its own, as a filter)
+            if (down != null && !typing && !modal && !menuOpen && !down.Key.IsModifier && RunCommandShortcut(down.Key)) { Keys.Process(action); return true; }
             bool changed = ProcessAction(action);
             if (watched) ChangedViewsOnly = false;
             return changed | watched;
+        }
+
+        // the first command, of the buttons and the menu bars shown, whose Shortcut is these keys: run when it can
+        private bool RunCommandShortcut(Key key)
+        {
+            Modifiers modifiers = Keys.Modifiers;
+            foreach (FigureElement e in new List<FigureElement>(Figure.Elements))
+            {
+                if (!e.IsVisible) continue;
+                var button = e as Controls.Button;
+                var command = button != null ? button.Command as FigureCommand : null;
+                if (command != null && button.IsEnabled && command.Matches(key, modifiers) && button.IsCheckedForErrors)
+                {
+                    button.PerformClick();
+                    return true;
+                }
+                var bar = e as Controls.Menu;
+                if (bar == null) continue;
+                FigureCommand found = FindShortcut(bar.Items, key, modifiers);
+                if (found == null) continue;
+                found.Run();
+                return true;
+            }
+            return false;
+        }
+
+        private static FigureCommand FindShortcut(IEnumerable<Controls.MenuItem> items, Key key, Modifiers modifiers)
+        {
+            foreach (Controls.MenuItem item in items)
+            {
+                if (item.Command != null && item.IsEnabled && item.Command.Matches(key, modifiers)) return item.Command;
+                if (item.HasSubMenu)
+                {
+                    FigureCommand inner = FindShortcut(item.Items, key, modifiers);
+                    if (inner != null) return inner;
+                }
+            }
+            return null;
         }
 
         /// <summary>

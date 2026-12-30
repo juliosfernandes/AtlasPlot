@@ -33,7 +33,18 @@ namespace AtlasPlot.Controls
         /// The command this item shows and runs, or null. Its text, shortcut, enabled and checked state are used where
         /// the item's own are not set, and choosing the item runs it.
         /// </summary>
-        public FigureCommand Command { get; set; }
+        public FigureCommand Command
+        {
+            get { return command; }
+            set
+            {
+                command = value;
+                // with no picture of its own, the command's
+                if ((Icon == null || (Icon == sourceDrawing && fromCommand)) && value != null && value.Icon != null) { SetIcon(value.Icon); fromCommand = true; }
+            }
+        }
+        private FigureCommand command;
+        private bool fromCommand;
 
         /// <summary>The text shown.</summary>
         public string Header { get { return text ?? (Command != null ? Command.Text : null); } set { text = value; } }
@@ -109,6 +120,7 @@ namespace AtlasPlot.Controls
         public MenuItem SetIcon(Icons.IconSource icon, ScottPlot.Color? color = null)
         {
             if (icon == null) { Icon = null; return this; }
+            fromCommand = false;
             Icon = sourceDrawing = icon.ToDrawing(color ?? new ScottPlot.Color(64, 64, 64));
             source = icon;
             IconWidth = 0;

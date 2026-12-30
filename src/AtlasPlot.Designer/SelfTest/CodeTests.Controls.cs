@@ -403,6 +403,51 @@ namespace Demo
             Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
         }
 
+        private void Commands(string folder)
+        {
+            string file = DrawingView(folder, "CommandView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode save = s.AddCommand("Save");
+            Check(DesignSession.IsCommand(save) && s.Commands().Count == 1 && s.Selected == save, "a command added to the view, selected");
+            s.SetValue(save, "Shortcut", "Ctrl+S");
+            s.SetHandler(save, "Execute", "OnSave");
+            string behind = File.ReadAllText(s.Behind.Path);
+            Check(behind.Contains("private void OnSave()"), "its method in the code-behind, with no parameters");
+            DesignNode button = s.Insert(typeof(AtlasPlot.Controls.Button), s.Doc.Root);
+            s.UseCommand(button, save);
+            DesignNode menu = s.AddContextMenu(button);
+            DesignNode item = menu.Children[0];
+            item.Set("Header", null);
+            s.UseCommand(item, save);
+            Check(s.CommandOf(button) == save && s.UsersOf(save).Count == 2, "a button and a menu item run it");
+            PropertyDescription row = s.Host.Describe(button.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Command");
+            Check(row != null && row.FileCode == "this." + save.Field, "the row Command of the button names it: " + (row == null ? "none" : row.FileCode));
+            Check(!s.FindProblems().Any(p => p.Field == button.Field), "a button with no text of its own that runs a command is no problem: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            string written = DesignerFile.Write(s.Doc);
+            Check(written.Contains("this." + button.Field + ".Command = this." + save.Field + ";") && written.Contains("this." + save.Field + ".Execute += this.OnSave;")
+                && written.Contains("this." + save.Field + ".Shortcut = \"Ctrl+S\";"), "written: the command, its shortcut and method, and who runs it");
+            Check(DesignerFile.Write(DesignerFile.Read(written)) == written, "the code read again writes the same");
+
+            DesignNode other = s.AddCommand("Save as");
+            s.SetValue(other, "Shortcut", "ctrl + s");
+            Check(s.FindProblems().Any(p => p.Field == other.Field && p.Text.Contains("shortcut")), "a shortcut twice: a problem");
+            s.SetValue(other, "Shortcut", "Ctrl+Shift+S");
+            Check(!s.FindProblems().Any(p => p.Text.Contains("shortcut")), "another: none");
+
+            s.Rename(save, "saveCommand");
+            Check(button.Get("Command") == "this.saveCommand" && s.Doc.Find(item.Field).Get("Command") == "this.saveCommand", "renamed: those that run it follow");
+            s.Delete(new[] { save });
+            Check(button.Get("Command") == "this.saveCommand" && s.FindProblems().Any(p => p.Field == button.Field && p.Text.Contains("not in the view")),
+                "deleted while in use: those that ran it are in Problems: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            s.Undo();
+            Check(s.Doc.Find("saveCommand") != null && !s.FindProblems().Any(p => p.Text.Contains("not in the view")), "undone: back, no problem");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc) && again.Commands().Count == 2, "saved and read again unchanged, with its two commands");
+        }
+
         private void LinkLabelImported()
         {
             string form = NewControlsForm(

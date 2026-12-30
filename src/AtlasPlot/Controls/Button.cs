@@ -26,7 +26,7 @@ namespace AtlasPlot.Controls
         {
             get
             {
-                SKSize s = ControlPainter.Measure(Content, Style, Icon, IconSize, IconPlacement);
+                SKSize s = ControlPainter.Measure(ShownContent, Style, ShownIcon, IconSize, IconPlacement);
                 return new ScottPlot.PixelSize((float)Math.Ceiling(s.Width), (float)Math.Ceiling(s.Height));
             }
         }
@@ -50,6 +50,26 @@ namespace AtlasPlot.Controls
         /// <summary>The text on the button.</summary>
         public string Content { get { return textValue; } set { SetProperty(ref textValue, value); } }
         private string textValue = "";
+
+        /// <summary>The text drawn: its own, else that of its <see cref="FigureCommand"/>.</summary>
+        internal string ShownContent
+        {
+            get
+            {
+                var c = command as FigureCommand;
+                return string.IsNullOrEmpty(textValue) && c != null && Icon == null ? c.Text ?? "" : textValue;
+            }
+        }
+
+        /// <summary>The picture drawn: its own, else that of its <see cref="FigureCommand"/>.</summary>
+        internal IconSource ShownIcon
+        {
+            get
+            {
+                var c = command as FigureCommand;
+                return iconValue ?? (c != null && string.IsNullOrEmpty(textValue) ? c.Icon : null);
+            }
+        }
 
         /// <summary>
         /// A picture on the button, beside or instead of its text: an SVG (<see cref="IconSource.FromSvg"/>, a file or an
@@ -196,8 +216,8 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            ControlPainter.Draw(canvas, rect, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector), Content,
-                Icon, IconSize, IconPlacement);
+            ControlPainter.Draw(canvas, rect, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector), ShownContent,
+                ShownIcon, IconSize, IconPlacement);
         }
     }
 }

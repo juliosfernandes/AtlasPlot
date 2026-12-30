@@ -16,6 +16,9 @@ namespace AtlasPlot.Interactivity
         private bool? isChecked;
         private string text;
 
+        /// <summary>A command with no text that does nothing yet: set <see cref="Text"/> and <see cref="Execute"/> (what a designer makes).</summary>
+        public FigureCommand() : this(null) { }
+
         /// <summary>A command showing <paramref name="text"/> that runs <paramref name="execute"/>.</summary>
         public FigureCommand(string text, Action execute = null, IconSource icon = null)
         {

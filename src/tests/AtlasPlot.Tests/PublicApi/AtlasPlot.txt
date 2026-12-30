@@ -2836,6 +2836,7 @@ AtlasPlot.Interactivity.FigureCommand.Run(Boolean alreadyFlipped = False) : Bool
 AtlasPlot.Interactivity.FigureCommand.Shortcut : String { get; set; }
 AtlasPlot.Interactivity.FigureCommand.Text : String { get; set; }
 AtlasPlot.Interactivity.FigureCommand.Toggle(String text, Boolean isChecked, Action<Boolean> toggled, AtlasPlot.Icons.IconSource icon = null) : static AtlasPlot.Interactivity.FigureCommand
+AtlasPlot.Interactivity.FigureCommand.new()
 AtlasPlot.Interactivity.FigureCommand.new(String text, Action execute = null, AtlasPlot.Icons.IconSource icon = null)
 AtlasPlot.Interactivity.FigureCursor : enum
 AtlasPlot.Interactivity.FigureCursor.Cross = 1
