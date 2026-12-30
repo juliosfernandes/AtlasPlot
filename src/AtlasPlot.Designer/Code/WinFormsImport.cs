@@ -402,7 +402,7 @@ namespace AtlasPlot.Designer.Code
             private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
             {
                 "Location", "Size", "Name", "Text", "Dock", "Anchor", "TabIndex", "TabStop", "Enabled", "Visible", "AutoSize", "AutoScroll",
-                "Checked", "LinkVisited", "LinkArea", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "ContextMenuStrip", "UseVisualStyleBackColor", "FormattingEnabled",
+                "Checked", "LinkVisited", "LinkArea", "UseMnemonic", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "ContextMenuStrip", "UseVisualStyleBackColor", "FormattingEnabled",
                 "ColumnCount", "RowCount", "FlowDirection", "Orientation", "SplitterDistance", "Margin", "Padding", "ToolTipText", "ScrollBars",
                 "TabStop", "SelectedIndex", "PlaceholderText", "Mask", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image", "WrapContents",
             };
@@ -708,7 +708,7 @@ namespace AtlasPlot.Designer.Code
                 if (!c.Props.TryGetValue("Text", out t) || !t.StartsWith("\"", StringComparison.Ordinal)) return;
                 string plain = CSharpText.Unquote(t);
                 if (plain == null) return;
-                plain = Regex.Replace(plain, "&(.)", "$1");
+                if (Prop(c, "UseMnemonic") != "false") plain = Regex.Replace(plain, "&(.)", "$1");
                 n.Set(property, CSharpText.Quote(plain));
             }
 
@@ -724,11 +724,14 @@ namespace AtlasPlot.Designer.Code
                 start = Math.Min(start, text.Length);
                 length = Math.Min(length, text.Length - start);
                 if (length <= 0 || (start == 0 && length == text.Length)) return null;
+                // the & of a mnemonic left out, as in the text of the other controls (the LinkArea counts it)
+                bool mnemonic = Prop(c, "UseMnemonic") != "false";
+                Func<string, string> shown = t => mnemonic ? Regex.Replace(t, "&(.)", "$1") : t;
                 var pieces = new List<InlinePiece>();
-                if (start > 0) pieces.Add(new InlinePiece { Text = text.Substring(0, start) });
-                pieces.Add(new InlinePiece { Text = text.Substring(start, length), Link = "" });
-                if (start + length < text.Length) pieces.Add(new InlinePiece { Text = text.Substring(start + length) });
-                var names = new TypeResolver(Doc.Usings.Select(u => u.Substring(6).TrimEnd(';').Trim()), new Dictionary<string, string>());
+                if (start > 0) pieces.Add(new InlinePiece { Text = shown(text.Substring(0, start)) });
+                pieces.Add(new InlinePiece { Text = shown(text.Substring(start, length)), Link = "" });
+                if (start + length < text.Length) pieces.Add(new InlinePiece { Text = shown(text.Substring(start + length)) });
+                TypeResolver names = Doc.Resolver();
                 DesignNode n = Make(field, "TextBlock");
                 n.Set("Inlines", InlineCode.Write(pieces, names));
                 foreach (string ns in names.Added) if (!Doc.Usings.Contains("using " + ns + ";")) Doc.Usings.Add("using " + ns + ";");

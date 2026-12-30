@@ -224,7 +224,7 @@ namespace AtlasPlot.Designer.Ui
                 if (p.Color != null) run.Foreground = new ScottPlot.Color(p.Color[0], p.Color[1], p.Color[2], p.Color[3]);
                 if (p.Link == null) { made.Add(run); open = null; continue; }
                 Uri uri;
-                if (open == null || (open.NavigateUri == null ? "" : open.NavigateUri.OriginalString) != p.Link)
+                if (open == null || p.Link.Length == 0 || (open.NavigateUri == null ? "" : open.NavigateUri.OriginalString) != p.Link)
                 {
                     open = new Hyperlink { NavigateUri = Uri.TryCreate(p.Link, UriKind.RelativeOrAbsolute, out uri) && p.Link.Length > 0 ? uri : null };
                     made.Add(open);

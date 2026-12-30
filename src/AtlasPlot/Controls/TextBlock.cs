@@ -104,35 +104,60 @@ namespace AtlasPlot.Controls
             if (Figure != null) Figure.Invalidate();
         }
 
-        private RichTextLayout layout;
-        private float layoutWidth = float.NaN, layoutHeight = float.NaN;
+        // the last layouts, the latest first (measured at its natural width, at the width of the room, drawn): each is
+        // shaped once a frame at most
+        private sealed class Laidout { public float Width, Height; public RichTextLayout Layout; }
+        private readonly List<Laidout> layouts = new List<Laidout>();
         private Color layoutLink;   // the color of links it was laid out with: another theme, laid out again
+        private const int KeptLayouts = 4;
 
         private void Reflow()
         {
-            if (layout != null) { layout.Dispose(); layout = null; }
+            foreach (Laidout l in layouts) l.Layout.Dispose();
+            layouts.Clear();
             links = null;
             Invalidate();
         }
 
-        // the run bindings, read from the data context of the TextBlock
+        // the run bindings, read from the data context of the TextBlock, and the bindings of the runs they were made from
         private List<BindingExpression> runBindings;
+        private List<object> runBound;
+        private bool rebinding;
 
+        // made again only when the runs or their bindings are others: a value written by a binding changes neither
         private void Rebind()
         {
-            if (runBindings != null) foreach (BindingExpression b in runBindings) b.Dispose();
-            runBindings = null;
-            if (!HasInlines) return;
-            foreach (Run run in Runs(inlines))
-                foreach (KeyValuePair<string, Binding> b in run.Bindings)
+            if (rebinding) return;
+            var wanted = new List<object>();
+            if (HasInlines)
+                foreach (Run run in Runs(inlines))
+                    foreach (KeyValuePair<string, Binding> b in run.Bindings) { wanted.Add(run); wanted.Add(b.Key); wanted.Add(b.Value); }
+            if (runBound != null ? Same(runBound, wanted) : wanted.Count == 0) return;
+            rebinding = true;
+            try
+            {
+                if (runBindings != null) foreach (BindingExpression b in runBindings) b.Dispose();
+                runBindings = null;
+                runBound = wanted.Count == 0 ? null : wanted;
+                var made = new List<BindingExpression>();
+                for (int i = 0; i < wanted.Count; i += 3)
                 {
-                    System.Reflection.PropertyInfo p = run.GetType().GetProperty(b.Key);
-                    Binding binding = b.Value.Copy();
+                    Run target = (Run)wanted[i];
+                    System.Reflection.PropertyInfo p = target.GetType().GetProperty((string)wanted[i + 1]);
+                    Binding binding = ((Binding)wanted[i + 2]).Copy();
                     if (binding.Mode != BindingMode.OneTime) binding.Mode = BindingMode.OneWay;
-                    Run target = run;
-                    if (runBindings == null) runBindings = new List<BindingExpression>();
-                    runBindings.Add(new BindingExpression(this, binding, p.PropertyType, () => p.GetValue(target, null), v => { p.SetValue(target, v, null); }, null));
+                    made.Add(new BindingExpression(this, binding, p.PropertyType, () => p.GetValue(target, null), v => { p.SetValue(target, v, null); }, null));
                 }
+                if (made.Count > 0) runBindings = made;
+            }
+            finally { rebinding = false; }
+        }
+
+        private static bool Same(List<object> a, List<object> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (!Equals(a[i], b[i])) return false;
+            return true;
         }
 
         private static IEnumerable<Run> Runs(IEnumerable<Inline> items)
@@ -201,15 +226,20 @@ namespace AtlasPlot.Controls
             float h = wrap && cut ? height : float.PositiveInfinity;
             Theme theme = Figure != null ? Figure.Theme : null;
             Color linkNow = theme != null ? theme.Link : HyperlinkButton.DefaultLink(false);
-            if (layout != null && SameRoom(layoutWidth, w) && SameRoom(layoutHeight, h) && linkNow.Equals(layoutLink)) return layout;
-            layoutLink = linkNow;
-            if (layout != null) layout.Dispose();
+            if (!linkNow.Equals(layoutLink)) { foreach (Laidout l in layouts) l.Layout.Dispose(); layouts.Clear(); layoutLink = linkNow; }
+            for (int i = 0; i < layouts.Count; i++)
+            {
+                Laidout l = layouts[i];
+                if (!SameRoom(l.Width, w) || !SameRoom(l.Height, h)) continue;
+                if (i > 0) { layouts.RemoveAt(i); layouts.Insert(0, l); }
+                return l.Layout;
+            }
             TextLook empty;
             List<TextPiece> pieces = Pieces(out empty);
-            layout = new RichTextLayout(pieces, empty, w, wrap, lineHeight, cut, h);
-            layoutWidth = w;
-            layoutHeight = h;
-            return layout;
+            var made = new Laidout { Width = w, Height = h, Layout = new RichTextLayout(pieces, empty, w, wrap, lineHeight, cut, h) };
+            layouts.Insert(0, made);
+            while (layouts.Count > KeptLayouts) { layouts[layouts.Count - 1].Layout.Dispose(); layouts.RemoveAt(layouts.Count - 1); }
+            return made.Layout;
         }
 
         /// <summary>Its formatted text laid out in <paramref name="width"/> (and <paramref name="height"/>, for an ellipsis), aligned.</summary>
@@ -232,7 +262,7 @@ namespace AtlasPlot.Controls
         internal bool WantsAnotherHeight(float width)
         {
             return Formatted && wrapping == TextWrapping.Wrap && !float.IsNaN(MeasuredWidth) && Math.Abs(MeasuredWidth - width) > 0.5f
-                && Math.Abs(Laid(width, float.PositiveInfinity).Height - Laid(MeasuredWidth, float.PositiveInfinity).Height) > 0.5f;
+                && Math.Abs(Laid(Math.Max(1, width - 2), float.PositiveInfinity).Height - Laid(Math.Max(1, MeasuredWidth - 2), float.PositiveInfinity).Height) > 0.5f;
         }
 
         // ---------------------------------------------------------------- one line of text, as always
@@ -394,10 +424,17 @@ namespace AtlasPlot.Controls
                 float width = natural.Width + 2;
                 if (wrapping == TextWrapping.Wrap)
                 {
-                    // the height at the width it will have: its own, the room it was given when it stretches, else its natural one
-                    float w = !float.IsNaN(Width) ? Width : HorizontalAlignment == HorizontalAlignment.Stretch && !float.IsNaN(OfferedWidth) ? OfferedWidth : Math.Min(width, MaxWidth);
+                    // the height at the width it will have: its own; else the room it was given when it stretches, its natural
+                    // width when that fits in the room, else the room; within MinWidth and MaxWidth
+                    float w;
+                    if (!float.IsNaN(Width)) w = Width;
+                    else
+                    {
+                        w = float.IsNaN(OfferedWidth) ? width : HorizontalAlignment == HorizontalAlignment.Stretch ? OfferedWidth : Math.Min(width, OfferedWidth);
+                        w = Math.Max(Math.Min(w, MaxWidth), float.IsNaN(MinWidth) ? 0 : MinWidth);
+                    }
                     MeasuredWidth = w;
-                    return new ScottPlot.PixelSize((float)Math.Ceiling(width), (float)Math.Ceiling(Laid(Math.Max(1, w - 2), float.PositiveInfinity).Height + pad));
+                    return new ScottPlot.PixelSize((float)Math.Ceiling(float.IsNaN(Width) ? Math.Min(width, Math.Max(w, 1)) : width), (float)Math.Ceiling(Laid(Math.Max(1, w - 2), float.PositiveInfinity).Height + pad));
                 }
                 return new ScottPlot.PixelSize((float)Math.Ceiling(width), (float)Math.Ceiling(natural.Height + pad));
             }

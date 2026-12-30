@@ -22,28 +22,31 @@ namespace AtlasPlot.Controls.Documents
         private TextDecorations? decorations;
 
         /// <summary>Font family (null: that of the span or the TextBlock).</summary>
-        public string FontFamily { get { return fontFamily; } set { fontFamily = value; OnChanged(); } }
+        public string FontFamily { get { return fontFamily; } set { if (Equals(fontFamily, value)) return; fontFamily = value; OnChanged(); } }
 
         /// <summary>Text size in pixels (null: that of the span or the TextBlock).</summary>
-        public float? FontSize { get { return fontSize; } set { fontSize = value; OnChanged(); } }
+        public float? FontSize { get { return fontSize; } set { if (Equals(fontSize, value)) return; fontSize = value; OnChanged(); } }
 
         /// <summary>How heavy the text is (null: as the span or the TextBlock).</summary>
-        public FontWeight? FontWeight { get { return fontWeight; } set { fontWeight = value; OnChanged(); } }
+        public FontWeight? FontWeight { get { return fontWeight; } set { if (Equals(fontWeight, value)) return; fontWeight = value; OnChanged(); } }
 
         /// <summary>Upright or italic (null: as the span or the TextBlock).</summary>
-        public FontStyle? FontStyle { get { return fontStyle; } set { fontStyle = value; OnChanged(); } }
+        public FontStyle? FontStyle { get { return fontStyle; } set { if (Equals(fontStyle, value)) return; fontStyle = value; OnChanged(); } }
 
         /// <summary>Text color (null: that of the span or the TextBlock).</summary>
-        public Color? Foreground { get { return foreground; } set { foreground = value; OnChanged(); } }
+        public Color? Foreground { get { return foreground; } set { if (Equals(foreground, value)) return; foreground = value; OnChanged(); } }
 
         /// <summary>A color behind the text (null: that of the span, else none).</summary>
-        public Color? Background { get { return background; } set { background = value; OnChanged(); } }
+        public Color? Background { get { return background; } set { if (Equals(background, value)) return; background = value; OnChanged(); } }
 
         /// <summary>Lines under or through the text, added to those of the span (null: as the span).</summary>
-        public TextDecorations? TextDecorations { get { return decorations; } set { decorations = value; OnChanged(); } }
+        public TextDecorations? TextDecorations { get { return decorations; } set { if (Equals(decorations, value)) return; decorations = value; OnChanged(); } }
 
         /// <summary>The span it is in (null: at the top, or in no TextBlock).</summary>
         public Span Parent { get; internal set; }
+
+        /// <summary>The collection it is in (null: none).</summary>
+        internal InlineCollection Collection { get; set; }
 
         /// <summary>Something changed that changes how the text looks or where it goes.</summary>
         internal event Action Changed;
@@ -179,7 +182,7 @@ namespace AtlasPlot.Controls.Documents
         public Hyperlink(params Inline[] inlines) : base(inlines) { }
 
         /// <summary>The address it opens: http, https or mailto (any other only raises Click); null: none.</summary>
-        public Uri NavigateUri { get { return navigateUri; } set { navigateUri = value; OnChanged(); } }
+        public Uri NavigateUri { get { return navigateUri; } set { if (Equals(navigateUri, value)) return; navigateUri = value; OnChanged(); } }
 
         /// <summary>True once its address was opened (or set from code): drawn in the color of a link already visited.</summary>
         public bool IsVisited { get { return isVisited; } set { if (isVisited == value) return; isVisited = value; OnChanged(); } }
@@ -228,6 +231,7 @@ namespace AtlasPlot.Controls.Documents
         protected override void InsertItem(int index, Inline item)
         {
             if (item == null) throw new ArgumentNullException(nameof(item));
+            if (item.Collection != null && !(item.Collection == this && false)) throw new InvalidOperationException("The inline is already in a collection: remove it from there first.");
             base.InsertItem(index, item);
             Adopt(item);
             Raise();
@@ -237,6 +241,7 @@ namespace AtlasPlot.Controls.Documents
         protected override void SetItem(int index, Inline item)
         {
             if (item == null) throw new ArgumentNullException(nameof(item));
+            if (item.Collection != null && !(item.Collection == this && ReferenceEquals(this[index], item))) throw new InvalidOperationException("The inline is already in a collection: remove it from there first.");
             Release(this[index]);
             base.SetItem(index, item);
             Adopt(item);
@@ -261,6 +266,7 @@ namespace AtlasPlot.Controls.Documents
 
         private void Adopt(Inline item)
         {
+            item.Collection = this;
             item.Parent = owner;
             item.Changed += Raise;
             var span = item as Span;
@@ -269,6 +275,7 @@ namespace AtlasPlot.Controls.Documents
 
         private void Release(Inline item)
         {
+            item.Collection = null;
             item.Parent = null;
             item.Changed -= Raise;
             var span = item as Span;

@@ -518,6 +518,19 @@ namespace Demo
             s.SetCode(block, "Inlines", InlineCode.Write(pieces, s.Doc.Resolver()), "the text");
             Check(s.FindProblems().Any(p => p.Field == block.Field && p.Text.Contains("no address")), "an address that is none: in Problems");
             s.SetCode(block, "Inlines", code, "the text");
+            // an address no Uri holds is refused (the view would throw when made); one in a verbatim string is still checked
+            bool refused = false;
+            try { InlineCode.Write(new[] { new InlinePiece { Text = "x", Link = "https://" } }, s.Doc.Resolver()); } catch (ArgumentException) { refused = true; }
+            Check(refused, "an address no Uri can hold is not written");
+            Check(InlineCode.Addresses("new Hyperlink() { NavigateUri = new System.Uri(@\"C:\\notes.txt\") }").SequenceEqual(new[] { "C:\\notes.txt" }), "an address in a verbatim string");
+            // a text from the code (a constant, a member) keeps its code: the editor would write the literal
+            var titled = new[] { new InlinePiece { Text = "Report" } };
+            Check(InlineCode.RefersToCode(titled, "new InlineCollection { new Run(Strings.Title) }") && !InlineCode.RefersToCode(titled, "new InlineCollection { new Run(\"Report\") }"),
+                "a text from the code is kept as code");
+            // two links side by side to one address: kept as code, since the editor would make them one
+            bool twice;
+            InlineCode.Read(new AtlasPlot.Controls.Documents.InlineCollection { new AtlasPlot.Controls.Documents.Hyperlink(new AtlasPlot.Controls.Documents.Run("a")) { NavigateUri = new Uri("https://example.org") }, new AtlasPlot.Controls.Documents.Hyperlink(new AtlasPlot.Controls.Documents.Run("b")) { NavigateUri = new Uri("https://example.org") } }, out twice);
+            Check(twice, "two links to one address: beyond the editor");
             // the editor: the pieces it shows, the text as it will look
             InlineEditor editor = InlineEditor.Make(pieces);
             Check(editor.Pieces.Count == pieces.Count && editor.Result.PlainText == "Read the guide now\nor not", "the editor of pieces and its preview: " + editor.Result.PlainText);
@@ -561,8 +574,8 @@ namespace Demo
         private System.Windows.Forms.RichTextBox notes;",
                 @"            this.terms.Location = new System.Drawing.Point(10, 10);
             this.terms.Name = ""terms"";
-            this.terms.Text = ""Read the terms first."";
-            this.terms.LinkArea = new System.Windows.Forms.LinkArea(9, 5);
+            this.terms.Text = ""Read the &terms first."";
+            this.terms.LinkArea = new System.Windows.Forms.LinkArea(9, 6);
             this.terms.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.terms_LinkClicked);
             this.whole.Location = new System.Drawing.Point(10, 40);
             this.whole.Name = ""whole"";

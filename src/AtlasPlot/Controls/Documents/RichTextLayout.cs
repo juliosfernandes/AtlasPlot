@@ -96,6 +96,7 @@ namespace AtlasPlot.Controls.Documents
         /// </summary>
         public RichTextLayout(IList<TextPiece> pieces, TextLook empty, float width, bool wrap, float lineHeight, bool ellipsis, float height)
         {
+            if (float.IsNaN(width) || width < 1) width = 1;
             var paragraph = new List<TextPiece>();
             foreach (TextPiece p in pieces)
             {
@@ -150,6 +151,7 @@ namespace AtlasPlot.Controls.Documents
         private static bool Joins(int cp)
         {
             if (cp == 0x200D || cp == 0x200C || (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0x1F3FB && cp <= 0x1F3FF) || (cp >= 0xE0020 && cp <= 0xE007F) || (cp >= 0xE0100 && cp <= 0xE01EF)) return true;
+            if (cp >= 0xD800 && cp <= 0xDFFF) return false;
             UnicodeCategory c = CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(cp), 0);
             return c == UnicodeCategory.NonSpacingMark || c == UnicodeCategory.SpacingCombiningMark || c == UnicodeCategory.EnclosingMark;
         }
@@ -209,9 +211,11 @@ namespace AtlasPlot.Controls.Documents
                 item = null;   // a new look: a new item
                 for (int i = 0; i < text.Length;)
                 {
-                    int cp = char.IsHighSurrogate(text[i]) && i + 1 < text.Length ? char.ConvertToUtf32(text[i], text[i + 1]) : text[i];
-                    int n = char.IsHighSurrogate(text[i]) && i + 1 < text.Length ? 2 : 1;
+                    bool pair = char.IsSurrogatePair(text, i);
+                    int n = pair ? 2 : 1;
+                    int cp = pair ? char.ConvertToUtf32(text[i], text[i + 1]) : text[i];
                     string ch = text.Substring(i, n);
+                    if (!pair && char.IsSurrogate(text[i])) { cp = 0xFFFD; ch = "\uFFFD"; }   // half of a pair (text cut in an emoji): a sign of a character missing
                     i += n;
                     bool space = cp == ' ' || cp == '\t' || cp == 0x3000;
                     if (item != null && Joins(cp)) { item.Text += ch; continue; }
@@ -250,8 +254,8 @@ namespace AtlasPlot.Controls.Documents
             string t = word[word.Count - 1].Text;
             if (t.Length == 0) return 0;
             int i = t.Length - 1;
-            if (char.IsLowSurrogate(t[i]) && i > 0) i--;
-            return char.ConvertToUtf32(t, i);
+            if (i > 0 && char.IsSurrogatePair(t, i - 1)) i--;
+            return char.IsSurrogate(t[i]) ? 0xFFFD : char.ConvertToUtf32(t, i);
         }
 
         // ---------------------------------------------------------------- lines
@@ -281,8 +285,9 @@ namespace AtlasPlot.Controls.Documents
                         Item it = rest.Dequeue();
                         if (used + it.Width - it.Trail <= width || (line.Logical.Count == 0 && TextElements(it.Text) <= 1)) { line.Logical.Add(it); used += it.Width; continue; }
                         Item head, tail;
-                        Split(it, width - used, out head, out tail);
-                        if (head != null) line.Logical.Add(head);
+                        Split(it, width - used, line.Logical.Count == 0, out head, out tail);
+                        if (head != null) { line.Logical.Add(head); used += head.Width; }
+                        if (tail == null) continue;   // all of it fit after all
                         Lines.Add(line);
                         line = new Line { Rtl = rtl };
                         used = 0;
@@ -310,8 +315,9 @@ namespace AtlasPlot.Controls.Documents
 
         private static int TextElements(string s) { return new StringInfo(s).LengthInTextElements; }
 
-        // the longest start of the item that fits in room (a character at least), and what is left
-        private void Split(Item it, float room, out Item head, out Item tail)
+        // the longest start of the item that fits in room (a character at least on an empty line: lineEmpty), and what is
+        // left (null: all of it fits)
+        private void Split(Item it, float room, bool lineEmpty, out Item head, out Item tail)
         {
             var info = new StringInfo(it.Text);
             int count = info.LengthInTextElements, lo = 0, hi = count;
@@ -320,7 +326,7 @@ namespace AtlasPlot.Controls.Documents
                 int mid = (lo + hi + 1) / 2;
                 if (Measure(it, info.SubstringByTextElements(0, mid)) <= room) lo = mid; else hi = mid - 1;
             }
-            if (lo == 0) { head = null; tail = it; if (room <= 0) return; lo = 1; }
+            if (lo == 0) { head = null; tail = it; if (!lineEmpty) return; lo = 1; }
             if (lo >= count) { head = it; tail = null; return; }
             head = Copy(it, info.SubstringByTextElements(0, lo));
             tail = Copy(it, info.SubstringByTextElements(lo));
@@ -352,7 +358,7 @@ namespace AtlasPlot.Controls.Documents
             {
                 if (used + it.Width - it.Trail <= left) { kept.Add(it); used += it.Width; continue; }
                 Item head, tail;
-                Split(it, left - used, out head, out tail);
+                Split(it, left - used, false, out head, out tail);
                 if (head != null && head.Width - head.Trail <= left - used + 0.5f)
                 {
                     string t = head.Text.TrimEnd();
@@ -475,8 +481,9 @@ namespace AtlasPlot.Controls.Documents
                 foreach (Item it in l.Visual)
                 {
                     Hyperlink link = it.Look.Link;
-                    float right = it.X + it.Width - (it == l.Logical[l.Logical.Count - 1] ? it.Trail : 0);
-                    var r = new SKRect(l.Left + it.X, l.Top, l.Left + right, l.Top + l.Height);
+                    float from, to;
+                    Ink(l, it, out from, out to);
+                    var r = new SKRect(l.Left + it.X + from, l.Top, l.Left + it.X + to, l.Top + l.Height);
                     if (link != null && link == open) { rect.Union(r); continue; }
                     if (open != null) LinkAreas.Add(new LinkArea { Link = open, Rect = rect });
                     open = link;
@@ -484,6 +491,14 @@ namespace AtlasPlot.Controls.Documents
                 }
                 if (open != null) LinkAreas.Add(new LinkArea { Link = open, Rect = rect });
             }
+        }
+
+        // where the item has ink, from its X: the spaces that end the line left out (at the left of words right to left)
+        private static void Ink(Line l, Item it, out float from, out float to)
+        {
+            bool last = it == l.Logical[l.Logical.Count - 1];
+            from = last && it.Rtl ? it.Trail : 0;
+            to = it.Width - (last && !it.Rtl ? it.Trail : 0);
         }
 
         /// <summary>Draws the text with its top left corner at (<paramref name="x"/>, <paramref name="y"/>).</summary>
@@ -495,8 +510,8 @@ namespace AtlasPlot.Controls.Documents
                 foreach (Item it in l.Visual)
                 {
                     if (it.Text.Length == 0) continue;
-                    float left = x + l.Left + it.X;
-                    float w = it.Width - (it == l.Logical[l.Logical.Count - 1] ? it.Trail : 0);
+                    float left = x + l.Left + it.X, from, to;
+                    Ink(l, it, out from, out to);
                     if (it.Look.Back.HasValue)
                         using (SKPaint back = ControlPainter.Fill(it.Look.Back.Value))
                             canvas.DrawRect(new SKRect(left, baseline - it.Ascent, left + it.Width, baseline + it.Descent), back);
@@ -506,8 +521,8 @@ namespace AtlasPlot.Controls.Documents
                         float thick = Math.Max(1, it.Look.Size / 14);
                         using (SKPaint line = ControlPainter.Stroke(it.Look.Fore, thick))
                         {
-                            if (it.Look.Under) { float uy = baseline + Math.Max(1.5f, it.Descent * 0.4f); canvas.DrawLine(left, uy, left + w, uy, line); }
-                            if (it.Look.Strike) { float sy = baseline - it.Look.Size * 0.3f; canvas.DrawLine(left, sy, left + w, sy, line); }
+                            if (it.Look.Under) { float uy = baseline + Math.Max(1.5f, it.Descent * 0.4f); canvas.DrawLine(left + from, uy, left + to, uy, line); }
+                            if (it.Look.Strike) { float sy = baseline - it.Look.Size * 0.3f; canvas.DrawLine(left + from, sy, left + to, sy, line); }
                         }
                     }
                 }

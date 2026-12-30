@@ -66,8 +66,15 @@ namespace AtlasPlot.Designer.Code
 
         private static void Read(IEnumerable<Inline> inlines, InlinePiece outer, List<InlinePiece> pieces, ref bool beyond)
         {
+            Hyperlink before = null;
             foreach (Inline i in inlines)
             {
+                // two links side by side to one address would be written as one; a line break in a link splits it
+                var after = i as Hyperlink;
+                if (after != null && before != null && Equals(after.NavigateUri, before.NavigateUri)) beyond = true;
+                before = after;
+                if (i is LineBreak && outer.Link != null) beyond = true;
+                if (i.FontWeight.HasValue && i.FontWeight.Value != FontWeight.Bold && i.FontWeight.Value != FontWeight.Normal) beyond = true;
                 if (i.FontSize.HasValue || i.FontFamily != null || i.Background.HasValue || (i.TextDecorations.HasValue && (i.TextDecorations.Value & TextDecorations.Strikethrough) != 0)
                     || (i.FontWeight.HasValue && i.FontWeight.Value < FontWeight.Bold && outer.Bold) || (i.FontStyle.HasValue && i.FontStyle.Value == FontStyle.Normal && outer.Italic))
                     beyond = true;
@@ -111,7 +118,7 @@ namespace AtlasPlot.Designer.Code
                 if (p.IsBreak) { parts.Add("new " + names.NameOf(typeof(LineBreak)) + "()"); continue; }
                 if (p.Link == null) { parts.Add(RunCode(p, names)); continue; }
                 var runs = new List<string> { RunCode(p, names) };
-                while (i + 1 < pieces.Count && !pieces[i + 1].IsBreak && pieces[i + 1].Link == p.Link) runs.Add(RunCode(pieces[++i], names));
+                while (p.Link.Length > 0 && i + 1 < pieces.Count && !pieces[i + 1].IsBreak && pieces[i + 1].Link == p.Link) runs.Add(RunCode(pieces[++i], names));
                 string made = "new " + names.NameOf(typeof(Hyperlink)) + "(" + string.Join(", ", runs) + ")";
                 if (p.Link.Length > 0) made += " { NavigateUri = " + UriCode(p.Link, names) + " }";
                 parts.Add(made);
@@ -130,12 +137,41 @@ namespace AtlasPlot.Designer.Code
             return sets.Count == 0 ? made : made + " { " + string.Join(", ", sets) + " }";
         }
 
-        // an address as written: absolute, or relative (which opens nothing, and Problems says so)
+        // an address as written: absolute, or relative (which opens nothing, and Problems says so); one no Uri can hold
+        // (https://, a space in the host) is refused, since the code would throw when the view is made
         private static string UriCode(string address, TypeResolver names)
         {
             Uri uri;
             if (Uri.TryCreate(address, UriKind.Absolute, out uri)) return CodeValues.ToCode(uri, typeof(Uri), names);
+            if (!Uri.TryCreate(address, UriKind.RelativeOrAbsolute, out uri)) throw new ArgumentException(Wrong(address));
             return "new " + names.NameOf(typeof(Uri)) + "(" + CSharpText.Quote(address) + ", " + names.NameOf(typeof(UriKind)) + ".RelativeOrAbsolute)";
+        }
+
+        private static readonly Regex Literal = new Regex(@"@""(?:[^""]|"""")*""|""(?:[^""\\]|\\.)*""", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// True when some text or address of <paramref name="pieces"/> is not written in <paramref name="code"/> as it is
+        /// (a constant, a member, a call): the editor would write it as a literal and lose what the code says.
+        /// </summary>
+        public static bool RefersToCode(IEnumerable<InlinePiece> pieces, string code)
+        {
+            if (string.IsNullOrEmpty(code)) return false;
+            var written = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Match m in Literal.Matches(code)) { string t = CSharpText.Unquote(m.Value); if (t != null) written.Add(t); }
+            foreach (InlinePiece p in pieces)
+            {
+                if (p.IsBreak) continue;
+                if (!string.IsNullOrEmpty(p.Text) && !written.Contains(p.Text)) return true;
+                if (!string.IsNullOrEmpty(p.Link) && !written.Contains(p.Link) && !written.Any(w => Same(w, p.Link))) return true;
+            }
+            return false;
+        }
+
+        // two ways to write one address (System.Uri gives https://example.org/ for https://example.org)
+        private static bool Same(string a, string b)
+        {
+            Uri x, y;
+            return Uri.TryCreate(a, UriKind.Absolute, out x) && Uri.TryCreate(b, UriKind.Absolute, out y) && x == y;
         }
 
         /// <summary>The plain text of the pieces (a line break as a new line).</summary>
@@ -146,13 +182,17 @@ namespace AtlasPlot.Designer.Code
             return sb.ToString();
         }
 
-        private static readonly Regex UriInCode = new Regex(@"Uri\(\s*""((?:[^""\\]|\\.)*)""", RegexOptions.CultureInvariant);
+        private static readonly Regex UriInCode = new Regex(@"Uri\(\s*(@""(?:[^""]|"""")*""|""(?:[^""\\]|\\.)*"")", RegexOptions.CultureInvariant);
 
         /// <summary>The addresses written in <paramref name="code"/> (<c>new System.Uri("…")</c>).</summary>
         public static IEnumerable<string> Addresses(string code)
         {
             if (string.IsNullOrEmpty(code)) yield break;
-            foreach (Match m in UriInCode.Matches(code)) yield return CSharpText.Unquote("\"" + m.Groups[1].Value + "\"");
+            foreach (Match m in UriInCode.Matches(code))
+            {
+                string address = CSharpText.Unquote(m.Groups[1].Value);
+                if (address != null) yield return address;
+            }
         }
 
         /// <summary>Why a link to <paramref name="address"/> opens nothing (null: it opens).</summary>

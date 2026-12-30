@@ -797,7 +797,7 @@ namespace AtlasPlot.Designer.Code
                 bool failed = n.Problems.Any(x => x.StartsWith(p.Name + ":", StringComparison.Ordinal));
                 // an icon keeps the picker of icons whatever the code that makes it (FromResource, a file)
                 if (d.Kind == PropertyKind.Icon) d.IsOwnCode = failed;
-                else if (d.Kind == PropertyKind.Inlines) d.IsOwnCode = failed || d.PiecesBeyondEditor;   // the editor of pieces, unless it would lose some
+                else if (d.Kind == PropertyKind.Inlines) d.IsOwnCode = failed || d.PiecesBeyondEditor || RefersToCode(d.FileCode) || (d.Pieces != null && InlineCode.RefersToCode(d.Pieces, d.FileCode));   // the editor of pieces, unless it would lose some
                 else d.IsOwnCode = failed || d.ValueCode == null || RefersToCode(d.FileCode)
                     || !(tree.Evaluator.TryEvaluate(d.FileCode, type, out a, out error) && tree.Evaluator.TryEvaluate(d.ValueCode, type, out b, out error) && CodeValues.Same(a, b));
             }
