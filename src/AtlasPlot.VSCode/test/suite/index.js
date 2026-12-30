@@ -560,10 +560,20 @@ async function run() {
     assert.ok(r.status === 0 && errors.length === 0, what + ' compiles as C# 7.3 (code ' + r.status + '):\n    ' + (errors.length ? errors.join('\n    ') : (r.stdout || '') + (r.stderr || '')));
     log('note  ' + what + ': compiled as C# 7.3 with ' + refs.length + ' references');
   };
+  // every control of the page under a grid of 10 pixels (the coarse scan misses the low ones)
+  const scanAll = async () => {
+    found = {};
+    const under = /(\S+) \(([^)]+)\) {3}-?\d+ × -?\d+ {3}at -?\d+, -?\d+/;
+    for (let y = 5; y < d.size.height; y += 10) for (let x = 5; x < d.size.width; x += 10) {
+      move(x, y);
+      await text();
+      const m = under.exec(d.state.status || '');
+      if (m) (found[m[1]] = found[m[1]] || []).push({ x, y });
+    }
+  };
   const activateStages = async () => { await vscode.commands.executeCommand('vscode.openWith', stagesUri, VIEW); await waitFor(() => tabOf(stagesFile) && tabOf(stagesFile).isActive, 5000, 'the tab of StagesView active'); };
   // a command of the designer's palette: Ctrl+Shift+P on the page, its name typed, Enter
   const palette = async (name) => {
-    key('Escape');
     key('P', { ctrl: true, shift: true });
     await waitFor(() => d.state.typing, 5000, 'the palette with the keyboard');
     send({ type: 'text', text: name });
@@ -592,6 +602,8 @@ async function run() {
     await sleep(800);   // drawn and shown by the tab
   };
   const dialogClosed = async () => waitFor(() => d.state.dialog == null, 10000, 'the dialog closed');
+  // a dialog a failed test left open: closed, so the next starts clean
+  const calm = async () => { for (let i = 0; i < 4 && d && d.state && d.state.dialog != null; i++) { key('Escape'); await text(); await sleep(300); } };
   const undoTo = async (wanted, what) => {
     for (let i = 0; i < 10 && (await text()) !== wanted; i++) { await activateStages(); await vscode.commands.executeCommand('undo'); await sleep(500); }
     assert.strictEqual(await text(), wanted, what);
@@ -607,13 +619,14 @@ async function run() {
     assert.strictEqual((await text()).replace(/\r\n/g, '\n'), stagesText, 'the designer writes the file as it is');
     await sleep(1500);
     assert.strictEqual(vscode.languages.getDiagnostics(stagesUri).length, 0, 'no problem: ' + vscode.languages.getDiagnostics(stagesUri).map((x) => x.message).join('; '));
-    await scan();
+    await scanAll();
     log('note  StagesView, found under the mouse: ' + Object.keys(found).map((k) => k + ' x' + found[k].length).join(', '));
     for (const name of ['runsList', 'stepsGrid', 'codeBox', 'methodsBox', 'helpLink', 'runButton', 'notes']) at(name);
     shot('stages-view');
   });
 
   await test('the editor of the columns with their types, from the palette', async () => {
+    await calm();
     const before = await text();
     await click(at('stepsGrid'));
     await palette('Edit columns');
@@ -625,6 +638,7 @@ async function run() {
   });
 
   await test('the editor of formatted text, from the palette: OK writes the same code', async () => {
+    await calm();
     const before = await text();
     await click(at('notes'));
     await palette('Edit formatted text');
@@ -638,6 +652,7 @@ async function run() {
   });
 
   await test('the row Pattern in the inspector: a pattern typed, a wrong one in VS Code\'s Problems, its test field', async () => {
+    await calm();
     const before = await text();
     await click(at('codeBox'));
     await findProperty('Pattern');
@@ -672,6 +687,7 @@ async function run() {
   });
 
   await test('the commands: the row Command of a button, the list of the view (Add command)', async () => {
+    await calm();
     const before = await text();
     await click(at('runButton'));
     await findProperty('Command');
@@ -689,6 +705,7 @@ async function run() {
   });
 
   await test('StagesView edited, saved, compiled as C# 7.3, opened again unchanged', async () => {
+    await calm();
     await activateStages();
     await typeText(at('helpLink'), 'Ajuda');
     await vscode.commands.executeCommand('workbench.action.files.save');
@@ -702,7 +719,7 @@ async function run() {
     await waitFor(() => (d = stagesOf()) && d.frames > 0 && d.opened, 90000, 'StagesView open again');
     assert.strictEqual((await text()).replace(/\r\n/g, '\n'), saved, 'opened again: the text is the file');
     await sleep(1000);
-    await scan();
+    await scanAll();
     await typeText(at('helpLink'), 'Help');
     await vscode.commands.executeCommand('workbench.action.files.save');
     await waitFor(() => !tabOf(stagesFile).isDirty, 10000, 'saved');
