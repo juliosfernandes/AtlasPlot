@@ -372,7 +372,7 @@ namespace AtlasPlot.Tests
             RichTextLayout.Item hebrew = line.Logical.First(it => it.Rtl);
             Assert.Equal("\u05E9\u05DC\u05D5\u05DD", hebrew.Text);                            // its comma and space are not in it
             Assert.False(line.Logical.First(it => it.Text.StartsWith(",")).Rtl);
-            Assert.Contains(line.Logical, it => it.Rtl && it.Text == "\u05E9\u05DC\u05D5\u05DD, ");   // before words right to left, they stay
+            Assert.True(line.Logical.Any(it => it.Rtl && it.Text == "\u05E9\u05DC\u05D5\u05DD, "));   // before words right to left, they stay
         }
     }
 }
