@@ -351,6 +351,9 @@ namespace AtlasPlot.Designer.Ui
 
         internal readonly List<TableRow> TableRows = new List<TableRow>();
 
+        // the editors higher than a row (the pattern, its test field and what the test says), with their height
+        private readonly Dictionary<FigureElement, float> editorHeights = new Dictionary<FigureElement, float>();
+
         // the editors of the rows shown, in their order, by the name of their property
         private readonly List<KeyValuePair<string, FigureElement>> rowEditors = new List<KeyValuePair<string, FigureElement>>();
 
@@ -408,6 +411,7 @@ namespace AtlasPlot.Designer.Ui
                 rows.Children.Clear();
                 TableRows.Clear();
                 rowEditors.Clear();
+                editorHeights.Clear();
                 rows.ColumnDefinitions = new ColumnDefinitions(Gutter.ToString(CultureInfo.InvariantCulture) + "," + Math.Round(nameWidth).ToString(CultureInfo.InvariantCulture) + "," + SplitterWidth.ToString(CultureInfo.InvariantCulture) + ",*");
                 rows.Children.Add(backdrop);
                 var cells = new List<Tuple<FigureElement, int, int, int>>();   // element, row, column, span
@@ -572,7 +576,8 @@ namespace AtlasPlot.Designer.Ui
         private void AddPropertyRow(List<Tuple<FigureElement, int, int, int>> cells, string title, PropertyDescription p, FigureElement editor, bool isSet)
         {
             if (p != null && editor != null) rowEditors.Add(new KeyValuePair<string, FigureElement>(p.Name, editor));
-            float height = editor is TextArea ? 72 : RowHeight;
+            float tall;
+            float height = editor is TextArea ? 72 : editor != null && editorHeights.TryGetValue(editor, out tall) ? tall : RowHeight;
             TableRows.Add(new TableRow { Height = height, Property = p, IsSet = isSet });
             int row = TableRows.Count - 1;
             var name = new TextBlock(title)
@@ -1058,6 +1063,7 @@ namespace AtlasPlot.Designer.Ui
             top.Children.Add(box);
             var panel = new StackPanel { Spacing = 3 };
             panel.Children.AddRange(new FigureElement[] { top, test, result });
+            editorHeights[panel] = RowHeight * 3 + 8;   // three lines: the row grows to hold them, the test field is not over the next row
             return panel;
         }
 
