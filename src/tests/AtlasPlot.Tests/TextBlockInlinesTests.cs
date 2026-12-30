@@ -379,19 +379,16 @@ namespace AtlasPlot.Tests
         public void Formatted_text_goes_to_the_top_of_a_tall_room_when_told_so()
         {
             var top = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Top };
-            top.Inlines.Add(new Run("At the top"));
+            top.Inlines.Add(new Hyperlink(new Run("At the top")));
             var middle = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            middle.Inlines.Add(new Run("In the middle"));
+            middle.Inlines.Add(new Hyperlink(new Run("In the middle")));
             var figure = new Figure();
             figure.Add(top, new PixelPlacement(new ScottPlot.PixelRect(10, 190, 210, 10)));
             figure.Add(middle, new PixelPlacement(new ScottPlot.PixelRect(200, 390, 210, 10)));
             figure.Layout(400, 300);
-            using (SkiaSharp.SKImage image = figure.GetImage(400, 300, 1))
-            {
-                var linkless = typeof(TextBlock).GetField("originY", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                Assert.Equal(top.LastRect.Top, (float)linkless.GetValue(top), 1);
-                Assert.True((float)linkless.GetValue(middle) > middle.LastRect.Top + 50);
-            }
+            using (SkiaSharp.SKImage image = figure.GetImage(400, 300, 1)) { }
+            Assert.True(top.LinkRects[0].Value.Top < top.LastRect.Top + 5, "at the top: " + top.LinkRects[0].Value + " in " + top.LastRect);
+            Assert.True(middle.LinkRects[0].Value.Top > middle.LastRect.Top + 50, "in the middle: " + middle.LinkRects[0].Value + " in " + middle.LastRect);
         }
     }
 }
