@@ -1992,7 +1992,11 @@ namespace AtlasPlot.Designer.Ui
                 int at = -1;
                 for (int i = all.Count - 1; i >= 0 && at < 0; i--) if (all[i] is Dialog && ((Dialog)all[i]).IsOpen) at = i;
                 bool listOver = false;   // a menu or a list open over the dialog (its tips do not count)
-                for (int i = at + 1; at >= 0 && i < all.Count; i++) if (all[i] is IPopup && !(all[i] is Tooltips)) listOver = true;
+                for (int i = at + 1; at >= 0 && i < all.Count; i++)
+                {
+                    var popup = all[i] as IPopup;   // a list kept in the figure while closed shows nothing
+                    if (popup != null && popup.IsPopup && !(all[i] is Tooltips) && !popup.PopupBounds.IsEmpty) listOver = true;
+                }
                 if (at >= 0 && !listOver) { ((Dialog)all[at]).Close(null); return true; }
             }
             Func<char, bool> letter = c => key.Equals(Key.Character(c));
