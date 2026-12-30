@@ -3,7 +3,7 @@
 What changes for those who use the library, newest first. Versions follow [Semantic Versioning](https://semver.org): until 1.0
 a minor version may change the API, and says so here.
 
-## Unreleased
+## 0.1.0-preview.1 (2026-12-30)
 
 The first version to be published. Compared with the code of earlier commits:
 

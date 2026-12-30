@@ -4,7 +4,7 @@ const path = require('path');
 const vscode = require('vscode');
 
 async function run() {
-  const ext = vscode.extensions.getExtension('juliosfernandes.atlasplot-designer');
+  const ext = vscode.extensions.getExtension('JulioCesarSantanaFernandes.atlasplot-designer');
   if (!ext) throw new Error('the extension is not installed');
   const extensions = path.resolve(process.env.ATLASPLOT_EXTENSIONS).toLowerCase();
   if (!path.resolve(ext.extensionPath).toLowerCase().startsWith(extensions)) throw new Error('not the installed extension: ' + ext.extensionPath);

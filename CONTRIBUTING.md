@@ -99,5 +99,6 @@ Release build of the solution: `nuget/pack.ps1 -Version 0.0.0-test`, then `nuget
 A tag `designer-v<version>` on main (`designer-v0.2.0`) publishes the extension for VS Code on the Visual Studio
 Marketplace: `release-designer.yml` checks that the version is that of `src/AtlasPlot.VSCode/package.json` and has its
 section in the extension's `CHANGELOG.md`, builds the `.vsix`, runs its tests in VS Code and publishes that `.vsix` with
-the Marketplace's trusted publishing (a policy of the publisher for this repository and that workflow file) instead of a
+the Marketplace's trusted publishing (a policy of the publisher `JulioCesarSantanaFernandes`, the publisher of `package.json`, for this repository and that
+workflow file) instead of a
 stored token. A version published on the Marketplace cannot be published again: raise the version for the next one.
