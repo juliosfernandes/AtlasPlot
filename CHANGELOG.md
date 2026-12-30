@@ -63,6 +63,12 @@ The first version to be published. Compared with the code of earlier commits:
   `ChildrenPath` (in a tree of several classes, the properties of every level), Items show sets `DisplayMemberBinding`;
   the page shows sample rows of the types of the properties, never written, and Problems tells of a path the objects do not
   have. Enums sort by their value.
+- The designer from the keyboard: Enter in **Find a control** selects the control named so, Enter in the inspector's search
+  box edits the property named so (the palette's **Find a property** goes there), the task **Edit formatted text…** opens
+  the editor of pieces, **Add command** is a task of the root panel too, and Escape cancels a dialog of the designer even
+  when one of its fields has the keyboard. An editor closed with OK and nothing changed makes no edit. Through the pipe of
+  a code editor (`--vscode`), the state says which dialog is open and the tab Problems is sent with the line of each
+  control: the extension for VS Code (0.2.0) shows it in VS Code's Problems.
 - The designer offers `AxesPolar` in the group Plots of its toolbox, with its icon, a rose drawn on the page while it has
   no data (never written in the file), and the tasks Title and Legend.
 - `ContextMenu` on every element, as in Avalonia: a right click, the menu key or Shift+F10 (then beside the element that has

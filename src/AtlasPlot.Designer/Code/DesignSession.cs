@@ -1864,6 +1864,7 @@ namespace AtlasPlot.Designer.Code
         {
             bool isDefault = code == p.DefaultCode;
             if (isDefault && node.Get(p.Name) == null) return;
+            if (!isDefault && node.Get(p.Name) == code) return;   // the code it has already (an editor closed with OK, unchanged): no edit
             Edit(node.Field + "." + p.Name + (isDefault ? " back to its default" : " = " + code), () =>
             {
                 node.Set(p.Name, isDefault ? null : code);

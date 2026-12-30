@@ -59,6 +59,7 @@ namespace AtlasPlot.Designer.Ui
             bar.Children.Add(tools);
             bar.Children.Add(search);
             search.TextChanged += (s, e) => Refill();
+            search.Submitted += (s, e) => EditFound();
             var stack = new StackPanel();
             stack.Children.Add(bar);
             stack.Children.Add(rows);
@@ -350,6 +351,41 @@ namespace AtlasPlot.Designer.Ui
 
         internal readonly List<TableRow> TableRows = new List<TableRow>();
 
+        // the editors of the rows shown, in their order, by the name of their property
+        private readonly List<KeyValuePair<string, FigureElement>> rowEditors = new List<KeyValuePair<string, FigureElement>>();
+
+        /// <summary>The editor of the row of <paramref name="property"/> shown (null: none), for the self-test.</summary>
+        internal FigureElement RowEditor(string property) { return rowEditors.FirstOrDefault(r => r.Key == property).Value; }
+
+        /// <summary>The text of the search box (the rows whose name has it), for the self-test.</summary>
+        internal string SearchText { get { return search.Text; } set { search.Text = value ?? ""; } }
+
+        /// <summary>Gives the keyboard to the search box of the table: a name typed shows its rows, Enter edits the first.</summary>
+        public void FocusSearch()
+        {
+            search.Focus();
+            search.SelectAll();
+        }
+
+        // Enter in the search box: the keyboard to the editor of the property named so, else of the first row shown
+        private void EditFound()
+        {
+            string wanted = (search.Text ?? "").Trim();
+            if (rowEditors.Count == 0) return;
+            FigureElement editor = rowEditors.FirstOrDefault(r => string.Equals(r.Key, wanted, StringComparison.OrdinalIgnoreCase)).Value ?? rowEditors[0].Value;
+            FigureElement first = FirstFocusable(editor, true) ?? FirstFocusable(editor, false);   // its text first (Pattern: the pattern, not Ready)
+            if (first != null) first.Focus();
+        }
+
+        private static FigureElement FirstFocusable(FigureElement e, bool text)
+        {
+            if (e == null || !e.IsVisible) return null;
+            if (e is Interactivity.IInputElement && e.Focusable && e.CanTakeFocus && (!text || e is TextBox || e is TextArea)) return e;
+            var c = e as ContainerElement;
+            if (c != null) foreach (FigureElement child in c.Children) { FigureElement found = FirstFocusable(child, text); if (found != null) return found; }
+            return null;
+        }
+
         /// <summary>Shows <paramref name="properties"/> (none: empty).</summary>
         public void Show(IEnumerable<PropertyDescription> properties, ItemsDescription items = null)
         {
@@ -371,6 +407,7 @@ namespace AtlasPlot.Designer.Ui
                     .ThenBy(p => p.DisplayName ?? p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
                 rows.Children.Clear();
                 TableRows.Clear();
+                rowEditors.Clear();
                 rows.ColumnDefinitions = new ColumnDefinitions(Gutter.ToString(CultureInfo.InvariantCulture) + "," + Math.Round(nameWidth).ToString(CultureInfo.InvariantCulture) + "," + SplitterWidth.ToString(CultureInfo.InvariantCulture) + ",*");
                 rows.Children.Add(backdrop);
                 var cells = new List<Tuple<FigureElement, int, int, int>>();   // element, row, column, span
@@ -534,6 +571,7 @@ namespace AtlasPlot.Designer.Ui
         // a row of a property: its name at the left, its value at the right (in bold when the file sets it)
         private void AddPropertyRow(List<Tuple<FigureElement, int, int, int>> cells, string title, PropertyDescription p, FigureElement editor, bool isSet)
         {
+            if (p != null && editor != null) rowEditors.Add(new KeyValuePair<string, FigureElement>(p.Name, editor));
             float height = editor is TextArea ? 72 : RowHeight;
             TableRows.Add(new TableRow { Height = height, Property = p, IsSet = isSet });
             int row = TableRows.Count - 1;
