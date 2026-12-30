@@ -63,6 +63,7 @@ namespace AtlasPlot.Interactivity
                 {
                     if (figure != null)
                     {
+                        if (launcher != null && figure.UriLauncher == launcher) figure.UriLauncher = null;   // no longer shown here
                         figure.Invalidated -= OnFigureInvalidated;
                         figure.PopupArea = null;
                     }

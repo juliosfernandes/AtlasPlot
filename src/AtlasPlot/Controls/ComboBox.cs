@@ -104,7 +104,7 @@ namespace AtlasPlot.Controls
         {
             Items.Clear();
             Items.AddRange(texts);
-            if (ChoosesSeveral) PruneChosen();
+            if (ChoosesSeveral && IsDropDownOpen) IsDropDownOpen = false;   // its check boxes were of the options before
             if (index < 0 && wantedValue != null)
             {
                 int w = IndexOfValue(wantedValue);
@@ -143,6 +143,9 @@ namespace AtlasPlot.Controls
         private System.Collections.IList selectedValues;
         private bool showsSelectAll;
         private List<MenuItem> openChoices;   // the check boxes of the open list, told of changes
+        private bool hasSelectAll;            // the open list starts with the item of all
+        private List<object> chosen = new List<object>();   // what is chosen, copied on the figure's thread: read while drawing
+        private bool batch;                   // several changed at once (all): told once
 
         /// <summary>
         /// Single (the default): one option chosen, as always. Multiple (or Toggle): several, each with a check box in a list that
@@ -151,19 +154,20 @@ namespace AtlasPlot.Controls
         public SelectionMode SelectionMode
         {
             get { return selectionMode; }
-            set { if (SetProperty(ref selectionMode, value)) Invalidate(); }
+            set { if (!SetProperty(ref selectionMode, value)) return; if (IsDropDownOpen) IsDropDownOpen = false; Invalidate(); }
         }
 
         /// <summary>True while several can be chosen (<see cref="SelectionMode"/> Multiple or Toggle).</summary>
         private bool ChoosesSeveral { get { return selectionMode == SelectionMode.Multiple || selectionMode == SelectionMode.Toggle; } }
 
         /// <summary>True: with several to choose, the list starts with an item that checks them all, or none when all are.</summary>
-        public bool ShowsSelectAll { get { return showsSelectAll; } set { SetProperty(ref showsSelectAll, value); } }
+        public bool ShowsSelectAll { get { return showsSelectAll; } set { if (SetProperty(ref showsSelectAll, value) && IsDropDownOpen) IsDropDownOpen = false; } }
 
         /// <summary>
         /// What is chosen with several to choose: the objects of <see cref="ItemsSource"/> (without one, the texts), in the order
         /// they were checked. Give it a collection of yours (an ObservableCollection of your data, or bind it to one): the box
-        /// adds and removes what is checked there, and follows what your code adds or removes (on any thread).
+        /// adds and removes what is checked there, and follows what your code adds or removes (on any thread). A value whose
+        /// option is not (or no longer) in the list stays in it, and its option shows checked again when it comes back.
         /// </summary>
         public System.Collections.IList SelectedValues
         {
@@ -180,6 +184,7 @@ namespace AtlasPlot.Controls
             set
             {
                 if (ReferenceEquals(value, selectedValues)) return;
+                if (value != null && (value.IsFixedSize || value.IsReadOnly)) throw new ArgumentException("SelectedValues takes a list that can grow and shrink (a List or an ObservableCollection), not an array nor a read-only list", nameof(value));
                 var before = selectedValues as System.Collections.Specialized.INotifyCollectionChanged;
                 if (before != null) before.CollectionChanged -= OnSelectedValuesChanged;
                 selectedValues = value ?? new System.Collections.ObjectModel.ObservableCollection<object>();
@@ -209,10 +214,23 @@ namespace AtlasPlot.Controls
 
         private bool IsChosen(int i)
         {
-            if (selectedValues == null || i < 0 || i >= Items.Count) return false;
+            if (i < 0 || i >= Items.Count) return false;
             object v = ValueAt(i);
-            foreach (object o in selectedValues) if (Equals(o, v)) return true;
+            foreach (object o in chosen) if (Equals(o, v)) return true;
             return false;
+        }
+
+        // the copy of what is chosen, made on the figure's thread (another thread may be changing the list itself)
+        private void CopyChosen()
+        {
+            var copy = new List<object>();
+            if (selectedValues != null)
+                for (int tries = 0; tries < 3; tries++)
+                {
+                    try { copy = selectedValues.Cast<object>().ToList(); break; }
+                    catch (InvalidOperationException) { }   // changed while read: it says so again, read once more
+                }
+            chosen = copy;
         }
 
         // checks or unchecks an option (from its check box)
@@ -224,10 +242,12 @@ namespace AtlasPlot.Controls
             if (chosen) list.Add(v);
             else for (int k = list.Count - 1; k >= 0; k--) if (Equals(list[k], v)) list.RemoveAt(k);
             if (!(list is System.Collections.Specialized.INotifyCollectionChanged)) ChosenChanged();
+            else if (batch) CopyChosen();   // told once, at the end
         }
 
         private void OnSelectedValuesChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
+            if (batch) return;
             Figure figure = Figure;
             if (figure != null && !figure.OnShowingThread) { figure.PostToShowingThread(ChosenChanged); return; }   // changed on another thread: shown on the figure's
             ChosenChanged();
@@ -235,6 +255,7 @@ namespace AtlasPlot.Controls
 
         private void ChosenChanged()
         {
+            CopyChosen();
             RefreshOpenChoices();
             RaiseChanged(SelectionChanged);
             Invalidate();
@@ -244,7 +265,7 @@ namespace AtlasPlot.Controls
         private void RefreshOpenChoices()
         {
             if (openChoices == null) return;
-            int offset = openChoices.Count > Items.Count ? 1 : 0;
+            int offset = hasSelectAll ? 1 : 0;
             for (int i = 0; i < Items.Count && i + offset < openChoices.Count; i++) openChoices[i + offset].IsChecked = IsChosen(i);
             if (offset == 1)
             {
@@ -260,14 +281,17 @@ namespace AtlasPlot.Controls
         {
             MenuItems.Clear();
             openChoices = new List<MenuItem>();
-            if (showsSelectAll && Items.Count > 0)
+            hasSelectAll = showsSelectAll && Items.Count > 0;
+            if (hasSelectAll)
             {
                 var all = new MenuItem(Localization.Get("Select all")) { IsChecked = false, ShowsCheckBox = true, StaysOpenOnClick = true };
                 all.OnClick = () =>
                 {
                     bool every = Enumerable.Range(0, Items.Count).All(IsChosen);
-                    for (int i = 0; i < Items.Count; i++) SetChosen(i, !every);
-                    RefreshOpenChoices();
+                    batch = true;
+                    try { for (int i = 0; i < Items.Count; i++) SetChosen(i, !every); }
+                    finally { batch = false; }
+                    ChosenChanged();
                 };
                 openChoices.Add(all);
             }
@@ -275,20 +299,11 @@ namespace AtlasPlot.Controls
             {
                 int index = i;
                 var item = new MenuItem(Items[i]) { IsChecked = false, ShowsCheckBox = true, StaysOpenOnClick = true };
-                item.OnClick = () => { SetChosen(index, !IsChosen(index)); RefreshOpenChoices(); };
+                item.OnClick = () => { if (index < Items.Count) SetChosen(index, !IsChosen(index)); RefreshOpenChoices(); };
                 openChoices.Add(item);
             }
             RefreshOpenChoices();
             MenuItems.AddRange(openChoices);
-        }
-
-        // the objects gone from the source leave the choice too
-        private void PruneChosen()
-        {
-            if (selectedValues == null || selectedValues.Count == 0) return;
-            var still = new HashSet<object>(Enumerable.Range(0, Items.Count).Select(ValueAt).Where(v => v != null));
-            for (int k = selectedValues.Count - 1; k >= 0; k--)
-                if (selectedValues[k] != null && !still.Contains(selectedValues[k])) selectedValues.RemoveAt(k);
         }
 
         // what the box shows with several chosen: their texts, or how many where they do not fit
@@ -340,6 +355,7 @@ namespace AtlasPlot.Controls
                 float widest = 0;
                 foreach (string o in Items) widest = Math.Max(widest, ControlPainter.Measure(o, Style).Width);
                 widest = Math.Max(widest, ControlPainter.Measure(PlaceholderText, Style).Width);
+                if (ChoosesSeveral) widest = Math.Max(widest, ControlPainter.Measure(Localization.Format("{0} chosen", Items.Count), Style).Width);   // how many, when the texts do not fit
                 return new ScottPlot.PixelSize((float)Math.Ceiling(widest + 16), (float)Math.Ceiling(ControlPainter.Measure("Ag", Style).Height));
             }
         }

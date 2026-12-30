@@ -35,12 +35,12 @@ export function setKeys(element, keys) { element._atlasKeys = keys; }
 function keysOf(element) { return element._atlasKeys || ''; }
 function takesTab(element, e) { return !e.ctrlKey && !e.altKey && !e.metaKey && keysOf(element).includes(e.shiftKey ? 'p' : 'n'); }
 
-// the browser may refuse the clipboard (a page without https, the user said no): then nothing is copied or pasted
-// a link of the figure: a page in a new tab (the click that led here still counts as the user's), a mail in the mail program
+// a link of the figure: a page in a new tab (a browser that blocks pop-ups long after a click may keep it from opening), a mail in the mail program
 export function openUri(uri) {
     if (uri.startsWith("mailto:")) { window.location.href = uri; return; }
     window.open(uri, "_blank", "noopener");
 }
+// the browser may refuse the clipboard (a page without https, the user said no): then nothing is copied or pasted
 export function copyText(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => { }); }
 export async function pasteText() {
     try { return navigator.clipboard ? await navigator.clipboard.readText() : ''; } catch (e) { return ''; }

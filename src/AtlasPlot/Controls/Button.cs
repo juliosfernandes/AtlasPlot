@@ -57,7 +57,7 @@ namespace AtlasPlot.Controls
             get
             {
                 var c = command as FigureCommand;
-                return string.IsNullOrEmpty(textValue) && c != null && Icon == null ? c.Text ?? "" : textValue;
+                return string.IsNullOrEmpty(textValue) && c != null ? c.Text ?? "" : textValue;
             }
         }
 
@@ -67,7 +67,7 @@ namespace AtlasPlot.Controls
             get
             {
                 var c = command as FigureCommand;
-                return iconValue ?? (c != null && string.IsNullOrEmpty(textValue) ? c.Icon : null);
+                return iconValue ?? (c != null ? c.Icon : null);
             }
         }
 

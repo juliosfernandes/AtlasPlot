@@ -1240,6 +1240,27 @@ namespace AtlasPlot.Designer.Code
             return n.TypeName == "FigureCommand" || n.TypeName.EndsWith(".FigureCommand", StringComparison.Ordinal);
         }
 
+        // the commands deleted in this session: a control that still names one runs nothing (a property of the code-behind
+        // that is no field of the view, an MVVM command, is not one of them)
+        private readonly HashSet<string> deletedCommands = new HashSet<string>();
+
+        /// <summary>The keys of a shortcut in one spelling: the modifiers in a fixed order ("Shift+Ctrl+s" and "Ctrl+Shift+S" are one).</summary>
+        public static string NormalShortcut(string keys)
+        {
+            string[] parts = keys.Split('+').Select(k => k.Trim()).Where(k => k.Length > 0).ToArray();
+            if (parts.Length == 0) return "";
+            var mods = new List<string>();
+            foreach (string p in parts.Take(parts.Length - 1))
+            {
+                string m = p.ToLowerInvariant();
+                if (m == "control") m = "ctrl";
+                if (!mods.Contains(m)) mods.Add(m);
+            }
+            mods.Sort(StringComparer.Ordinal);
+            mods.Add(parts[parts.Length - 1].ToLowerInvariant());
+            return string.Join("+", mods);
+        }
+
         /// <summary>The commands of the view, in the order of the file.</summary>
         public List<DesignNode> Commands()
         {
@@ -1369,6 +1390,7 @@ namespace AtlasPlot.Designer.Code
                 var gone = new HashSet<string>(tops.Concat(menus).SelectMany(t => t.SelfAndDescendants()).Select(n => n.Field));
                 // a command deleted stays named by those that ran it: Problems lists them, to choose another command
                 var goneCommands = new HashSet<string>(tops.Where(IsCommand).Select(t => t.Field));
+                deletedCommands.UnionWith(goneCommands);
                 foreach (DesignNode n in new[] { Doc.View }.Concat(Doc.Nodes))   // the view too (its ContextMenu)
                 {
                     n.Properties.RemoveAll(p => gone.Any(g => Mentions(p.Code, g) && !(p.Name == "Command" && goneCommands.Contains(g))));
@@ -1664,9 +1686,10 @@ namespace AtlasPlot.Designer.Code
             var kept = new HashSet<string>(holder.SelfAndDescendants().Concat(copy.Components.SelectMany(c => c.SelfAndDescendants())).Select(n => n.Field));
             var all = new HashSet<string>(Doc.Nodes.Select(n => n.Field));
             all.ExceptWith(kept);
+            var commands = new HashSet<string>(Commands().Select(c => "this." + c.Field));   // kept: pasted here, they still run them
             foreach (DesignNode n in holder.SelfAndDescendants().Skip(1).Concat(copy.Components.SelectMany(c => c.SelfAndDescendants())))
             {
-                n.Properties.RemoveAll(p => all.Any(f => Mentions(p.Code, f)));
+                n.Properties.RemoveAll(p => all.Any(f => Mentions(p.Code, f)) && !(p.Name == "Command" && commands.Contains(p.Code)));
                 foreach (string x in n.Extra.Where(x => all.Any(f => Mentions(x, f))).ToList()) { n.Extra.Remove(x); n.ExtraOrder.Remove(x); }
             }
             string text = ClipboardMark + "\r\n" + DesignerFile.Write(copy);
@@ -2239,7 +2262,7 @@ namespace AtlasPlot.Designer.Code
                 string code = c.Get("Shortcut");
                 string keys = code == null || !code.StartsWith("\"", StringComparison.Ordinal) ? null : CSharpText.Unquote(code);
                 if (string.IsNullOrWhiteSpace(keys)) continue;
-                string normal = string.Join("+", keys.Split('+').Select(k => k.Trim()));
+                string normal = NormalShortcut(keys);
                 DesignNode first;
                 if (shortcuts.TryGetValue(normal, out first))
                     list.Add(new DesignProblem(c.Field, c.Field + " has the shortcut " + keys + " of " + first.Field + ": only one of them would run; give it another"));
@@ -2249,7 +2272,8 @@ namespace AtlasPlot.Designer.Code
             {
                 // a command deleted that it still runs
                 string runs = n.Get("Command");
-                string missing = runs != null && runs.StartsWith("this.", StringComparison.Ordinal) && Doc.Find(runs.Substring(5).Trim()) == null ? runs.Substring(5).Trim() : null;
+                string missing = runs != null && runs.StartsWith("this.", StringComparison.Ordinal) && Doc.Find(runs.Substring(5).Trim()) == null
+                    && deletedCommands.Contains(runs.Substring(5).Trim()) ? runs.Substring(5).Trim() : null;
                 if (missing != null) list.Add(new DesignProblem(n.Field, n.Field + " runs " + missing + ", which is not in the view any more: choose another command, or none, in its row Command"));
                 foreach (string p in n.Problems)
                     if (missing == null || !p.Contains(missing)) list.Add(new DesignProblem(n.Field, p));

@@ -23,7 +23,7 @@ namespace AtlasPlot.Tests
         }
 
         [Fact]
-        public void A_click_opens_http_https_and_mailto_only_and_marks_it_visited()
+        public void A_click_opens_http_https_and_mailto_only_and_marks_it_visited_once_opened()
         {
             var opened = new List<Uri>();
             var web = new HyperlinkButton("Docs", new Uri("https://example.org/docs"));
@@ -40,7 +40,7 @@ namespace AtlasPlot.Tests
             Assert.Equal(4, clicks);                                   // every one raises Click
             Assert.Equal(new[] { "https://example.org/docs", "mailto:someone@example.org" }, opened.ConvertAll(u => u.AbsoluteUri).ToArray());
             Assert.True(web.IsVisited);
-            Assert.True(file.IsVisited);
+            Assert.False(file.IsVisited);                              // not opened: not visited, as in Avalonia
             Assert.False(HyperlinkButton.Opens(new Uri("docs/page.html", UriKind.Relative)));
             Assert.False(HyperlinkButton.Opens(new Uri("javascript:alert(1)")));
         }

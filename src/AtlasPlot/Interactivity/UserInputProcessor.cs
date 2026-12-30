@@ -367,7 +367,16 @@ namespace AtlasPlot.Interactivity
                     if (own.NeedsRedraw) e.Invalidate();   // it let the action go on, but looks different
                 }
             // the shortcut of a command of a button or a menu bar of the figure (a ribbon runs its own, as a filter)
-            if (down != null && !typing && !modal && !menuOpen && !down.Key.IsModifier && RunCommandShortcut(down.Key)) { Keys.Process(action); return true; }
+            if (down != null && !typing && !modal && !menuOpen && !down.Key.IsModifier)
+            {
+                // a focused control keeps the keys it uses with Ctrl or Alt (Ctrl+C in a list) before a command takes them
+                if (focused != null && (Keys.Modifiers & (Modifiers.Control | Modifiers.Alt)) != 0)
+                {
+                    InputResult own = SendToFocused(down);
+                    if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
+                }
+                if (RunCommandShortcut(down.Key)) { Keys.Process(action); return true; }
+            }
             bool changed = ProcessAction(action);
             if (watched) ChangedViewsOnly = false;
             return changed | watched;
@@ -388,23 +397,23 @@ namespace AtlasPlot.Interactivity
                     return true;
                 }
                 var bar = e as Controls.Menu;
-                if (bar == null) continue;
-                FigureCommand found = FindShortcut(bar.Items, key, modifiers);
+                if (bar == null || !bar.IsCheckedForErrors) continue;
+                Controls.MenuItem found = FindShortcut(bar.Items, key, modifiers);
                 if (found == null) continue;
-                found.Run();
+                found.Invoke();   // as a click on it: its OnClick, else its command
                 return true;
             }
             return false;
         }
 
-        private static FigureCommand FindShortcut(IEnumerable<Controls.MenuItem> items, Key key, Modifiers modifiers)
+        private static Controls.MenuItem FindShortcut(IEnumerable<Controls.MenuItem> items, Key key, Modifiers modifiers)
         {
             foreach (Controls.MenuItem item in items)
             {
-                if (item.Command != null && item.IsEnabled && item.Command.Matches(key, modifiers)) return item.Command;
+                if (item.Command != null && item.IsEnabled && item.Command.Matches(key, modifiers)) return item;
                 if (item.HasSubMenu)
                 {
-                    FigureCommand inner = FindShortcut(item.Items, key, modifiers);
+                    Controls.MenuItem inner = FindShortcut(item.Items, key, modifiers);
                     if (inner != null) return inner;
                 }
             }

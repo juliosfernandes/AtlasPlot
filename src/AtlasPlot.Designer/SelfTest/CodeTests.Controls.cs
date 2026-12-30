@@ -430,11 +430,25 @@ namespace Demo
             Check(DesignerFile.Write(DesignerFile.Read(written)) == written, "the code read again writes the same");
 
             DesignNode other = s.AddCommand("Save as");
-            s.SetValue(other, "Shortcut", "ctrl + s");
+            s.SetValue(other, "Shortcut", "S + Control");
+            Check(!s.FindProblems().Any(p => p.Text.Contains("shortcut")), "no modifier, another key: none");
+            s.SetValue(other, "Shortcut", "control + s");
             Check(s.FindProblems().Any(p => p.Field == other.Field && p.Text.Contains("shortcut")), "a shortcut twice: a problem");
             s.SetValue(other, "Shortcut", "Ctrl+Shift+S");
             Check(!s.FindProblems().Any(p => p.Text.Contains("shortcut")), "another: none");
 
+            List<DesignNode> copied = s.Paste(s.Copy(new[] { button }), s.Doc.Root);
+            Check(copied.Count == 1 && copied[0].Get("Command") == "this." + save.Field, "a copy of the button still runs the command: " + (copied.Count == 1 ? copied[0].Get("Command") : "none"));
+            s.Undo();
+            DesignNode mvvm = s.Insert(typeof(AtlasPlot.Controls.Button), s.Doc.Root);
+            s.SetCode(mvvm, "Command", "this.SaveCommand");
+            Check(!s.FindProblems().Any(p => p.Field == mvvm.Field && p.Text.Contains("not in the view")), "a command of the code-behind is no problem");
+            PropertyDescription own = s.Host.Describe(mvvm.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "Command");
+            Check(own != null && own.FileCode == "this.SaveCommand", "and its code is kept as written");
+            s.Undo();
+            s.Undo();
+            save = s.Doc.Find(save.Field);   // an undo made the nodes again
+            button = s.Doc.Find(button.Field);
             s.Rename(save, "saveCommand");
             Check(button.Get("Command") == "this.saveCommand" && s.Doc.Find(item.Field).Get("Command") == "this.saveCommand", "renamed: those that run it follow");
             s.Delete(new[] { save });

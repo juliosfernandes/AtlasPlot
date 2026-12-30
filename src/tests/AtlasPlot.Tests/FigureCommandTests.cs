@@ -12,7 +12,7 @@ namespace AtlasPlot.Tests
         private static IconSource Disk() { return IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='2' y='2' width='12' height='12'/></svg>"); }
 
         [Fact]
-        public void A_button_and_a_menu_item_show_the_text_and_icon_of_their_command_unless_they_have_their_own()
+        public void A_button_and_a_menu_item_take_the_text_and_icon_of_their_command_each_where_they_have_none_of_their_own()
         {
             var save = new FigureCommand("Save") { Icon = Disk(), Shortcut = "Ctrl+S" };
             var plain = new Button { Command = save };
@@ -20,11 +20,16 @@ namespace AtlasPlot.Tests
             Assert.Same(save.Icon, plain.ShownIcon);
             var own = new Button("Store") { Command = save };
             Assert.Equal("Store", own.ShownContent);
-            Assert.Null(own.ShownIcon);                                // a text of its own: no picture added to it
+            Assert.Same(save.Icon, own.ShownIcon);                     // its own text, the command's picture
             var item = new MenuItem { Command = save };
             Assert.Equal("Save", item.Header);
             Assert.Equal("Ctrl+S", item.InputGesture);
-            Assert.NotNull(item.Icon);                                 // set after it was made, the command's picture too
+            Assert.NotNull(item.Icon);
+            var later = new FigureCommand("Open");
+            var early = new MenuItem { Command = later };
+            Assert.Null(early.Icon);
+            later.Icon = Disk();                                       // the icon given after the item took the command (as a designer's code does)
+            Assert.NotNull(early.Icon);
             Assert.Equal("Save", new Automation.AutomationPeer(plain).GetName());
         }
 
@@ -54,6 +59,30 @@ namespace AtlasPlot.Tests
             figure.Input.Process(new KeyDown(new Key("S")));
             figure.Input.Process(new KeyUp(Key.Control));
             Assert.Equal(1, saved);                                     // a command that cannot run does nothing
+        }
+
+        [Fact]
+        public void A_focused_control_keeps_the_keys_it_uses_with_ctrl()
+        {
+            int copied = 0;
+            var copy = new FigureCommand("Copy", () => copied++) { Shortcut = "Ctrl+C" };
+            var figure = new Figure();
+            var bar = new Menu();
+            bar.Items.Add(MenuItem.Submenu("Edit", new MenuItem(copy)));
+            figure.Add(bar, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 30, 0)));
+            var list = new ListBox(new[] { new ListBoxItem("a"), new ListBoxItem("b") });
+            figure.Add(list, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 200, 40)));
+            list.SelectedItem = list.Items[0];
+            list.Focus();
+            figure.Input.Process(new KeyDown(Key.Control));
+            figure.Input.Process(new KeyDown(Key.Character('C')));
+            figure.Input.Process(new KeyUp(Key.Control));
+            Assert.Equal(0, copied);                                    // the list copied its rows
+            list.Unfocus();
+            figure.Input.Process(new KeyDown(Key.Control));
+            figure.Input.Process(new KeyDown(Key.Character('C')));
+            figure.Input.Process(new KeyUp(Key.Control));
+            Assert.Equal(1, copied);
         }
     }
 }

@@ -10,7 +10,7 @@ namespace AtlasPlot.Controls
     /// <summary>
     /// A link, as Avalonia's HyperlinkButton: underlined text in the theme's <see cref="Theme.Link"/> color, a light fill under
     /// the mouse. A click (the mouse, a finger, Enter, Space, a screen reader) raises <see cref="Button.Click"/>, runs its
-    /// <see cref="Button.Command"/>, marks it <see cref="IsVisited"/> and opens <see cref="NavigateUri"/> in the browser or
+    /// <see cref="Button.Command"/>, and opens <see cref="NavigateUri"/> (then marks it <see cref="IsVisited"/>) in the browser or
     /// the mail program, as the control that shows the figure opens links (an Avalonia view: its launcher; a page: a new
     /// tab). Only an http, https or mailto address opens; any other only raises Click.
     /// </summary>
@@ -30,7 +30,7 @@ namespace AtlasPlot.Controls
         public Uri NavigateUri { get { return navigateUri; } set { SetProperty(ref navigateUri, value); } }
         private Uri navigateUri;
 
-        /// <summary>True once it was clicked (and from code): drawn in the color of a link already visited.</summary>
+        /// <summary>True once its address was opened (or set from code): drawn in the color of a link already visited.</summary>
         public bool IsVisited { get { return isVisited; } set { SetProperty(ref isVisited, value); } }
         private bool isVisited;
 
@@ -46,8 +46,8 @@ namespace AtlasPlot.Controls
         protected override void OnClick()
         {
             base.OnClick();
-            IsVisited = true;
-            if (Opens(navigateUri) && Figure != null) Figure.LaunchUri(navigateUri);
+            // visited once opened, as in Avalonia: an address it does not open leaves it as it was
+            if (Opens(navigateUri) && Figure != null && Figure.LaunchUri(navigateUri)) IsVisited = true;
         }
 
         /// <summary>The look of a link: no fill or border, a light fill under the mouse, text in <paramref name="link"/> (null: the default blue).</summary>

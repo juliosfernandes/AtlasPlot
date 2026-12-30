@@ -856,7 +856,10 @@ namespace AtlasPlot.Designer.Ui
             // code the designer would not write itself (a field, a call, a style): kept and edited as code
             bool ownCode = p.IsOwnCode;
             if (p.Editor == "Code") ownCode = true;
-            if (p.Name == "Command" && Commands != null && (p.TypeName == "ICommand" || p.TypeName == "FigureCommand") && p.Editor != "Code") return CommandEditor(p);
+            // the commands of the view to choose from: unless it holds code of another kind (a command of the code-behind)
+            if (p.Name == "Command" && Commands != null && (p.TypeName == "ICommand" || p.TypeName == "FigureCommand") && p.Editor != "Code"
+                && (p.FileCode == null || (p.FileCode.StartsWith("this.", StringComparison.Ordinal) && Commands().Contains(p.FileCode.Substring(5)))))
+                return CommandEditor(p);
             if (!ownCode && p.Kind == PropertyKind.Text && p.Editor == "MultilineText") return MultilineEditor(p);
             if (!ownCode && p.Kind == PropertyKind.Text && p.Editor == "FilePath") return FileEditor(p);
             switch (ownCode ? PropertyKind.Code : p.Kind)

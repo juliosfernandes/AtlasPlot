@@ -38,8 +38,13 @@ namespace AtlasPlot.Tests
             chosen.Add(stations[0]);
             Assert.Equal(new[] { "North", "East" }, combo.SelectedItems.ToArray());   // in the order of the options
             Assert.Equal(2, changes);
-            stations.RemoveAt(2);                                      // gone from the source: from the choice too
-            Assert.Equal(new[] { stations[0] }, chosen.ToArray());
+            Station east = stations[2];
+            stations.RemoveAt(2);                                      // gone from the source: no longer shown chosen, still in your list
+            Assert.Equal(new[] { "North" }, combo.SelectedItems.ToArray());
+            Assert.Equal(2, chosen.Count);
+            stations.Add(east);                                        // back: chosen again
+            Assert.Equal(new[] { "North", "East" }, combo.SelectedItems.ToArray());
+            Assert.Throws<System.ArgumentException>(() => combo.SelectedValues = new object[] { "North" });   // an array cannot grow
             Assert.Equal(-1, combo.SelectedIndex);                     // a single choice is not touched
         }
 

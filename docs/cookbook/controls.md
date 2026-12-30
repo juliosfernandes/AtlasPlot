@@ -30,7 +30,7 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## Button styles
 
-Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down. HyperlinkButton, as in Avalonia, is a link: underlined text in the theme's Link color; a click raises Click, sets IsVisited (drawn toward purple, as the first link) and opens its NavigateUri in the browser or the mail program, as the window that shows the figure opens links. Only http, https and mailto addresses open; any other only raises Click.
+Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down. HyperlinkButton, as in Avalonia, is a link: underlined text in the theme's Link color; a click raises Click and opens its NavigateUri in the browser or the mail program, as the window that shows the figure opens links; once opened, IsVisited draws it toward purple, as the first link. Only http, https and mailto addresses open; any other only raises Click.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-button-styles.png" alt="Button styles">
 

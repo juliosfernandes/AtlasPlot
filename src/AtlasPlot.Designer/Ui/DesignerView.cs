@@ -2770,7 +2770,7 @@ namespace AtlasPlot.Designer.Ui
             parts.Add(run != null ? "→ " + run.Handler : "→ no method");
             int users = session.UsersOf(c).Count;
             parts.Add(users == 0 ? "not used" : users == 1 ? "1 use" : users + " uses");
-            var item = new TreeViewItem(c.Field, string.Join(" · ", parts)) { Tag = c };
+            var item = new TreeViewItem(c.Field + "   " + string.Join(" · ", parts), string.Join(" · ", parts)) { Tag = c };
             if (c.Type != null) item.Icon = icons.For(c.Type);
             if (c.Problems.Count > 0) item.Text += "  ⚠";
             return item;

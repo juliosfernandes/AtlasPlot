@@ -168,9 +168,10 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>A project: a box.</summary>
         public static IconSource Project { get { return Icon("<path d='M10 2.5l7 3.5v8l-7 3.5-7-3.5V6z'/><path d='M3 6l7 3.5L17 6M10 9.5v8' stroke='" + Blue + "'/>"); } }
 
-        /// <summary>Save: a disk.</summary>
+        /// <summary>A command: a lightning bolt.</summary>
         public static IconSource Command { get { return Icon("<path d='M11 2.5L4.5 11h5l-1 6.5L15.5 9h-5z' stroke='" + Blue + "'/>"); } }
 
+        /// <summary>Save: a disk.</summary>
         public static IconSource Save { get { return Icon("<path d='M3.5 3.5h10l3 3v10h-13z'/><path d='M6.5 3.5v4h6v-4'/><rect x='6' y='11' width='8' height='5.5' stroke='" + Blue + "'/>"); } }
 
         /// <summary>Undo.</summary>

@@ -432,8 +432,8 @@ many controls run it. Selected, a command is edited in the inspector as any comp
 `Description`, `IsChecked`, and among its events **Execute**, the method of the code-behind that runs it (written
 `this.command1.Execute += this.OnSave;`, a method with no parameters). A button, a menu item (of a menu bar or a context
 menu) and a ribbon button choose the command they run in their row **Command**, among those of the view, or make a new one
-there with their text; with no text, icon or shortcut of their own, they show the command's, and its shortcut runs it
-anywhere in the figure. Renaming a command renames it where it is run; a command deleted while in use, and a shortcut two
+there with their text; each of text, icon and shortcut they have not of their own is the command's. The shortcut of a
+command of a button or a menu bar runs it anywhere in the figure; a context menu shows it beside its item. Renaming a command renames it where it is run; a command deleted while in use, and a shortcut two
 commands share, are in **Problems**. The code written reads back as it was.
 
 ## Plots

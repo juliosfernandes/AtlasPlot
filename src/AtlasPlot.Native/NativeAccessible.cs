@@ -218,6 +218,7 @@ namespace AtlasPlot.Native
             switch (type)
             {
                 case AutomationControlType.Button: return 0x2B;
+                case AutomationControlType.Hyperlink: return 0x1E;
                 case AutomationControlType.Calendar: case AutomationControlType.ComboBox: return 0x2E;
                 case AutomationControlType.CheckBox: return 0x2C;
                 case AutomationControlType.Edit: return 0x2A;
