@@ -19,7 +19,7 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(60, "controls", "Buttons and inputs", "Buttons, switches, check boxes, sliders, numbers, lists of choices, text, dates and colors: the controls that set a value or run a command. A style gives each its look, with colors for each state.", Section = "Controls")]
     public static partial class Controls
     {
-        [Recipe("Button styles", "Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down.")]
+        [Recipe("Button styles", "Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down. HyperlinkButton, as in Avalonia, is a link: underlined text in the theme's Link color; a click raises Click, sets IsVisited (drawn toward purple, as the first link) and opens its NavigateUri in the browser or the mail program, as the window that shows the figure opens links. Only http, https and mailto addresses open; any other only raises Click.")]
         public static void ButtonStyles(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -36,6 +36,10 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(new Button("Disabled") { Style = ControlStyle.Accent(), IsEnabled = false }, new FigureRect(0.68, 0.18, 0.25, 0.09));
             foreach (Button button in figure.Elements.OfType<Button>())
                 button.Click += (sender, e) => axes.Plot.Title(((Button)sender).Content + " clicked");
+
+            figure.Add(new HyperlinkButton("Documentation", new Uri("https://github.com/juliosfernandes/AtlasPlot")) { IsVisited = true },
+                new FigureRect(0.06, 0.30, 0.25, 0.07));
+            figure.Add(new HyperlinkButton("Write to us", new Uri("mailto:someone@example.org")), new FigureRect(0.37, 0.30, 0.25, 0.07));
 
             var input = figure.Input;
             Simulate.Move(input, new Pixel(318, 50));                    // over "Dark"

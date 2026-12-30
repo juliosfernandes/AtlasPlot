@@ -230,6 +230,25 @@ namespace AtlasPlot
         /// <summary>The controls (and lists, for their cells) that have errors now: their tips and their messages.</summary>
         internal readonly HashSet<Controls.Control> ErrorElements = new HashSet<Controls.Control>();
 
+        /// <summary>
+        /// How the control that shows the figure opens a link (an Avalonia view: its launcher; a page: a new tab); null: the
+        /// system's browser or mail program. True when it was opened.
+        /// </summary>
+        internal Func<Uri, bool> UriLauncher;
+
+        /// <summary>Opens <paramref name="uri"/> as the control that shows the figure does, or with the system's program for it.</summary>
+        internal bool LaunchUri(Uri uri)
+        {
+            Func<Uri, bool> launcher = UriLauncher;
+            if (launcher != null) return launcher(uri);
+            try
+            {
+                using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })) { }
+                return true;
+            }
+            catch (Exception) { return false; }   // no browser, no mail program
+        }
+
         // --- the thread that shows the figure -------------------------------------------------------------------------
         // Lists and choices made of a collection change their rows on that thread alone. It is the thread of the control
         // that hosts the figure (its timer, FigureHost.Tick), else the last thread that drew it or made its rows; never one

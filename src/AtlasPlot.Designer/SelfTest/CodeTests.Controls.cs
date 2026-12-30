@@ -383,6 +383,44 @@ namespace Demo
             Check(s.Doc.Nodes.Count(n => n.TypeName == "TextBox") == 1, "the paste undone");
         }
 
+        private void Links(string folder)
+        {
+            string file = DrawingView(folder, "LinkView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode link = s.Insert(typeof(AtlasPlot.Controls.HyperlinkButton), s.Doc.Root);
+            s.SetValue(link, "Content", "Docs");
+            s.SetValue(link, "NavigateUri", new Uri("https://example.org/docs"));
+            string code = link.Get("NavigateUri") ?? "";
+            Check(code.Contains("Uri(\"https://example.org/docs\")"), "the address written as a Uri: " + code);
+            PropertyDescription uri = s.Host.Describe(link.Field, s.FilePath).Properties.FirstOrDefault(p => p.Name == "NavigateUri");
+            Check(uri != null && uri.Kind == PropertyKind.Uri && uri.ValueText == "https://example.org/docs", "the inspector edits it as an address: " + (uri == null ? "none" : uri.Kind + " " + uri.ValueText));
+            s.SetValue(link, "NavigateUri", new Uri("help/start.html", UriKind.Relative));
+            Check((link.Get("NavigateUri") ?? "").Contains("UriKind.Relative"), "a relative address keeps its kind: " + link.Get("NavigateUri"));
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again unchanged");
+        }
+
+        private void LinkLabelImported()
+        {
+            string form = NewControlsForm(
+                @"            this.help = new System.Windows.Forms.LinkLabel();",
+                @"        private System.Windows.Forms.LinkLabel help;",
+                @"            this.help.Location = new System.Drawing.Point(10, 10);
+            this.help.Name = ""help"";
+            this.help.Text = ""Help"";
+            this.help.LinkVisited = true;
+            this.help.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.help_LinkClicked);
+            this.Controls.Add(this.help);");
+            WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "LinkView");
+            DesignNode help = r.Document.Find("help");
+            Check(help != null && help.TypeName == "HyperlinkButton" && help.Get("Content") == "\"Help\"" && help.Get("IsVisited") == "true",
+                "a LinkLabel: a HyperlinkButton with its text, visited: " + (help == null ? "none" : help.TypeName + " " + help.Get("Content")));
+            Check(r.Events.Any(e => e[0] == "help" && e[1] == "Click" && e[2] == "help_LinkClicked"), "its LinkClicked: Click: " + string.Join(" | ", r.Events.Select(e => string.Join(",", e))));
+        }
+
         // a form with the controls of Windows Forms that became new controls
         private static string NewControlsForm(string controls, string fields, string settings)
         {

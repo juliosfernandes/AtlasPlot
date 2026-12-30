@@ -117,6 +117,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | Control | What it is | Main members | Events | In other libraries |
 |---|---|---|---|---|
 | `Button` | a push button (in the figure) | `Content`, `Icon`, `IconPlacement`, `Command`, `Style` | `Click` | Button |
+| `HyperlinkButton` | a link: underlined text in the theme's `Link` color | `NavigateUri`, `IsVisited`, `Content`, `Command` | `Click` | HyperlinkButton, LinkLabel, `<a>` |
 | `Button2D` | a button tied to a point of a 2D plot | `Text`, `Position`, `Alignment` | `Clicked` | — |
 | `DropDownButton` | a button that drops a menu | `MenuItems`, `IsDropDownOpen`, `MenuStyle` | (the items' `Click`) | DropDownButton, SplitButton |
 | `ToggleSwitch`, `CheckBox` | on/off: a switch or a check box | `IsChecked`, `Content`, `Style` (`Ios`, `Material`, `Fluent`, `Checkbox`...) | `IsCheckedChanged` | ToggleSwitch, CheckBox |
@@ -1177,6 +1178,7 @@ to change:
 | `slider.Bind(model, m => m.Amplitude)` | `slider.Bind(Slider.ValueProperty, new Binding("Amplitude") { Source = model })` or XAML |
 | `label.Bind(l => l.Text, new Binding("Name"))`, the property named in code | `label.Bind(TextBlock.TextProperty, new Binding("Name"))`; `Binding`, `DataContext`, `Mode` and the rest are the same (`Avalonia.Data`) |
 | the default mode: both ways for a property with a `…Changed` event | both ways for the properties declared so (`Text`, `Value`, `IsChecked`...) |
+| `HyperlinkButton` opens an http, https or mailto `NavigateUri` with the launcher of the control that shows the figure (Avalonia's, a new tab of the browser in Blazor, the system's program in Windows Forms) | the same; any other address only raises `Click` here |
 | a `FigureCommand` (an `ICommand`) | works as it is in `Button.Command` and `MenuItem.Command` |
 | `Button.Icon`, `Label` on sliders and fields, `NumericUpDown.Unit` | a panel with an image or a `TextBlock` in it |
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |

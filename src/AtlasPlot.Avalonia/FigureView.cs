@@ -93,6 +93,7 @@ namespace AtlasPlot.Avalonia
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
             HookDragDrop();
             host.SetClipboard(text => { var task = CopyTextAsync(text); }, received => { var task = PasteTextAsync(received); });
+            host.SetLauncher(uri => { var task = LaunchAsync(uri); return true; });
             host.ExportProgressChanged += (s, e) => ShowExportProgress();
             host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
             host.MenuItems.Add(new AtlasPlot.Controls.MenuItem(Localization.Get("Save image…"), () => { var task = SaveImageWithDialogAsync(); }));
@@ -391,6 +392,16 @@ namespace AtlasPlot.Avalonia
             int start = Math.Min(session.SelectionStart, (session.Text ?? "").Length);
             box.SelectionStart = start;
             box.SelectionEnd = start + session.SelectionLength;
+        }
+
+        // a link of the figure, opened by the window's launcher (the browser, the mail program) on the thread of the view
+        private async System.Threading.Tasks.Task LaunchAsync(Uri uri)
+        {
+            await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                TopLevel top = TopLevel.GetTopLevel(this);
+                if (top != null && top.Launcher != null) await top.Launcher.LaunchUriAsync(uri);
+            });
         }
 
         private async System.Threading.Tasks.Task CopyTextAsync(string text)

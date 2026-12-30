@@ -176,6 +176,7 @@ AtlasPlot.Automation.AutomationControlType.ComboBox = 4
 AtlasPlot.Automation.AutomationControlType.Custom = 5
 AtlasPlot.Automation.AutomationControlType.Edit = 6
 AtlasPlot.Automation.AutomationControlType.Group = 7
+AtlasPlot.Automation.AutomationControlType.Hyperlink = 24
 AtlasPlot.Automation.AutomationControlType.Image = 8
 AtlasPlot.Automation.AutomationControlType.List = 9
 AtlasPlot.Automation.AutomationControlType.Menu = 10
@@ -510,6 +511,7 @@ AtlasPlot.Controls.Button.InkOverflow : protected override Single { get; }
 AtlasPlot.Controls.Button.IsEnabledCore : protected override Boolean { get; }
 AtlasPlot.Controls.Button.IsPointerOver : Boolean { get; }
 AtlasPlot.Controls.Button.IsPressed : Boolean { get; }
+AtlasPlot.Controls.Button.OnClick() : protected virtual Void
 AtlasPlot.Controls.Button.OnKey(AtlasPlot.Interactivity.Key key) : protected virtual AtlasPlot.Interactivity.InputResult
 AtlasPlot.Controls.Button.PerformClick() : Void
 AtlasPlot.Controls.Button.PressedFillColor : ScottPlot.Color { get; set; }
@@ -1086,6 +1088,14 @@ AtlasPlot.Controls.HoverPanel.TabChanged : event EventHandler
 AtlasPlot.Controls.HoverPanel.Tabs : System.Collections.Generic.List<String> { get; }
 AtlasPlot.Controls.HoverPanel.Title : String { get; set; }
 AtlasPlot.Controls.HoverPanel.new(String title = null, AtlasPlot.Controls.PanelIcon icon = 0)
+AtlasPlot.Controls.HyperlinkButton : class AtlasPlot.Controls.Button
+AtlasPlot.Controls.HyperlinkButton.IsVisited : Boolean { get; set; }
+AtlasPlot.Controls.HyperlinkButton.NavigateUri : Uri { get; set; }
+AtlasPlot.Controls.HyperlinkButton.OnClick() : protected override Void
+AtlasPlot.Controls.HyperlinkButton.Opens(Uri uri) : static Boolean
+AtlasPlot.Controls.HyperlinkButton.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : override Void
+AtlasPlot.Controls.HyperlinkButton.new()
+AtlasPlot.Controls.HyperlinkButton.new(String text, Uri navigateUri = null)
 AtlasPlot.Controls.IValueConverter : interface
 AtlasPlot.Controls.IValueConverter.Convert(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
 AtlasPlot.Controls.IValueConverter.ConvertBack(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
@@ -4902,6 +4912,7 @@ AtlasPlot.Theme.FontName : String { get; set; }
 AtlasPlot.Theme.FontSize : Single { get; set; }
 AtlasPlot.Theme.IsDark : Boolean { get; }
 AtlasPlot.Theme.Light() : static AtlasPlot.Theme
+AtlasPlot.Theme.Link : ScottPlot.Color { get; set; }
 AtlasPlot.Theme.MutedText : ScottPlot.Color { get; set; }
 AtlasPlot.Theme.StylesAxes : Boolean { get; set; }
 AtlasPlot.Theme.Surface : ScottPlot.Color { get; set; }

@@ -904,6 +904,14 @@ namespace AtlasPlot.Designer.Ui
                     return ColorEditor(p);
                 case PropertyKind.Thickness:
                     return ThicknessEditor(p);
+                case PropertyKind.Uri:
+                    return TextEditor(p, p.ValueText ?? "", "https://", text =>
+                    {
+                        if (text.Length == 0) return "null";
+                        Uri uri;
+                        if (!Uri.TryCreate(text, UriKind.RelativeOrAbsolute, out uri)) throw new FormatException("an address, as https://example.org");
+                        return CodeValues.ToCode(uri, typeof(Uri), Resolver());
+                    });
                 case PropertyKind.Rows:
                     return SizesEditor(p, "rows", text => CodeValues.ToCode(new RowDefinitions(text), typeof(RowDefinitions), Resolver()));
                 case PropertyKind.Columns:

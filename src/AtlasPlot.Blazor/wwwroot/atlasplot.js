@@ -36,6 +36,11 @@ function keysOf(element) { return element._atlasKeys || ''; }
 function takesTab(element, e) { return !e.ctrlKey && !e.altKey && !e.metaKey && keysOf(element).includes(e.shiftKey ? 'p' : 'n'); }
 
 // the browser may refuse the clipboard (a page without https, the user said no): then nothing is copied or pasted
+// a link of the figure: a page in a new tab (the click that led here still counts as the user's), a mail in the mail program
+export function openUri(uri) {
+    if (uri.startsWith("mailto:")) { window.location.href = uri; return; }
+    window.open(uri, "_blank", "noopener");
+}
 export function copyText(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => { }); }
 export async function pasteText() {
     try { return navigator.clipboard ? await navigator.clipboard.readText() : ''; } catch (e) { return ''; }

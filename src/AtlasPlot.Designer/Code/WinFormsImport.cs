@@ -402,7 +402,7 @@ namespace AtlasPlot.Designer.Code
             private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
             {
                 "Location", "Size", "Name", "Text", "Dock", "Anchor", "TabIndex", "TabStop", "Enabled", "Visible", "AutoSize", "AutoScroll",
-                "Checked", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "ContextMenuStrip", "UseVisualStyleBackColor", "FormattingEnabled",
+                "Checked", "LinkVisited", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "ContextMenuStrip", "UseVisualStyleBackColor", "FormattingEnabled",
                 "ColumnCount", "RowCount", "FlowDirection", "Orientation", "SplitterDistance", "Margin", "Padding", "ToolTipText", "ScrollBars",
                 "TabStop", "SelectedIndex", "PlaceholderText", "Mask", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image", "WrapContents",
             };
@@ -414,7 +414,8 @@ namespace AtlasPlot.Designer.Code
                 switch (c.Type)
                 {
                     case "Button": type = "Button"; break;
-                    case "Label": case "LinkLabel": type = "TextBlock"; break;
+                    case "Label": type = "TextBlock"; break;
+                    case "LinkLabel": type = "HyperlinkButton"; break;
                     case "TextBox": case "MaskedTextBox": case "RichTextBox": type = Prop(c, "Multiline") == "true" || c.Type == "RichTextBox" ? "TextArea" : "TextBox"; break;
                     case "CheckBox": type = "CheckBox"; break;
                     case "RadioButton": type = "RadioButton"; break;
@@ -437,7 +438,7 @@ namespace AtlasPlot.Designer.Code
                 if (c.Type == "ListView" || c.Type == "CheckedListBox") Result.Report.Add(c.Field + ": a " + c.Type + " became a ListBox");
                 switch (type)
                 {
-                    case "Button": case "CheckBox": case "RadioButton": Text(n, "Content", c); break;
+                    case "Button": case "CheckBox": case "RadioButton": case "HyperlinkButton": Text(n, "Content", c); break;
                     case "TextBlock": case "TextArea": Text(n, "Text", c); break;
                     case "TextBox": if (!Password(n, c)) Text(n, "Text", c); break;
                 }
@@ -445,6 +446,7 @@ namespace AtlasPlot.Designer.Code
                 if (type == "Image") Picture(n, c);
                 if (Prop(c, "Checked") == "true") n.Set("IsChecked", "true");
                 if (Prop(c, "ReadOnly") == "true") n.Set("IsReadOnly", "true");
+                if (type == "HyperlinkButton" && Prop(c, "LinkVisited") == "true") n.Set("IsVisited", "true");
                 foreach (string v in new[] { "Minimum", "Maximum", "Value" })
                 {
                     double? number = Number(Prop(c, v));
@@ -714,6 +716,7 @@ namespace AtlasPlot.Designer.Code
                     if (name == "CheckedChanged") name = "IsCheckedChanged";
                     else if (name == "SelectedIndexChanged" || name == "AfterSelect") name = "SelectionChanged";
                     else if (name == "Scroll" && type == "Slider") name = "ValueChanged";
+                    else if (name == "LinkClicked" && type == "HyperlinkButton") name = "Click";
                     Type t = typeof(AtlasPlot.Controls.Button).Assembly.GetType("AtlasPlot.Controls." + type);
                     if (t != null && t.GetEvent(name) != null) Result.Events.Add(new[] { n.Field, name, e[1] });
                     else Result.Report.Add(c.Field + "." + e[0] + " → " + e[1] + ": a " + type + " has no such event: copy what " + e[1] + " does by hand");

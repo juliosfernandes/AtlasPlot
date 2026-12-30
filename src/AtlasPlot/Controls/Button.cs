@@ -131,8 +131,16 @@ namespace AtlasPlot.Controls
         public void PerformClick()
         {
             if (!IsEnabled) return;
-            EventHandler<ItemPointerEventArgs> handler = Click;
-            if (handler != null) handler(this, new ItemPointerEventArgs(LastRect.Center, null, Modifiers.None, true));
+            clickArgs = new ItemPointerEventArgs(LastRect.Center, null, Modifiers.None, true);
+            OnClick();
+        }
+
+        private ItemPointerEventArgs clickArgs;
+
+        /// <summary>A click (of the mouse, a finger, Enter, Space or <see cref="PerformClick"/>): raises <see cref="Click"/>, then runs the <see cref="Command"/>.</summary>
+        protected virtual void OnClick()
+        {
+            Raise(Click, clickArgs ?? new ItemPointerEventArgs(LastRect.Center, null, Modifiers.None, true));
             RunCommand();
         }
 
@@ -154,7 +162,7 @@ namespace AtlasPlot.Controls
                 IsPressed = false;
                 bool over = LastRect.Contains(button.Pixel);
                 var e = new ItemPointerEventArgs(button.Pixel, null, keys, over);
-                if (over) { Raise(Click, e); RunCommand(); }
+                if (over) { clickArgs = e; OnClick(); }
                 return InputResult.Done;
             }
             // while held, the button keeps the mouse; elsewhere it lets the gestures have it

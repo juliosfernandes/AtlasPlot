@@ -9,6 +9,10 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `HyperlinkButton`, as in Avalonia (`NavigateUri`, `IsVisited`): underlined text in the theme's new `Link` color; a click,
+  Enter, Space or a screen reader opens an http, https or mailto address with the launcher of the control that shows the
+  figure (Avalonia's, a new tab in Blazor, the system's program elsewhere), any other only raises `Click`. `Button` has
+  Avalonia's `OnClick`. In the designer its address is edited as an address; a `LinkLabel` of Windows Forms imports as one.
 - Errors of a value, as Avalonia's `DataValidationErrors` (`GetErrors`, `GetHasErrors`, `SetError`, `SetErrors`,
   `ClearErrors`): a text that does not convert and a setter that throws (the text stays, the source keeps its value and the
   message says so), the data annotations of the property or its class's `INotifyDataErrorInfo` (from any thread),

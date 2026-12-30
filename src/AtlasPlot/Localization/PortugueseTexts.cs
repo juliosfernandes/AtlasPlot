@@ -145,6 +145,7 @@ namespace AtlasPlot
                 { "Check", "Marcar" },
                 { "Uncheck", "Desmarcar" },
                 { "Press", "Pressionar" },
+                { "Open link", "Abrir link" },
                 { "Play", "Reproduzir" },
                 { "Pause", "Pausar" },
                 { "on", "ligado" },

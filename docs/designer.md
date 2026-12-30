@@ -395,6 +395,7 @@ new view goes, and makes it:
 | `MenuStrip`, `ToolStripMenuItem` | a `Menu` and its `MenuItem`s |
 | `ToolStrip`, `StatusStrip` | a `StackPanel` of buttons and texts, docked |
 | `Label`, `Button`, `TextBox`, `CheckBox`, `RadioButton`, `ComboBox`, `ListBox`, `NumericUpDown`, `TrackBar`, `ProgressBar`, `DateTimePicker`, `TreeView`, `DataGridView`, `GroupBox`, `Panel` | their equivalents, with their texts (the `&` left out), values, items and tab order |
+| a `LinkLabel` | a `HyperlinkButton`: its text, `LinkVisited` as `IsVisited`, `LinkClicked` as `Click` |
 | a `MaskedTextBox` | a `TextBox` whose `Pattern` has the form of its `Mask` (`00000-000`: `\d\d\d\d\d-\d\d\d`), with a `PatternMessage` that shows it and, for a mask of digits, the `AllowedCharacters`; what has no equivalent (the change to capitals, the separators of the culture) is reported |
 | the columns of a `DataGridView` | columns of their type: text, check box (`ThreeState`), list (its `Items`, `DisplayMember`), a number or a date where the cell style formats one (`N2`, `d`), with the header, `DataPropertyName`, width, filling, read-only, resizable and visible; a button, link or image column becomes a text column |
 

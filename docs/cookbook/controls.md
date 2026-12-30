@@ -30,7 +30,7 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## Button styles
 
-Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down.
+Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down. HyperlinkButton, as in Avalonia, is a link: underlined text in the theme's Link color; a click raises Click, sets IsVisited (drawn toward purple, as the first link) and opens its NavigateUri in the browser or the mail program, as the window that shows the figure opens links. Only http, https and mailto addresses open; any other only raises Click.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-button-styles.png" alt="Button styles">
 
@@ -51,6 +51,10 @@ figure.Add(new Button("Pill") { Style = pill }, new FigureRect(0.37, 0.18, 0.25,
 figure.Add(new Button("Disabled") { Style = ControlStyle.Accent(), IsEnabled = false }, new FigureRect(0.68, 0.18, 0.25, 0.09));
 foreach (Button button in figure.Elements.OfType<Button>())
     button.Click += (sender, e) => axes.Plot.Title(((Button)sender).Content + " clicked");
+
+figure.Add(new HyperlinkButton("Documentation", new Uri("https://github.com/juliosfernandes/AtlasPlot")) { IsVisited = true },
+    new FigureRect(0.06, 0.30, 0.25, 0.07));
+figure.Add(new HyperlinkButton("Write to us", new Uri("mailto:someone@example.org")), new FigureRect(0.37, 0.30, 0.25, 0.07));
 
 var input = figure.Input;
 Simulate.Move(input, new Pixel(318, 50));                    // over "Dark"

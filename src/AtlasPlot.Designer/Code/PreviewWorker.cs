@@ -824,6 +824,7 @@ namespace AtlasPlot.Designer.Code
             if (t == typeof(RowDefinitions)) return PropertyKind.Rows;
             if (t == typeof(ColumnDefinitions)) return PropertyKind.Columns;
             if (typeof(IconSource).IsAssignableFrom(t)) return PropertyKind.Icon;
+            if (t == typeof(Uri)) return PropertyKind.Uri;
             return PropertyKind.Code;
         }
 
@@ -846,6 +847,7 @@ namespace AtlasPlot.Designer.Code
                 case PropertyKind.Rows: return string.Join(",", ((RowDefinitions)value).Select(r => CodeValues.GridText(r.Height)));
                 case PropertyKind.Columns: return string.Join(",", ((ColumnDefinitions)value).Select(r => CodeValues.GridText(r.Width)));
                 case PropertyKind.Icon: return "(icon)";
+                case PropertyKind.Uri: return ((Uri)value).OriginalString;
                 default: return Convert.ToString(value, inv);
             }
         }

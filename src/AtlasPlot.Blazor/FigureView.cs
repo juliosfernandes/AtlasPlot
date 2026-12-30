@@ -519,6 +519,7 @@ namespace AtlasPlot.Blazor
                 await module.InvokeVoidAsync("initDrops", element, self);
                 host.TextEditStarted += (s, session) => BeginNativeEdit(session);
                 host.SetClipboard(text => Invoke("copyText", text), received => { var task = PasteTextAsync(received); });
+                host.SetLauncher(uri => { Invoke("openUri", uri.AbsoluteUri); return true; });
                 timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
                 if (Rendering != FigureRendering.Skia) await ChooseWebGlAsync();
             }

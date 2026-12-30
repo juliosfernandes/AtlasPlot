@@ -76,6 +76,7 @@ namespace AtlasPlot.Interactivity
                     Input.ContextMenuRequested += OnContextMenuRequested;
                     Input.DefersMenuActions = true;
                     if (clipboard != null) Input.Clipboard = clipboard;
+                    if (launcher != null) value.UriLauncher = launcher;
                     if (Window != null) value.Window = Window;
                 }
                 RequestRedraw();
@@ -83,6 +84,14 @@ namespace AtlasPlot.Interactivity
         }
 
         private IFigureClipboard clipboard;
+        private Func<Uri, bool> launcher;
+
+        /// <summary>How the control opens a link of the figures it shows (a <see cref="Controls.HyperlinkButton"/>): true when it opened.</summary>
+        internal void SetLauncher(Func<Uri, bool> open)
+        {
+            launcher = open;
+            if (figure != null) figure.UriLauncher = open;
+        }
 
         /// <summary>The system's clipboard, for the text controls of every figure shown: how to copy, and how to read (the text may come later).</summary>
         internal void SetClipboard(Action<string> copy, Action<Action<string>> paste)
