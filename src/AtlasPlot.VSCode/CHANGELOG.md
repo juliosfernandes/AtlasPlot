@@ -2,6 +2,10 @@
 
 The extension runs the AtlasPlot Designer it carries: each version has the designer of the AtlasPlot of its day.
 
+## 0.2.1
+
+- Release version metadata for the designer.
+
 ## 0.2.0
 
 The icon of AtlasPlot, and the designer with the controls that came to AtlasPlot since 0.1.10, checked inside VS Code:
